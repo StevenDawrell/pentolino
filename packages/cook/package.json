@@ -1,0 +1,10 @@
+{
+  "name": "@mijote/cook",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Zauberkochen: führt ein geprüftes Rezept Schritt für Schritt am Gerät aus.",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@mijote/device": "*", "@mijote/recipe": "*" },
+  "license": "MIT"
+}

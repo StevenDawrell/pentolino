@@ -1,0 +1,63 @@
+import type { ComponentChildren } from 'preact';
+import { store, useStore, type Tab } from './store';
+import { IconAi, IconCook, IconManual, IconRecipes, IconSettings } from './ui/icons';
+import { Home } from './screens/Home';
+import { Overview } from './screens/Overview';
+import { Cook } from './screens/Cook';
+import { Done } from './screens/Done';
+import { Manual } from './screens/Manual';
+import { Recipes } from './screens/Recipes';
+import { Ai } from './screens/Ai';
+import { SettingsScreen } from './screens/Settings';
+
+const TABS: { id: Tab; icon: () => ComponentChildren; key: 'nav.cook' | 'nav.manual' | 'nav.recipes' | 'nav.ai' | 'nav.settings' }[] = [
+  { id: 'cook', icon: IconCook, key: 'nav.cook' },
+  { id: 'manual', icon: IconManual, key: 'nav.manual' },
+  { id: 'recipes', icon: IconRecipes, key: 'nav.recipes' },
+  { id: 'ai', icon: IconAi, key: 'nav.ai' },
+  { id: 'settings', icon: IconSettings, key: 'nav.settings' },
+];
+
+export function App() {
+  const s = useStore();
+  const t = store.t;
+  const theme = s.settings.theme === 'dark' ? '' : ` t-${s.settings.theme}`;
+  const title =
+    s.tab === 'cook'
+      ? s.screen === 'home' ? t('home.title') : (store.current?.recipe.title ?? t('nav.cook'))
+      : t(TABS.find((x) => x.id === s.tab)!.key);
+  const conn = s.status.connected ? t(`conn.${s.status.transport}`) : t('conn.off');
+
+  return (
+    <div class={`app${theme}`}>
+      <nav class="rail" aria-label="Mijote">
+        <div class="brand">Mijote<span>{t('app.tagline')}</span></div>
+        {TABS.map(({ id, icon: Icon, key }) => (
+          <button type="button" class={`tab${s.tab === id ? ' on' : ''}`} aria-current={s.tab === id ? 'page' : undefined} onClick={() => store.set({ tab: id })}>
+            <Icon />
+            {t(key)}
+          </button>
+        ))}
+      </nav>
+      <main class="main">
+        <header class="top">
+          <h1>{title}</h1>
+          <span class="pill"><span class="dot" style={s.status.connected ? undefined : { background: 'var(--err)' }} />Compact · {conn}</span>
+          <button type="button" class="pill" aria-pressed={s.settings.voice} onClick={() => store.settings({ voice: !s.settings.voice })}>
+            {s.settings.voice ? t('top.voiceOn') : t('top.voiceOff')}
+          </button>
+          <button type="button" class="stop" onClick={() => void store.emergencyStop()}>{t('top.stop')}</button>
+        </header>
+        {s.tab === 'cook' && s.screen === 'home' && <Home />}
+        {s.tab === 'cook' && s.screen === 'overview' && <Overview />}
+        {s.tab === 'cook' && s.screen === 'cook' && <Cook />}
+        {s.tab === 'cook' && s.screen === 'done' && <Done />}
+        {s.tab === 'manual' && <Manual />}
+        {s.tab === 'recipes' && <Recipes />}
+        {s.tab === 'ai' && <Ai />}
+        {s.tab === 'settings' && <SettingsScreen />}
+      </main>
+      {s.toast && <div class="toast" role="status">{s.toast}</div>}
+    </div>
+  );
+}

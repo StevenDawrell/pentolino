@@ -1,0 +1,28 @@
+{
+  "name": "mijote",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Der Bildschirm für deinen Monsieur Cuisine compact – offline, ohne Konto, mit KI-Rezepten.",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @mijote/app",
+    "build": "npm run build -w @mijote/app",
+    "test": "vitest run",
+    "typecheck": "tsc -b && npm run typecheck -w @mijote/app",
+    "check": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "ajv": "^8.17.1",
+    "typescript": "^6.0.0",
+    "vitest": "^5.1.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

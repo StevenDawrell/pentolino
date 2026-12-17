@@ -1,0 +1,163 @@
+<div align="center">
+
+<img src="apps/app/public/icon.svg" width="96" alt="" />
+
+# Mijote
+
+### Dein Monsieur Cuisine compact hat jetzt einen Bildschirm.
+
+**Wiegen, rühren, kochen, abschmecken, gesagt statt gelesen.**<br>
+Offline. Ohne Konto. Ohne Cloud. Mit Rezepten von deiner eigenen KI.
+
+[![CI](https://img.shields.io/badge/tests-58%20gr%C3%BCn-2F9E5B)](#selbst-ausprobieren)
+[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-FF8A3D)](LICENSE)
+![Offline](https://img.shields.io/badge/offline-100%25-121417)
+![Sprachen](https://img.shields.io/badge/Sprachen-DE%20%C2%B7%20FR%20%C2%B7%20IT%20%C2%B7%20ES%20%C2%B7%20EN-6CB6FF)
+![PWA](https://img.shields.io/badge/Android%20%C2%B7%20iOS%20%C2%B7%20Desktop-PWA-1F3A2C)
+
+[English version](README.en.md)
+
+<img src="docs/media/desktop-dark.png" width="820" alt="Mijote am Laptop: Startseite im dunklen Design mit Rezeptvorschlag und Schnellzugriffen" />
+
+</div>
+
+---
+
+## Warum Mijote?
+
+Der Monsieur Cuisine compact ist eine richtig gute Küchenmaschine mit **1100 W, Waage, Heizung bis 130 °C und Turbo**, nur ohne Bildschirm. Wer ihn per App steuern will, landet bisher bei Konto und Cloud.
+
+**Mijote macht dein Handy, Tablet oder deinen Laptop zum Bildschirm, und zwar so, wie wir ihn uns immer gewünscht haben:**
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🪄 Kochen wie mit einer Zaubermaschine
+Die App sagt dir, **was jetzt rein soll**. Du kippst, die Waage zählt mit, und **die App schaltet von selbst weiter**. Du musst nichts lesen, nichts tippen und nicht scrollen.
+
+### 🎯 Nie zu flüssig, nie zu fade
+- **Einkochen nach Gewicht:** Mijote stoppt, sobald genug verdampft ist, statt einfach nach Zeit.
+- **Würzen in Prozent vom Inhalt:** Salz passt immer, egal wie viel im Topf ist.
+- **Zu viel Kürbis erwischt?** Alle anderen Zutaten werden live umgerechnet.
+
+### 🧠 Lernt deinen Geschmack
+Nach dem Essen tippst du einmal auf „zu dünn“ oder „zu salzig“. Beim nächsten Mal passt es.
+
+</td>
+<td width="50%" valign="top">
+
+<img src="docs/media/phone-weigh.png" width="300" alt="Geführtes Kochen am Handy: großer Ring zeigt 80 von 80 g Zwiebel" />
+
+</td>
+</tr>
+</table>
+
+### ✨ KI-Rezepte ohne Konto und ohne API-Schlüssel
+
+<table>
+<tr>
+<td width="34%"><img src="docs/media/phone-ai.png" alt="KI-Koch: Wunsch, Vorrat und Stil wählen, Auftrag teilen" /></td>
+<td width="66%" valign="top">
+
+1. Sag Mijote, worauf du Lust hast und was im Kühlschrank ist.
+2. Tippe auf **„Auftrag teilen“**. Mijote erzeugt eine kleine Datei mit Anleitung und JSON-Gerüst.
+3. Teile sie mit **deiner** KI-App: ChatGPT, Claude, Gemini, Le Chat …
+4. Teile die Antwort zurück an Mijote oder füge sie ein. **Fertig.**
+
+Jedes Rezept läuft durch eine strenge Prüfung: Gerätegrenzen, Füllmenge und Spritzschutz. Stimmt etwas nicht, baut Mijote mit einem Tipp **einen Korrektur-Auftrag**, den du einfach zurück an die KI schickst.
+
+<img src="docs/media/phone-import-errors.png" width="260" alt="Prüfung eines fehlerhaften Rezepts mit 16 verständlichen Fehlermeldungen" />
+
+</td>
+</tr>
+</table>
+
+### 🎛️ Volle Kontrolle, wenn du willst
+Temperatur, Zeit, Stufe 1–10, Turbo, Linkslauf und Waage mit Tara. Es gibt Schnellwahl-Tasten und große Touch-Flächen, und die Sicherheitsregeln des Geräts sind eingebaut: über 60 °C höchstens Stufe 6 und kein Turbo.
+
+<img src="docs/media/landscape-manual.png" width="820" alt="Manuelle Steuerung im Querformat, Design Eierschale und Salbei" />
+
+### 🎨 Vier Designs, fünf Sprachen, jedes Gerät
+
+| Dunkel | Eierschale & Salbei | Marktblau | Aprikose |
+|---|---|---|---|
+| <img src="docs/media/desktop-dark.png" alt="Design Dunkel" /> | <img src="docs/media/desktop-salbei.png" alt="Design Eierschale und Salbei" /> | <img src="docs/media/desktop-markt.png" alt="Design Marktblau" /> | <img src="docs/media/desktop-apri.png" alt="Design Aprikose" /> |
+
+Mijote spricht **Deutsch** (auch 🇦🇹 und 🇨🇭 mit „ss“ statt „ß“), **Français** (🇫🇷 🇨🇭 🇧🇪), **Italiano** (🇮🇹 🇨🇭), **Español** und **English**. Osteuropa folgt als Nächstes, siehe [Sprachen](docs/SPRACHEN.md). Hochkant, quer oder am Desktop: das Layout stellt sich selbst ein.
+
+---
+
+## Auf einen Blick
+
+| | |
+|---|---|
+| 🔒 **Ohne Konto, ohne Cloud** | Rezepte und Einstellungen bleiben auf deinem Gerät |
+| 📴 **Offline** | Einmal geöffnet, läuft Mijote auch ohne Internet |
+| ⚖️ **Waage als Weiter-Taste** | Abwiegen schaltet von selbst zum nächsten Schritt |
+| 💧 **Einkochen bis Zielgewicht** | Die Konsistenz kommt aus der Waage statt aus der Uhr |
+| 🧂 **Würzen nach Prozent** | Salz passt zur tatsächlichen Menge im Topf |
+| 🔁 **Live-Umrechnung** | Zu viel Hauptzutat drin? Der Rest wird angepasst |
+| 🤖 **Jede KI** | ChatGPT, Claude, Gemini, Le Chat …, per Teilen statt per Schlüssel |
+| 🗣️ **Sprachansagen** | Hände voll Teig? Mijote sagt dir, was kommt |
+| 🛑 **Sicherheit eingebaut** | Deckelschalter, Spritzschutz-Grenzen, großer STOPP-Knopf |
+| 💚 **Quelloffen** | MIT-Lizenz, Beiträge willkommen |
+
+---
+
+## Selbst ausprobieren
+
+Du brauchst [Node.js](https://nodejs.org) ab Version 20.
+
+```bash
+npm install
+npm run dev      # öffnet die App mit dem eingebauten Simulator
+npm run check    # Typprüfung und 58 Tests
+npm run build    # fertige PWA in apps/app/dist
+```
+
+**Kein Gerät nötig:** Bis die Bluetooth-Brücke steht, kocht Mijote mit einem **virtuellen Compact**, physikalisch simuliert mit Heizleistung, Verdampfung, Waagenrauschen und Deckelschalter. Im Zeitraffer bis ×60 ist die Kürbissuppe in einer Minute fertig.
+
+---
+
+## Wie es gebaut ist
+
+```
+packages/recipe   Rezeptformat, Prüfung, Umrechnung, KI-Auftrag     → docs/REZEPT-FORMAT.md
+packages/i18n     Texte, Zahlen, Einheiten in 10 Regionen           → docs/SPRACHEN.md
+packages/device   Geräte-Schnittstelle und physikalischer Simulator
+packages/cook     Die Koch-Engine: wiegen, warten, einkochen, würzen
+apps/app          Die App (Preact + Vite, als PWA installierbar)
+```
+
+Die Koch-Engine kennt nur die Schnittstelle `DeviceLink`. Ob dahinter der Simulator, Bluetooth oder ein WLAN-Ersatzserver steckt, merkt sie nicht. Mehr dazu in [ARCHITEKTUR.md](docs/ARCHITEKTUR.md).
+
+## Fahrplan
+
+- [x] **Phase 0: Fundament.** Rezeptformat, Prüfung, Koch-Engine, Simulator, 5 Sprachen, 4 Designs, KI-Teilen, PWA
+- [ ] **Phase 1: Mitschnitt.** Bluetooth- und WLAN-Verkehr des eigenen Geräts mitschneiden (Laptop, Wireshark, nRF Connect)
+- [ ] **Phase 2: Protokoll verstehen.** Befehle und Statusmeldungen entschlüsseln und als Test-Fixtures festhalten
+- [ ] **Phase 3: Bluetooth-Brücke.** `BleLink` und Android-App über Capacitor
+- [ ] **Phase 4: WLAN ohne Cloud.** Ein kleiner Ersatzserver im Heimnetz, falls das Gerät Rezepte nur per WLAN annimmt
+- [ ] **Phase 5: Feinschliff.** Sprachsteuerung, Osteuropa-Sprachen, Rezeptsammlung der Community
+
+## Mitmachen
+
+Am meisten helfen uns gerade:
+
+- 🌍 **Muttersprachler**, die Texte prüfen (FR, IT, ES, und bald PL, CS, HU, RO …)
+- 📡 **Besitzer eines Compact**, die beim Mitschneiden helfen
+- 🍲 **Rezepte** im [Mijote-Format](docs/REZEPT-FORMAT.md)
+
+Alles Weitere steht in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Rechtliches
+
+Mijote ist ein **freies, unabhängiges Projekt**. Es ist nicht mit Lidl oder dem Hersteller des Geräts verbunden. *Monsieur Cuisine* ist eine Marke ihres Inhabers. Mijote nutzt **weder die Lidl-Cloud noch ein Lidl-Konto** und spricht nur mit deinem eigenen Gerät. Details stehen in [RECHTLICHES.md](docs/RECHTLICHES.md).
+
+<div align="center">
+
+**Mijote** (franz. *mijoter*, „leise vor sich hin köcheln lassen“)<br>
+Gemacht für alle, die lieber kochen als lesen. MIT-Lizenz.
+
+</div>

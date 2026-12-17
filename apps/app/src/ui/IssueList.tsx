@@ -1,0 +1,21 @@
+import type { ValidationResult } from '@mijote/recipe';
+import { store } from '../store';
+
+/** Ergebnis der Prüfung, übersetzt. Wird beim Import und bei KI-Antworten gezeigt. */
+export function IssueList({ result, repaired }: { result: ValidationResult; repaired?: boolean }) {
+  const t = store.t;
+  const i = store.i18n;
+  const head = !result.ok ? t('rec.bad', { n: result.errors.length }) : result.warnings.length ? t('rec.okWarn') : t('rec.ok');
+  return (
+    <div class="err-list" role="status">
+      <div class={result.ok ? 'ok' : 'err'} style={{ marginBottom: '6px' }}>{head}</div>
+      {repaired && <div class="msg warn">{t('rec.repaired')}</div>}
+      {result.errors.map((e) => (
+        <div class="msg err">✕ {e.path && <code>{e.path}</code>}{i.issue(e)}</div>
+      ))}
+      {result.warnings.map((w) => (
+        <div class="msg warn">! {w.path && <code>{w.path}</code>}{i.issue(w)}</div>
+      ))}
+    </div>
+  );
+}

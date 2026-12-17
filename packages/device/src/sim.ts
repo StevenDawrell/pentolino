@@ -1,0 +1,204 @@
+import { LIMITS } from '@mijote/recipe';
+import type { Command, CommandResult, DeviceMode, DeviceStatus } from './types';
+
+export interface SimOptions {
+  ambientC?: number;
+  /** Rauschen der Waage in g, solange das Messer dreht (echte Waagen zappeln dann). */
+  scaleNoiseG?: number;
+  /** Zufallsquelle, für reproduzierbare Tests austauschbar. */
+  random?: () => number;
+}
+
+const WATER_C = 3.9; // J/(g·K), Mischwert für wasserreiche Speisen
+const BOWL_HEAT_CAPACITY = 320; // J/K, Edelstahltopf mit Messer
+const LOSS_W_PER_K = 2.4;
+const HEATER_W = LIMITS.powerW * 0.85;
+const LATENT_J_PER_G = 2260;
+const BOIL_C = 99.5;
+/** Ab dieser Füllmenge verhält sich der Inhalt wie Wasser und kocht bei ~100 °C. */
+const WATERY_G = 400;
+/** Anteil des Dampfs, der bei aufgesetztem Messbecher wirklich entweicht. */
+const CUP_ON_ESCAPE = 0.25;
+
+/**
+ * Physikalisch grob plausibler Monsieur Cuisine compact.
+ * Heizt mit 1100 W, verliert Wärme an die Küche, verdampft Wasser beim Kochen,
+ * wiegt bis 3 kg und hält sich an dieselben Sicherheitsregeln wie das Gerät.
+ * Deterministisch: Zeit vergeht nur über advance(dt).
+ */
+export class SimulatedCompact {
+  private contentG = 0;
+  private tareG = 0;
+  private tempC: number;
+  private targetTempC: number | null = null;
+  private speed = 0;
+  private setSpeed = 0;
+  private turboLeftS = 0;
+  private reverse = false;
+  private mode: DeviceMode = 'normal';
+  private running = false;
+  private timerS = 0;
+  private remainingS = 0;
+  private lidClosed = true;
+  private cupOn = true;
+  private clockS = 0;
+  private error: DeviceStatus['error'] = null;
+  private readonly ambientC: number;
+  private readonly noise: number;
+  private readonly random: () => number;
+
+  constructor(o: SimOptions = {}) {
+    this.ambientC = o.ambientC ?? 22;
+    this.tempC = this.ambientC;
+    this.noise = o.scaleNoiseG ?? 0;
+    this.random = o.random ?? Math.random;
+  }
+
+  // ——— Hände in der Küche (nur Simulator) ———
+  addContent(g: number): void { this.contentG = Math.max(0, this.contentG + g); }
+  removeContent(g: number): void { this.addContent(-g); }
+  setLid(closed: boolean): void {
+    this.lidClosed = closed;
+    if (!closed && (this.running || this.turboLeftS > 0)) {
+      this.halt();
+      this.error = 'lid_open';
+    }
+  }
+  setCup(on: boolean): void { this.cupOn = on; }
+  get trueContentG(): number { return this.contentG; }
+
+  // ——— Befehle wie vom echten Gerät ———
+  command(c: Command): CommandResult {
+    switch (c.kind) {
+      case 'tare':
+        this.tareG = this.contentG;
+        return { ok: true };
+      case 'set': {
+        let clamped: { field: string; to: number } | undefined;
+        if (c.temp_c !== undefined) {
+          if (c.temp_c !== null && (c.temp_c < LIMITS.tempMinC || c.temp_c > LIMITS.tempMaxC)) return { ok: false, reason: 'out_of_range' };
+          this.targetTempC = c.temp_c;
+        }
+        if (c.time_s !== undefined) {
+          if (c.time_s < 0 || c.time_s > LIMITS.timeMaxS) return { ok: false, reason: 'out_of_range' };
+          this.timerS = c.time_s;
+          this.remainingS = c.time_s;
+        }
+        if (c.speed !== undefined) {
+          if (c.speed < 0 || c.speed > LIMITS.speedMax) return { ok: false, reason: 'out_of_range' };
+          this.setSpeed = c.speed;
+          if (this.isHot() && c.speed > LIMITS.hotSpeedMax) clamped = { field: 'speed', to: LIMITS.hotSpeedMax };
+          if (this.running) this.speed = this.allowedSpeed();
+        }
+        if (c.reverse !== undefined) this.reverse = c.reverse;
+        if (c.mode !== undefined) this.mode = c.mode;
+        return clamped ? { ok: true, clamped } : { ok: true };
+      }
+      case 'start':
+        if (!this.lidClosed) return { ok: false, reason: 'lid_open' };
+        this.error = null;
+        this.running = true;
+        if (this.remainingS <= 0) this.remainingS = this.timerS;
+        this.speed = this.allowedSpeed();
+        return { ok: true };
+      case 'pause':
+        this.running = false;
+        this.speed = 0;
+        return { ok: true };
+      case 'stop':
+        this.halt();
+        this.remainingS = 0;
+        this.targetTempC = null;
+        return { ok: true };
+      case 'turbo':
+        if (!this.lidClosed) return { ok: false, reason: 'lid_open' };
+        if (this.isHot()) return { ok: false, reason: 'turbo_hot' };
+        if (c.time_s < 1 || c.time_s > LIMITS.turboMaxS) return { ok: false, reason: 'out_of_range' };
+        this.turboLeftS = c.time_s;
+        return { ok: true };
+    }
+  }
+
+  /** Lässt `dt` Sekunden vergehen, in kleinen Schritten für eine stabile Rechnung. */
+  advance(dt: number): void {
+    let left = dt;
+    while (left > 1e-9) {
+      const h = Math.min(1, left);
+      this.stepPhysics(h);
+      left -= h;
+    }
+  }
+
+  status(): DeviceStatus {
+    const spinning = this.running && this.speed > 0 || this.turboLeftS > 0;
+    const jitter = spinning && this.noise ? (this.random() * 2 - 1) * this.noise : 0;
+    return {
+      connected: true,
+      transport: 'sim',
+      lidClosed: this.lidClosed,
+      cupOn: this.cupOn,
+      scaleG: Math.round(Math.min(LIMITS.scaleMaxG, this.contentG) - this.tareG + jitter),
+      tempC: Math.round(this.tempC * 10) / 10,
+      targetTempC: this.targetTempC,
+      speed: this.turboLeftS > 0 ? LIMITS.speedMax : this.speed,
+      turbo: this.turboLeftS > 0,
+      reverse: this.reverse,
+      mode: this.mode,
+      running: this.running,
+      timerS: this.timerS,
+      remainingS: Math.max(0, Math.ceil(this.remainingS)),
+      error: this.error,
+      clockS: this.clockS,
+    };
+  }
+
+  private isHot(): boolean { return this.tempC > LIMITS.hotThresholdC; }
+  private allowedSpeed(): number {
+    if (this.mode === 'knead') return 0;
+    return this.isHot() ? Math.min(this.setSpeed, LIMITS.hotSpeedMax) : this.setSpeed;
+  }
+  private halt(): void {
+    this.running = false;
+    this.speed = 0;
+    this.turboLeftS = 0;
+  }
+
+  private stepPhysics(h: number): void {
+    this.clockS += h;
+    if (this.turboLeftS > 0) this.turboLeftS = Math.max(0, this.turboLeftS - h);
+
+    const heating = this.running && (this.targetTempC !== null || this.mode === 'steam');
+    const target = this.mode === 'steam' ? 105 : this.targetTempC ?? this.ambientC;
+    const watery = this.contentG >= WATERY_G;
+    const cap = watery ? BOIL_C : LIMITS.tempMaxC;
+    const heatCap = this.contentG * WATER_C + BOWL_HEAT_CAPACITY;
+    const loss = LOSS_W_PER_K * (this.tempC - this.ambientC);
+    let power = 0;
+    if (heating && this.tempC < target) power = HEATER_W;
+    else if (heating) power = Math.max(0, loss); // Thermostat hält die Temperatur
+    const net = power - loss;
+
+    if (heating && watery && this.tempC >= cap - 0.05 && target > cap && net > 0) {
+      // Es kocht: Überschuss geht in Dampf.
+      const evaporated = (net * h) / LATENT_J_PER_G;
+      this.contentG = Math.max(0, this.contentG - evaporated * (this.cupOn ? CUP_ON_ESCAPE : 1));
+      this.tempC = cap;
+    } else {
+      this.tempC = Math.min(cap, this.tempC + (net * h) / heatCap);
+      if (!watery && heating && this.tempC > 100 && this.contentG > 0) {
+        this.contentG = Math.max(0, this.contentG - 0.05 * h); // Anbraten: etwas Wasser geht raus
+      }
+    }
+
+    if (this.running) {
+      this.speed = this.allowedSpeed();
+      if (this.timerS > 0) {
+        this.remainingS -= h;
+        if (this.remainingS <= 0) {
+          this.remainingS = 0;
+          this.halt();
+        }
+      }
+    }
+  }
+}

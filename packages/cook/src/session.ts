@@ -1,0 +1,446 @@
+import {
+  LIMITS, adaptFactor, isMachineStep, scaleIngredients, seasonGrams,
+  type MachineStep, type Recipe, type ScaledIngredient, type Step,
+} from '@mijote/recipe';
+import type { Command, DeviceLink, DeviceStatus } from '@mijote/device';
+
+export type StepKind = 'weigh' | 'season' | 'topup' | 'machine' | 'manual';
+export type Phase =
+  | 'filling'   // Waage läuft mit, weiter geht es von selbst
+  | 'settling'  // Ziel erreicht, kurz warten bis das Gewicht ruhig ist
+  | 'ready'     // wartet auf „Start“ bzw. „Erledigt“
+  | 'running'   // Gerät arbeitet
+  | 'paused'    // angehalten (Nutzer oder Deckel offen)
+  | 'done'      // Schritt fertig, gleich geht es weiter
+  | 'finished'; // Rezept fertig
+
+/** Für Sprachansagen und Hinweise. Die App übersetzt `code` mit @mijote/i18n. */
+export type CookEvent =
+  | { type: 'announce'; code: AnnounceCode; params: Record<string, string | number> }
+  | { type: 'adapted'; factor: number; ingredient: string }
+  | { type: 'clamped'; field: string; to: number }
+  | { type: 'rejected'; reason: string }
+  | { type: 'finished' };
+
+export type AnnounceCode =
+  | 'weigh' | 'weigh_count' | 'season' | 'topup' | 'machine' | 'cup_on' | 'cup_off'
+  | 'manual' | 'step_done' | 'finished' | 'lid_open' | 'adapted' | 'already_thick';
+
+export interface CookOptions {
+  servings?: number;
+  /** Persönliches Salzprofil, −0,1 = 10 % weniger. */
+  saltAdj?: number;
+  /** Sekunden zwischen „Ziel erreicht“ und Weiterschalten. */
+  advanceDelayS?: number;
+  /** Sekunden, die das Gewicht ruhig sein muss. */
+  settleS?: number;
+  onEvent?: (e: CookEvent) => void;
+}
+
+export interface CookView {
+  index: number;
+  total: number;
+  kind: StepKind;
+  phase: Phase;
+  step: Step | null;
+  ingredient?: ScaledIngredient;
+  /** Ziel auf der Waage in g (relativ zum Schrittbeginn) bzw. Zielgewicht beim Einkochen. */
+  target?: number;
+  got?: number;
+  /** 0–1 für den Ring. */
+  progress: number;
+  /** false bei Stück, EL, TL, Prise: dann „Erledigt“ statt Waage. */
+  measurable: boolean;
+  cup?: 'on' | 'off';
+  factor: number;
+  servings: number;
+  contentG: number;
+  status: DeviceStatus;
+  /** Was man währenddessen schon bereitstellen kann. */
+  prep: ScaledIngredient[];
+  upcoming: { index: number; step: Step }[];
+}
+
+const MASS_UNITS = new Set(['g', 'ml']);
+const SMOOTH_N = 6;
+
+/**
+ * Führt ein geprüftes Rezept aus. Reagiert nur auf Statusmeldungen des Geräts,
+ * hat also keine eigenen Timer und läuft im Simulator genauso wie am echten Gerät.
+ */
+export class CookSession {
+  readonly recipe: Recipe;
+  private readonly link: DeviceLink;
+  private readonly o: Required<Omit<CookOptions, 'onEvent' | 'servings'>> & { onEvent: (e: CookEvent) => void };
+  servings: number;
+  factor = 1;
+  index = -1;
+  phase: Phase = 'ready';
+  kind: StepKind = 'manual';
+  private startG = 0;
+  private target = 0;
+  private stableSince: number | null = null;
+  private lastG = 0;
+  private advanceAt: number | null = null;
+  private rampAt: number | null = null;
+  private curSpeed = 0;
+  private readings: number[] = [];
+  private sawRunning = false;
+  private unsub: (() => void) | null = null;
+  private st: DeviceStatus;
+  private listeners = new Set<(v: CookView) => void>();
+
+  constructor(recipe: Recipe, link: DeviceLink, o: CookOptions = {}) {
+    this.recipe = recipe;
+    this.link = link;
+    this.servings = o.servings ?? recipe.servings;
+    this.o = { saltAdj: o.saltAdj ?? 0, advanceDelayS: o.advanceDelayS ?? 1.2, settleS: o.settleS ?? 2, onEvent: o.onEvent ?? (() => {}) };
+    this.st = link.status;
+  }
+
+  get steps(): Step[] { return this.recipe.steps; }
+  get ingredients(): Map<string, ScaledIngredient> { return scaleIngredients(this.recipe, this.servings, this.factor); }
+
+  /** Leere Schüssel auf die Waage, Tara, erster Schritt. */
+  async start(): Promise<void> {
+    this.unsub = this.link.subscribe((s) => this.onStatus(s));
+    await this.link.send({ kind: 'tare' });
+    this.st = this.link.status;
+    this.enter(0);
+  }
+
+  dispose(): void {
+    this.unsub?.();
+    this.unsub = null;
+  }
+
+  onChange(fn: (v: CookView) => void): () => void {
+    this.listeners.add(fn);
+    fn(this.view());
+    return () => this.listeners.delete(fn);
+  }
+
+  /** „Start“, „Erledigt“, „Weiter“ oder „Fortsetzen“, je nach Lage. */
+  async confirm(): Promise<void> {
+    if (this.phase === 'finished') return;
+    if (this.kind === 'machine' && (this.phase === 'ready' || this.phase === 'paused')) {
+      await this.runMachine(this.phase === 'paused');
+      return;
+    }
+    if (this.phase === 'running') return;
+    this.finishStep();
+  }
+
+  async pause(): Promise<void> {
+    if (this.phase !== 'running') return;
+    await this.link.send({ kind: 'pause' });
+    this.phase = 'paused';
+    this.emit();
+  }
+
+  /**
+   * Not-Stopp: Gerät sofort anhalten. Ein Maschinenschritt beginnt danach mit
+   * „Start“ von vorn, damit nichts unbemerkt weiterläuft.
+   */
+  async emergencyStop(): Promise<void> {
+    await this.link.send({ kind: 'stop' });
+    if (this.kind === 'machine' && (this.phase === 'running' || this.phase === 'paused' || this.phase === 'done')) {
+      this.phase = 'ready';
+      this.advanceAt = null;
+      this.sawRunning = false;
+      this.emit();
+    }
+  }
+
+  /** Schritt überspringen, z. B. wenn die Zwiebel schon geschnitten ist. */
+  async skip(): Promise<void> {
+    if (this.phase === 'running' || this.phase === 'paused') await this.link.send({ kind: 'stop' });
+    this.enter(this.index + 1);
+  }
+
+  view(): CookView {
+    const step = this.steps[this.index] ?? null;
+    const ing = this.ingredients;
+    const g = step && 'ingredient' in step ? ing.get(step.ingredient) : undefined;
+    const got = this.got();
+    const measurable = this.kind !== 'weigh' || (g ? MASS_UNITS.has(g.unit) : false);
+    const ms = step && isMachineStep(step) ? step : null;
+    let progress = 0;
+    if (this.phase === 'finished') progress = 1;
+    else if (this.kind === 'weigh' || this.kind === 'season' || this.kind === 'topup') progress = this.target ? Math.min(1, got / this.target) : 0;
+    else if (ms?.type === 'reduce') {
+      const span = Math.max(1, this.startG - (ms.target_g ?? 0));
+      progress = Math.min(1, Math.max(0, (this.startG - this.contentG()) / span));
+    } else if (this.st.timerS > 0 && (this.phase === 'running' || this.phase === 'paused')) progress = 1 - this.st.remainingS / this.st.timerS;
+    else if (this.phase === 'done') progress = 1;
+
+    const view: CookView = {
+      index: this.index, total: this.steps.length, kind: this.kind, phase: this.phase, step,
+      got, progress, measurable, factor: this.factor, servings: this.servings, contentG: this.contentG(), status: this.st,
+      prep: this.prepList(), upcoming: this.upcoming(),
+    };
+    if (g) view.ingredient = g;
+    if (this.kind === 'weigh' || this.kind === 'season' || this.kind === 'topup') view.target = this.target;
+    else if (ms?.type === 'reduce') view.target = ms.target_g;
+    if (ms?.cup) view.cup = ms.cup;
+    return view;
+  }
+
+  // ——— intern ———
+
+  private contentG(): number { return this.st.scaleG; }
+  private got(): number { return Math.max(0, this.st.scaleG - this.startG); }
+  private say(code: AnnounceCode, params: Record<string, string | number> = {}): void { this.o.onEvent({ type: 'announce', code, params }); }
+
+  private enter(i: number): void {
+    this.index = i;
+    this.stableSince = null;
+    this.advanceAt = null;
+    this.rampAt = null;
+    this.readings = [];
+    this.sawRunning = false;
+    this.startG = this.contentG();
+    this.target = 0;
+    const step = this.steps[i];
+    if (!step) {
+      this.kind = 'manual';
+      this.phase = 'finished';
+      this.say('finished');
+      this.o.onEvent({ type: 'finished' });
+      this.emit();
+      return;
+    }
+    const ing = this.ingredients;
+    switch (step.type) {
+      case 'weigh': {
+        const g = ing.get(step.ingredient)!;
+        this.kind = 'weigh';
+        if (MASS_UNITS.has(g.unit)) {
+          this.target = g.scaled;
+          this.phase = 'filling';
+          this.say('weigh', { amount: g.scaled, unit: g.unit, name: g.name });
+        } else {
+          this.phase = 'ready';
+          this.say('weigh_count', { amount: g.scaled, unit: g.unit, name: g.name });
+        }
+        break;
+      }
+      case 'season': {
+        const g = ing.get(step.ingredient)!;
+        this.kind = 'season';
+        this.target = seasonGrams(this.contentG(), step.percent, this.o.saltAdj);
+        this.phase = 'filling';
+        this.say('season', { amount: this.target, name: g.name });
+        break;
+      }
+      case 'manual':
+        this.kind = 'manual';
+        this.phase = 'ready';
+        this.say('manual', { text: step.text });
+        break;
+      default: {
+        if (step.type === 'reduce' && step.target_g !== undefined) {
+          const missing = step.target_g - this.contentG();
+          if (missing > 15) {
+            // Schon zu dick: erst mit Wasser auf Zielgewicht bringen.
+            this.kind = 'topup';
+            this.target = Math.round(missing);
+            this.phase = 'filling';
+            this.say('already_thick', { amount: this.target });
+            break;
+          }
+          if (missing > -5) {
+            this.say('step_done');
+            this.kind = 'machine';
+            this.phase = 'done';
+            this.advanceAt = this.st.clockS + this.o.advanceDelayS;
+            break;
+          }
+        }
+        this.kind = 'machine';
+        this.phase = 'ready';
+        this.say('machine', { kind: step.type });
+        if (step.cup) this.say(step.cup === 'on' ? 'cup_on' : 'cup_off');
+      }
+    }
+    this.emit();
+  }
+
+  private async runMachine(resume: boolean): Promise<void> {
+    const step = this.steps[this.index] as MachineStep;
+    if (!this.st.lidClosed) {
+      this.say('lid_open');
+      return;
+    }
+    if (resume) {
+      const r = await this.link.send({ kind: 'start' });
+      if (!r.ok) return this.reject(r.reason);
+      this.phase = 'running';
+      this.emit();
+      return;
+    }
+    let cmds: Command[];
+    if (step.type === 'turbo') {
+      cmds = [{ kind: 'turbo', time_s: step.time_s }];
+    } else {
+      this.curSpeed = step.speed ?? 0;
+      cmds = [
+        {
+          kind: 'set',
+          mode: step.type === 'knead' ? 'knead' : step.type === 'steam' ? 'steam' : 'normal',
+          temp_c: step.temp_c ?? null,
+          speed: step.type === 'knead' || step.type === 'steam' ? 0 : this.curSpeed,
+          reverse: step.reverse ?? false,
+          time_s: step.time_s,
+        },
+        { kind: 'start' },
+      ];
+      if (step.ramp_to) this.rampAt = this.st.clockS + this.rampEvery(step);
+    }
+    this.startG = this.contentG();
+    for (const c of cmds) {
+      const r = await this.link.send(c);
+      if (!r.ok) return this.reject(r.reason);
+      if (r.clamped) this.o.onEvent({ type: 'clamped', ...r.clamped });
+    }
+    this.sawRunning = true;
+    this.phase = 'running';
+    this.emit();
+  }
+
+  private rampEvery(step: MachineStep): number {
+    const steps = Math.max(1, (step.ramp_to ?? 0) - (step.speed ?? 0));
+    return Math.max(1, step.time_s / 3 / steps);
+  }
+
+  private reject(reason: string): void {
+    this.o.onEvent({ type: 'rejected', reason });
+    this.phase = 'ready';
+    this.emit();
+  }
+
+  private finishStep(): void {
+    const step = this.steps[this.index];
+    if (step?.type === 'weigh') {
+      const g = this.ingredients.get(step.ingredient);
+      if (g?.base && MASS_UNITS.has(g.unit)) {
+        const f = adaptFactor(g.scaled, this.got());
+        if (f !== 1) {
+          this.factor = f;
+          this.o.onEvent({ type: 'adapted', factor: f, ingredient: g.id });
+          this.say('adapted', { percent: Math.round((f - 1) * 100), name: g.name });
+        }
+      }
+    }
+    if (this.kind === 'topup') {
+      // Wasser ist drin, jetzt das eigentliche Einkochen (meist schon am Ziel).
+      this.kind = 'machine';
+      this.phase = 'done';
+    }
+    this.enter(this.index + 1);
+  }
+
+  private handling = false;
+
+  private onStatus(s: DeviceStatus): void {
+    this.st = s;
+    // Statusmeldungen, die während der eigenen Befehle eintreffen, nur merken.
+    if (this.handling || this.index < 0 || this.phase === 'finished') return;
+    this.handling = true;
+    try {
+      this.react(s);
+    } finally {
+      this.handling = false;
+    }
+    this.emit();
+  }
+
+  private react(s: DeviceStatus): void {
+    const now = s.clockS;
+
+    if (this.phase === 'filling') {
+      const reached = this.got() >= this.target - Math.max(2, this.target * 0.02);
+      if (reached) {
+        this.phase = 'settling';
+        this.stableSince = now;
+        this.lastG = s.scaleG;
+      }
+    } else if (this.phase === 'settling') {
+      if (Math.abs(s.scaleG - this.lastG) > 2) {
+        this.stableSince = now;
+        this.lastG = s.scaleG;
+      } else if (this.stableSince !== null && now - this.stableSince >= this.o.settleS) {
+        this.advanceAt = now + this.o.advanceDelayS;
+        this.phase = 'done';
+      }
+    } else if (this.phase === 'running') {
+      const step = this.steps[this.index] as MachineStep;
+      if (s.error === 'lid_open') {
+        this.phase = 'paused';
+        this.say('lid_open');
+      } else {
+        if (s.running || s.turbo) this.sawRunning = true;
+        if (step.type === 'reduce' && step.target_g !== undefined) {
+          this.readings.push(s.scaleG);
+          if (this.readings.length > SMOOTH_N) this.readings.shift();
+          const avg = this.readings.reduce((a, b) => a + b, 0) / this.readings.length;
+          if (this.readings.length >= Math.min(SMOOTH_N, 3) && avg <= step.target_g) {
+            this.stepDone(now, true);
+          }
+        }
+        if (this.phase === 'running' && this.rampAt !== null && now >= this.rampAt && step.ramp_to && this.curSpeed < step.ramp_to) {
+          this.curSpeed++;
+          const limit = s.tempC > LIMITS.hotThresholdC ? LIMITS.hotSpeedMax : LIMITS.speedMax;
+          if (this.curSpeed <= limit) void this.link.send({ kind: 'set', speed: this.curSpeed });
+          this.rampAt = this.curSpeed < step.ramp_to ? now + this.rampEvery(step) : null;
+        }
+        const ended = this.sawRunning && !s.running && !s.turbo && (s.remainingS === 0 || step.type === 'turbo');
+        if (this.phase === 'running' && ended) this.stepDone(now);
+      }
+    } else if (this.phase === 'done' && this.kind !== 'machine' && Math.abs(s.scaleG - this.lastG) > 2) {
+      // Es wird noch nachgefüllt: weiter mitwiegen.
+      this.phase = 'settling';
+      this.stableSince = now;
+      this.lastG = s.scaleG;
+      this.advanceAt = null;
+    } else if (this.phase === 'done' && this.advanceAt !== null && now >= this.advanceAt) {
+      if (this.kind === 'machine') this.enter(this.index + 1);
+      else this.finishStep();
+    }
+  }
+
+  private stepDone(now: number, stop = false): void {
+    // Erst den Zustand setzen, dann senden: Statusmeldungen können sofort zurückkommen.
+    this.phase = 'done';
+    this.advanceAt = now + this.o.advanceDelayS;
+    this.say('step_done');
+    if (stop) void this.link.send({ kind: 'stop' });
+    // Gerät für den nächsten Schritt in einen neutralen Zustand bringen.
+    void this.link.send({ kind: 'set', mode: 'normal', temp_c: null, speed: 0 });
+  }
+
+  private prepList(): ScaledIngredient[] {
+    const out: ScaledIngredient[] = [];
+    if (this.kind !== 'machine' && this.kind !== 'manual') return out;
+    const ing = this.ingredients;
+    for (let i = this.index + 1; i < this.steps.length; i++) {
+      const s = this.steps[i]!;
+      if (s.type !== 'weigh') break;
+      const g = ing.get(s.ingredient);
+      if (g) out.push(g);
+    }
+    return out;
+  }
+
+  private upcoming(): { index: number; step: Step }[] {
+    const out: { index: number; step: Step }[] = [];
+    for (let i = this.index + 1; i < this.steps.length && out.length < 3; i++) out.push({ index: i, step: this.steps[i]! });
+    return out;
+  }
+
+  private emit(): void {
+    if (!this.listeners.size) return;
+    const v = this.view();
+    for (const l of this.listeners) l(v);
+  }
+}

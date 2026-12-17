@@ -1,0 +1,48 @@
+import { maxServings, scaleIngredients } from '@mijote/recipe';
+import { store, useStore } from '../store';
+import { estimateMinutes } from '../recipeInfo';
+
+export function Overview() {
+  const s = useStore();
+  const t = store.t;
+  const i = store.i18n;
+  const cur = store.current;
+  if (!cur) return null;
+  const r = cur.recipe;
+  const max = maxServings(r);
+  const list = [...scaleIngredients(r, s.servings).values()];
+  return (
+    <div class="grid2">
+      <section class="card">
+        <span class="lbl">{t('over.before')}</span>
+        <p class="what" style={{ margin: '8px 0' }}>{r.title}</p>
+        <div class="row">
+          <span class="sen">≈ {estimateMinutes(r)} min</span>
+          <span class="sen">{t('rec.meta', { servings: s.servings, steps: r.steps.length })}</span>
+        </div>
+        <div class="sect" style={{ marginTop: '12px' }}>
+          <span class="lbl">{t('over.servings')}</span>
+          <div class="row">
+            <button type="button" class="sq" aria-label="−" disabled={s.servings <= 1} onClick={() => store.set({ servings: s.servings - 1 })}>−</button>
+            <span class="val">{s.servings}</span>
+            <button type="button" class="sq" aria-label="+" disabled={s.servings >= max} onClick={() => store.set({ servings: s.servings + 1 })}>+</button>
+          </div>
+          {s.servings >= max && <div class="hint">{t('over.maxHint', { n: max })}</div>}
+        </div>
+        <div class="hint blue" style={{ marginBottom: '12px' }}>{t('over.emptyBowl')}</div>
+        <button type="button" class="go" style={{ width: '100%' }} onClick={() => void store.startCooking()}>{t('over.go')}</button>
+      </section>
+      <section class="card">
+        <h2>{t('over.standBy')}</h2>
+        <div class="list">
+          {list.map((g) => (
+            <div class="item" style={{ minHeight: '46px' }}>
+              <span class="t">{g.name}</span>
+              <b>{i.num(g.scaled, 1)} {i.unit(g.unit)}</b>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

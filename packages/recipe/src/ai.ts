@@ -1,0 +1,218 @@
+import { LIMITS, SCHEMA_ID } from './limits';
+import { STEP_TYPES, UNITS } from './types';
+import type { Issue } from './validate';
+
+/**
+ * KI ohne API-Schlüssel: Die App baut einen Auftrag (Markdown-Datei), den man
+ * per „Teilen“ an ChatGPT, Claude, Gemini oder eine andere KI-App schickt.
+ * Die Antwort kommt als JSON zurück (Teilen an Mijote oder Einfügen) und läuft
+ * durch dieselbe Prüfung wie jeder andere Import.
+ */
+export interface BriefOptions {
+  /** BCP-47-Kürzel der Zielsprache, z. B. "de-CH". */
+  lang: string;
+  /** Name der Sprache, wie ihn die KI versteht, z. B. "Swiss Standard German". */
+  languageName: string;
+  /** Kopfzeilen in der Sprache des Nutzers: was diese Datei ist und was er tun soll. */
+  header: { title: string; howto: string };
+  /** Freier Wunsch, z. B. "cremige Suppe, nicht scharf". */
+  wish?: string;
+  /** Was im Haus ist. */
+  pantry?: string[];
+  servings?: number;
+  style?: string;
+  profile?: {
+    /** −0,1 = mag es 10 % weniger salzig. */
+    saltAdj?: number;
+    dislikes?: string[];
+    diet?: string[];
+    notes?: string[];
+  };
+  /** Sonderregeln, z. B. "no ß, use ss" für die Schweiz. */
+  languageRules?: string[];
+}
+
+const SKELETON = {
+  schema: SCHEMA_ID,
+  lang: '<lang>',
+  title: '<title>',
+  servings: 4,
+  source: 'AI',
+  ingredients: [
+    { id: 'onion', name: '<name>', amount: 80, unit: 'g' },
+    { id: 'main', name: '<name>', amount: 500, unit: 'g', base: true },
+    { id: 'salt', name: '<name>', amount: 8, unit: 'g' },
+  ],
+  steps: [
+    { type: 'weigh', ingredient: 'onion' },
+    { type: 'chop', time_s: 5, speed: 5, text: '<short tip>' },
+    { type: 'saute', time_s: 180, temp_c: 120, speed: 1, reverse: true, cup: 'off' },
+    { type: 'weigh', ingredient: 'main' },
+    { type: 'cook', time_s: 1200, temp_c: 100, speed: 1, reverse: true },
+    { type: 'blend', time_s: 60, speed: 4, ramp_to: 8, cup: 'on' },
+    { type: 'reduce', time_s: 900, temp_c: 100, speed: 1, target_g: 1200, cup: 'off' },
+    { type: 'season', ingredient: 'salt', percent: 0.9 },
+    { type: 'manual', text: '<plating>' },
+  ],
+};
+
+const L = LIMITS;
+
+/** Regeln für die KI. Englisch, weil alle Modelle das am verlässlichsten befolgen; die Ausgabe ist trotzdem in der Zielsprache. */
+export function deviceRules(): string[] {
+  return [
+    `Device: Monsieur Cuisine compact (SMCC 1100 A1), ${L.powerW} W, 2 l bowl, max. ${L.fillMaxG} g/ml total contents, built-in scale up to ${L.scaleMaxG} g. Only accessory: blade, spatula, measuring cup. No steaming basket tower, no spiralizer.`,
+    `Temperature: ${L.tempMinC}–${L.tempMaxC} °C or omit temp_c for no heating. Speed: integer ${L.speedMin}–${L.speedMax}. One run lasts ${L.timeMinS}–${L.timeMaxS} s (max. 90 min); split longer cooking into several steps.`,
+    `Safety: above ${L.hotThresholdC} °C the speed must be ≤ ${L.hotSpeedMax} (also ramp_to). "turbo" only for cold contents, max. ${L.turboMaxS} s, no temp_c.`,
+    `"steam" and "knead" have no temp_c; "knead" and "steam" have no speed.`,
+    `"reduce" cooks until the scale shows target_g (${L.reduceTargetMinG}–${L.fillMaxG}), needs temp_c ≥ ${L.reduceMinTempC} and cup "off". Use it to reach the exact consistency instead of guessing a time; time_s is the upper limit.`,
+    `"season": salt (or another seasoning) as percent (${L.seasonPercentMin}–${L.seasonPercentMax}) of the weighed contents. Typical: soups 0.8–1.0 %, sauces 1.0–1.2 %, doughs 1.8–2.0 % of flour+water.`,
+    `Every ingredient that goes into the bowl gets its own "weigh" step right before it is needed, in g or ml. Mark exactly one main ingredient with "base": true; the app rescales the rest if the user weighs more or less.`,
+    `Units: ${UNITS.join(', ')} (pc = piece, tbsp/tsp = spoons). Prefer g and ml so the scale can guide the user.`,
+    `Step types: ${STEP_TYPES.join(', ')}. Use "manual" only for things done outside the machine (plating, resting).`,
+    `Use "reverse": true whenever pieces should stay whole (risotto, stews, meat). Use cup "off" when steam must escape (sautéing, reducing) and "on" when blending.`,
+    `"text" fields: one short sentence each, in the target language, only if it adds something the user must know.`,
+  ];
+}
+
+function bullet(lines: string[]): string {
+  return lines.map((l) => `- ${l}`).join('\n');
+}
+
+export function buildAiBrief(o: BriefOptions): string {
+  const wishes: string[] = [];
+  if (o.wish) wishes.push(`Wish: ${o.wish}`);
+  if (o.pantry?.length) wishes.push(`Available ingredients (use mostly these, basics like salt, oil, water are always there): ${o.pantry.join(', ')}`);
+  if (o.servings) wishes.push(`Servings: ${o.servings} (reduce if it would exceed ${L.fillMaxG} g total)`);
+  if (o.style) wishes.push(`Style / consistency: ${o.style}`);
+  const p = o.profile ?? {};
+  if (p.saltAdj) wishes.push(`Taste profile: ${p.saltAdj < 0 ? 'less' : 'more'} salt than usual (${Math.round(p.saltAdj * 100)} %); the app applies this itself, keep percent values standard.`);
+  if (p.dislikes?.length) wishes.push(`Never use: ${p.dislikes.join(', ')}`);
+  if (p.diet?.length) wishes.push(`Diet: ${p.diet.join(', ')}`);
+  for (const n of p.notes ?? []) wishes.push(n);
+
+  const skeleton = JSON.stringify({ ...SKELETON, lang: o.lang }, null, 2);
+  return [
+    `# ${o.header.title}`,
+    '',
+    `> ${o.header.howto}`,
+    '',
+    '## Task',
+    `You are a top chef writing a recipe for a small kitchen machine. The user follows it step by step on a phone that controls the machine and its scale. Write a recipe that turns out perfect the first time: right consistency (never too runny, never too firm) and seasoned by weight.`,
+    '',
+    '## What the user wants',
+    wishes.length ? bullet(wishes) : '- Surprise me with a seasonal dish.',
+    '',
+    '## Language',
+    bullet([`Write title, ingredient names and all "text" fields in ${o.languageName} ("lang": "${o.lang}").`, ...(o.languageRules ?? [])]),
+    '',
+    '## Machine rules (the app rejects recipes that break them)',
+    bullet(deviceRules()),
+    '',
+    '## Output format',
+    `Reply with exactly one JSON code block in the format "${SCHEMA_ID}" and nothing else. No comments inside the JSON. Skeleton (replace all <…> and the example steps):`,
+    '',
+    '```json',
+    skeleton,
+    '```',
+  ].join('\n');
+}
+
+/** Kurzer Begleittext zum Teilen, falls die KI-App die Datei allein nicht liest. */
+export function buildShareText(fileName: string, intro: string): string {
+  return `${intro} (${fileName})`;
+}
+
+/**
+ * Auftrag zur Korrektur: geht zurück an dieselbe KI, wenn ihre Antwort
+ * durch die Prüfung gefallen ist.
+ */
+export function buildFixBrief(json: string, issues: Issue[], describe: (i: Issue) => string, header: { title: string; howto: string }): string {
+  return [
+    `# ${header.title}`,
+    '',
+    `> ${header.howto}`,
+    '',
+    `Your recipe JSON was rejected by the machine's validator. Fix exactly these problems, keep everything else, and reply again with one JSON code block in the format "${SCHEMA_ID}" only.`,
+    '',
+    bullet(issues.map((i) => `${i.path ? `\`${i.path}\`: ` : ''}${describe(i)}`)),
+    '',
+    '## Machine rules',
+    bullet(deviceRules()),
+    '',
+    '## Your previous JSON',
+    '```json',
+    json.trim(),
+    '```',
+  ].join('\n');
+}
+
+export type ExtractResult = { ok: true; json: string; repaired: string[] } | { ok: false };
+
+/**
+ * Holt das Rezept-JSON aus einer KI-Antwort: aus einem ```json-Block, sonst aus dem
+ * ersten vollständigen {...}. Repariert typische Kopierfehler (typografische
+ * Anführungszeichen, Kommas vor } oder ], Kommentare), aber nur, wenn das JSON sonst
+ * nicht lesbar wäre. Was repariert wurde, steht in `repaired`.
+ */
+export function extractRecipeJson(reply: string): ExtractResult {
+  const text = reply.replace(/^\uFEFF/, '');
+  const candidates: string[] = [];
+  const fence = /```(?:json|JSON)?\s*\n([\s\S]*?)```/g;
+  for (let m = fence.exec(text); m; m = fence.exec(text)) if (m[1]?.includes('{')) candidates.push(m[1]);
+  const balanced = firstBalancedObject(text);
+  if (balanced) candidates.push(balanced);
+
+  for (const c of candidates) {
+    const trimmed = c.trim();
+    if (parses(trimmed)) return { ok: true, json: trimmed, repaired: [] };
+    const fixed = repair(trimmed);
+    if (fixed.changes.length && parses(fixed.text)) return { ok: true, json: fixed.text, repaired: fixed.changes };
+  }
+  return { ok: false };
+}
+
+function parses(s: string): boolean {
+  try {
+    JSON.parse(s);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function firstBalancedObject(s: string): string | null {
+  const start = s.indexOf('{');
+  if (start < 0) return null;
+  let depth = 0;
+  let inStr = false;
+  let esc = false;
+  for (let i = start; i < s.length; i++) {
+    const ch = s[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === '\\') esc = true;
+      else if (ch === '"' || ch === '\u201D') inStr = false;
+      continue;
+    }
+    if (ch === '"' || ch === '\u201C' || ch === '\u201E') inStr = true;
+    else if (ch === '{') depth++;
+    else if (ch === '}' && --depth === 0) return s.slice(start, i + 1);
+  }
+  return null;
+}
+
+function repair(s: string): { text: string; changes: string[] } {
+  const changes: string[] = [];
+  let t = s;
+  const q = t.replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g, '"');
+  if (q !== t) changes.push('quotes');
+  t = q;
+  const c = t.replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  if (c !== t) changes.push('comments');
+  t = c;
+  const k = t.replace(/,(\s*[}\]])/g, '$1');
+  if (k !== t) changes.push('trailing-commas');
+  t = k;
+  return { text: t, changes };
+}

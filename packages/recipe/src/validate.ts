@@ -1,0 +1,181 @@
+import { LIMITS, SCHEMA_ID } from './limits';
+import { UNITS, STEP_TYPES, type Recipe, type Unit } from './types';
+
+export type IssueLevel = 'error' | 'warning';
+
+/**
+ * Ein Fund der Prüfung. Bewusst ohne fertigen Text: `code` und `params`
+ * werden erst in der App in die Sprache des Nutzers übersetzt (siehe @mijote/i18n).
+ */
+export interface Issue {
+  level: IssueLevel;
+  code: IssueCode;
+  /** Wo im JSON, z. B. "steps[3].temp_c". Leer bei Funden, die das ganze Rezept betreffen. */
+  path: string;
+  params: Record<string, string | number>;
+}
+
+export const ISSUE_CODES = [
+  'json.syntax', 'root.object', 'schema.version', 'title.missing', 'servings.range', 'lang.invalid',
+  'ingredients.empty', 'ingredient.id.missing', 'ingredient.id.duplicate', 'ingredient.name.missing',
+  'ingredient.amount.invalid', 'ingredient.unit.unknown', 'ingredient.base.multiple',
+  'fill.exceeded', 'fill.high',
+  'steps.empty', 'step.type.unknown', 'step.ingredient.unknown', 'step.percent.range', 'step.text.missing',
+  'step.time.range', 'step.temp.range', 'step.temp.forbidden', 'step.target.range', 'step.reduce.temp',
+  'step.turbo.hot', 'step.turbo.time', 'step.speed.range', 'step.ramp.invalid', 'step.reverse.type',
+  'step.cup.invalid', 'step.speed.hot', 'step.speed.afterhot', 'ingredient.unused',
+] as const;
+export type IssueCode = (typeof ISSUE_CODES)[number];
+
+export interface ValidationResult {
+  ok: boolean;
+  errors: Issue[];
+  warnings: Issue[];
+  /** Das Rezept, wenn es fehlerfrei ist. Bei Fehlern `null`. */
+  recipe: Recipe | null;
+  /** Das geparste JSON, auch bei Fehlern (für die Fehleranzeige). */
+  raw: unknown;
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isInt = Number.isInteger;
+const inRange = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+
+/** Zutaten, deren Menge in die Füllmenge zählt (1 ml ≈ 1 g). */
+export const countsAsMass = (u: Unit): boolean => u === 'g' || u === 'ml';
+
+/**
+ * Prüft ein Rezept vollständig, bevor irgendetwas ans Gerät geht.
+ * Nimmt einen JSON-Text oder ein bereits geparstes Objekt.
+ */
+export function validateRecipe(input: string | unknown): ValidationResult {
+  const errors: Issue[] = [];
+  const warnings: Issue[] = [];
+  const err = (code: IssueCode, path = '', params: Issue['params'] = {}) => errors.push({ level: 'error', code, path, params });
+  const warn = (code: IssueCode, path = '', params: Issue['params'] = {}) => warnings.push({ level: 'warning', code, path, params });
+  const done = (raw: unknown): ValidationResult => ({ ok: errors.length === 0, errors, warnings, recipe: errors.length === 0 ? (raw as Recipe) : null, raw });
+
+  let r: unknown = input;
+  if (typeof input === 'string') {
+    try {
+      r = JSON.parse(input.replace(/^\uFEFF/, ''));
+    } catch (e) {
+      err('json.syntax', '', { message: e instanceof Error ? e.message : String(e) });
+      return done(null);
+    }
+  }
+  if (!isObj(r)) {
+    err('root.object');
+    return done(r);
+  }
+
+  if (r.schema !== SCHEMA_ID) err('schema.version', 'schema', { expected: SCHEMA_ID });
+  if (typeof r.title !== 'string' || !r.title.trim()) err('title.missing', 'title');
+  if (!isInt(r.servings) || !inRange(r.servings, LIMITS.servingsMin, LIMITS.servingsMax)) {
+    err('servings.range', 'servings', { min: LIMITS.servingsMin, max: LIMITS.servingsMax });
+  }
+  if (r.lang !== undefined && (typeof r.lang !== 'string' || !/^[a-z]{2,3}(-[A-Z]{2})?$/.test(r.lang))) err('lang.invalid', 'lang');
+
+  // Zutaten
+  const uses = new Map<string, number>();
+  let mass = 0;
+  let bases = 0;
+  if (!Array.isArray(r.ingredients) || r.ingredients.length === 0) {
+    err('ingredients.empty', 'ingredients');
+  } else {
+    r.ingredients.forEach((g: unknown, i: number) => {
+      const p = `ingredients[${i}]`;
+      if (!isObj(g)) {
+        err('ingredient.id.missing', p, { i });
+        return;
+      }
+      if (typeof g.id !== 'string' || !g.id.trim()) err('ingredient.id.missing', `${p}.id`, { i });
+      else if (uses.has(g.id)) err('ingredient.id.duplicate', `${p}.id`, { id: g.id });
+      else uses.set(g.id, 0);
+      if (typeof g.name !== 'string' || !g.name.trim()) err('ingredient.name.missing', `${p}.name`);
+      const amountOk = typeof g.amount === 'number' && Number.isFinite(g.amount) && g.amount > 0;
+      if (!amountOk) err('ingredient.amount.invalid', `${p}.amount`);
+      if (!(UNITS as readonly unknown[]).includes(g.unit)) {
+        err('ingredient.unit.unknown', `${p}.unit`, { unit: String(g.unit), allowed: UNITS.join(', ') });
+      } else if (amountOk && countsAsMass(g.unit as Unit)) {
+        mass += g.amount as number;
+      }
+      if (g.base === true) bases++;
+    });
+  }
+  if (bases > 1) err('ingredient.base.multiple', 'ingredients');
+  if (mass > LIMITS.fillMaxG) err('fill.exceeded', 'ingredients', { mass: Math.round(mass), max: LIMITS.fillMaxG });
+  else if (mass > LIMITS.fillWarnG) warn('fill.high', 'ingredients', { mass: Math.round(mass), max: LIMITS.fillMaxG });
+
+  // Schritte
+  if (!Array.isArray(r.steps) || r.steps.length === 0) {
+    err('steps.empty', 'steps');
+  } else {
+    let hot = false;
+    r.steps.forEach((s: unknown, i: number) => {
+      const p = `steps[${i}]`;
+      if (!isObj(s) || !(STEP_TYPES as readonly unknown[]).includes(s.type)) {
+        err('step.type.unknown', `${p}.type`, { type: String(isObj(s) ? s.type : s), allowed: STEP_TYPES.join(', ') });
+        return;
+      }
+      const type = s.type as string;
+
+      if (type === 'weigh' || type === 'season') {
+        const ref = s.ingredient;
+        if (typeof ref !== 'string' || !uses.has(ref)) err('step.ingredient.unknown', `${p}.ingredient`, { ref: String(ref) });
+        else uses.set(ref, (uses.get(ref) ?? 0) + 1);
+        if (type === 'season' && !inRange(s.percent, LIMITS.seasonPercentMin, LIMITS.seasonPercentMax)) {
+          err('step.percent.range', `${p}.percent`, { min: LIMITS.seasonPercentMin, max: LIMITS.seasonPercentMax });
+        }
+        return;
+      }
+      if (type === 'manual') {
+        if (typeof s.text !== 'string' || !s.text.trim()) err('step.text.missing', `${p}.text`);
+        return;
+      }
+
+      // Maschinenschritt
+      if (!isInt(s.time_s) || !inRange(s.time_s, LIMITS.timeMinS, LIMITS.timeMaxS)) {
+        err('step.time.range', `${p}.time_s`, { min: LIMITS.timeMinS, max: LIMITS.timeMaxS });
+      }
+      const t = s.temp_c;
+      const hasTemp = t !== undefined && t !== null;
+      if (hasTemp && !inRange(t, LIMITS.tempMinC, LIMITS.tempMaxC)) {
+        err('step.temp.range', `${p}.temp_c`, { value: String(t), min: LIMITS.tempMinC, max: LIMITS.tempMaxC });
+      }
+      if ((type === 'steam' || type === 'knead') && hasTemp) err('step.temp.forbidden', `${p}.temp_c`, { type });
+      if (type === 'reduce') {
+        if (!isInt(s.target_g) || !inRange(s.target_g, LIMITS.reduceTargetMinG, LIMITS.fillMaxG)) {
+          err('step.target.range', `${p}.target_g`, { min: LIMITS.reduceTargetMinG, max: LIMITS.fillMaxG });
+        }
+        if (!(typeof t === 'number' && t >= LIMITS.reduceMinTempC)) err('step.reduce.temp', `${p}.temp_c`, { min: LIMITS.reduceMinTempC });
+      }
+      const usesSpeed = type !== 'knead' && type !== 'steam' && type !== 'turbo';
+      if (type === 'turbo') {
+        if (typeof t === 'number' && t > LIMITS.hotThresholdC) err('step.turbo.hot', `${p}.temp_c`, { limit: LIMITS.hotThresholdC });
+        else if (hot) err('step.turbo.hot', p, { limit: LIMITS.hotThresholdC });
+        if (typeof s.time_s === 'number' && s.time_s > LIMITS.turboMaxS) err('step.turbo.time', `${p}.time_s`, { max: LIMITS.turboMaxS });
+      } else if (usesSpeed && (!isInt(s.speed) || !inRange(s.speed, LIMITS.speedMin, LIMITS.speedMax))) {
+        err('step.speed.range', `${p}.speed`, { value: String(s.speed), min: LIMITS.speedMin, max: LIMITS.speedMax });
+      }
+      if (s.ramp_to !== undefined) {
+        const ok = isInt(s.ramp_to) && inRange(s.ramp_to, LIMITS.speedMin, LIMITS.speedMax) && typeof s.speed === 'number' && s.ramp_to > s.speed;
+        if (!ok) err('step.ramp.invalid', `${p}.ramp_to`, { min: LIMITS.speedMin, max: LIMITS.speedMax });
+      }
+      if (s.reverse !== undefined && typeof s.reverse !== 'boolean') err('step.reverse.type', `${p}.reverse`);
+      if (s.cup !== undefined && s.cup !== 'on' && s.cup !== 'off') err('step.cup.invalid', `${p}.cup`);
+
+      const top = Math.max(typeof s.speed === 'number' ? s.speed : 0, typeof s.ramp_to === 'number' ? s.ramp_to : 0);
+      if (typeof t === 'number' && t > LIMITS.hotThresholdC && top > LIMITS.hotSpeedMax) {
+        err('step.speed.hot', `${p}.speed`, { speed: top, temp: t, max: LIMITS.hotSpeedMax });
+      } else if (hot && top > LIMITS.hotSpeedMax) {
+        warn('step.speed.afterhot', `${p}.speed`, { speed: top });
+      }
+      if (typeof t === 'number' && t >= LIMITS.hotThresholdC) hot = true;
+    });
+    uses.forEach((n, id) => {
+      if (n === 0) warn('ingredient.unused', 'ingredients', { id });
+    });
+  }
+  return done(r);
+}

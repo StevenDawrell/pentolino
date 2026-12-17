@@ -1,0 +1,63 @@
+import type { SCHEMA_ID } from './limits';
+
+/** Sprachneutrale Einheiten. Die App zeigt sie übersetzt an (g, ml, Stk., EL, TL, Prise …). */
+export const UNITS = ['g', 'ml', 'pc', 'tbsp', 'tsp', 'pinch'] as const;
+export type Unit = (typeof UNITS)[number];
+
+export interface Ingredient {
+  /** Kurze, eindeutige Kennung, z. B. "zwiebel". */
+  id: string;
+  /** Anzeigename in der Sprache des Rezepts. */
+  name: string;
+  amount: number;
+  unit: Unit;
+  /**
+   * Hauptzutat. Wiegt man davon mehr oder weniger ab als geplant (über 5 %),
+   * rechnet die App alle übrigen Zutaten passend um.
+   */
+  base?: boolean;
+  note?: string;
+}
+
+export const MACHINE_TYPES = ['chop', 'blend', 'cook', 'saute', 'steam', 'knead', 'turbo', 'reduce'] as const;
+export type MachineType = (typeof MACHINE_TYPES)[number];
+export const STEP_TYPES = ['weigh', 'season', 'manual', ...MACHINE_TYPES] as const;
+export type StepType = (typeof STEP_TYPES)[number];
+
+/** Zutat auf die Waage geben. Die App schaltet weiter, sobald das Gewicht stimmt. */
+export interface WeighStep { type: 'weigh'; ingredient: string; text?: string }
+/** Würzen nach Gewicht: Prozent vom aktuell gewogenen Inhalt. */
+export interface SeasonStep { type: 'season'; ingredient: string; percent: number; text?: string }
+/** Handgriff ohne Maschine, z. B. Anrichten. */
+export interface ManualStep { type: 'manual'; text: string }
+/** Alles, was das Gerät selbst tut. */
+export interface MachineStep {
+  type: MachineType;
+  time_s: number;
+  temp_c?: number;
+  speed?: number;
+  /** Langsam bis zu dieser Stufe hochfahren (Pürieren). */
+  ramp_to?: number;
+  /** Linkslauf: rührt, ohne zu schneiden. */
+  reverse?: boolean;
+  /** Messbecher drauf ("on") oder weg ("off"), damit Dampf entweichen kann. */
+  cup?: 'on' | 'off';
+  /** Nur bei "reduce": Stopp, sobald die Waage dieses Gewicht erreicht. */
+  target_g?: number;
+  text?: string;
+}
+export type Step = WeighStep | SeasonStep | ManualStep | MachineStep;
+
+export interface Recipe {
+  schema: typeof SCHEMA_ID;
+  /** Sprache des Rezepts als BCP-47-Kürzel, z. B. "de", "fr-CH". */
+  lang?: string;
+  title: string;
+  servings: number;
+  source?: string;
+  notes?: string;
+  ingredients: Ingredient[];
+  steps: Step[];
+}
+
+export const isMachineStep = (s: Step): s is MachineStep => (MACHINE_TYPES as readonly string[]).includes(s.type);

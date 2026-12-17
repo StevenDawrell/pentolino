@@ -1,0 +1,153 @@
+import { useEffect, useRef } from 'preact/hooks';
+import { isMachineStep, type MachineStep, type Step } from '@mijote/recipe';
+import { link, store, useStore } from '../store';
+
+export function Cook() {
+  const s = useStore();
+  const t = store.t;
+  const i = store.i18n;
+  const v = s.cook;
+  const pourTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  useEffect(() => () => { if (pourTimer.current) clearInterval(pourTimer.current); }, []);
+  if (!v) return null;
+  if (v.phase === 'finished') return null;
+
+  const step = v.step;
+  const ms = step && isMachineStep(step) ? step : null;
+  const weighLike = v.kind === 'weigh' || v.kind === 'season' || v.kind === 'topup';
+  const name =
+    v.kind === 'topup' ? t('cook.topupName')
+    : weighLike ? (v.ingredient?.name ?? '')
+    : v.kind === 'manual' ? (step && 'text' in step ? step.text ?? '' : '')
+    : i.stepName(step?.type ?? '');
+  const kindLabel = i.stepName(v.kind === 'topup' ? 'topup' : step?.type ?? 'manual');
+  const pct = Math.round(v.progress * 100);
+  const sim = s.status.transport === 'sim';
+
+  const pour = () => {
+    if (pourTimer.current) return;
+    pourTimer.current = setInterval(() => {
+      const c = store.state.cook;
+      const missing = c?.target !== undefined ? c.target - (c.got ?? 0) : 0;
+      if (!c || missing <= 0 || !(c.phase === 'filling' || c.phase === 'settling')) {
+        clearInterval(pourTimer.current!);
+        pourTimer.current = null;
+        return;
+      }
+      link.hands((sim) => sim.addContent(Math.min(18, missing)));
+    }, 120);
+  };
+
+  let big = '';
+  let sub = '';
+  if (weighLike) {
+    big = i.num(v.got ?? 0);
+    sub = t('cook.of', { target: i.num(v.target ?? 0) });
+  } else if (ms?.type === 'reduce') {
+    big = i.num(v.contentG);
+    sub = t('cook.reduceTo', { target: i.num(ms.target_g ?? 0) });
+  } else if (ms) {
+    big = v.phase === 'running' || v.phase === 'paused' ? i.time(s.status.remainingS) : v.phase === 'done' ? '✓' : i.time(ms.time_s);
+    sub = s.status.running ? `${i.num(s.status.tempC)} °C` : '';
+  }
+
+  const goLabel =
+    v.kind === 'machine'
+      ? v.phase === 'running' ? t('cook.pause') : v.phase === 'paused' ? t('cook.resume') : v.phase === 'done' ? '✓' : t('cook.start')
+      : v.kind === 'manual' || !v.measurable ? t('cook.doneBtn') : t('cook.next');
+  const onGo = () => (v.phase === 'running' ? void store.session?.pause() : void store.session?.confirm());
+  const adapt = s.adapted && v.factor !== 1 ? s.adapted : null;
+
+  return (
+    <div class="grid2">
+      <section class="card now" aria-live="polite">
+        <span class="lbl">{t('cook.stepOf', { n: v.index + 1, total: v.total })} · {kindLabel}</span>
+        {weighLike && <span class="sub tall">{t('cook.putIn')}</span>}
+        <p class="what">{name}</p>
+        {ms && <span class="sub">{params(ms)}</span>}
+        {(weighLike && v.measurable) || ms ? (
+          <div class="ring" style={{ background: `conic-gradient(var(${weighLike ? '--acc' : '--blue'}) ${pct}%, var(--sq) 0)` }}>
+            <div>
+              <span class="big">{big}</span>
+              <span class="sub">{sub}</span>
+            </div>
+          </div>
+        ) : null}
+        <span class="sub">{note(v.kind, step, v)}</span>
+        {v.cup && <div class="hint blue">{v.cup === 'on' ? t('cook.cupOn') : t('cook.cupOff')}</div>}
+        {v.phase === 'paused' && s.status.error === 'lid_open' && <div class="hint">{t('cook.lidOpen')}</div>}
+        {adapt && v.kind === 'weigh' && (
+          <div class="hint blue">
+            {t(adapt.factor > 1 ? 'cook.adapted' : 'cook.adaptedLess', { percent: Math.round(Math.abs(adapt.factor - 1) * 100), name: adapt.name })}
+          </div>
+        )}
+        <div class="row" style={{ width: '100%' }}>
+          <button type="button" class={`go${v.phase === 'running' ? ' pause' : ''}`} disabled={v.phase === 'done'} onClick={onGo}>{goLabel}</button>
+          <button type="button" class="ghost" onClick={() => void store.session?.skip()}>{t('cook.skip')}</button>
+        </div>
+        {sim && (
+          <div class="row sim" style={{ justifyContent: 'center', padding: '8px', borderRadius: '14px' }}>
+            {weighLike && v.measurable && <button type="button" class="ghost" onClick={pour}>{t('cook.simPour')}</button>}
+            <button type="button" class="ghost" onClick={() => link.hands((x) => x.setLid(!s.status.lidClosed))}>{t('cook.simLid')}</button>
+          </div>
+        )}
+      </section>
+      <section class="card">
+        {v.prep.length > 0 && (
+          <div class="hint" style={{ marginBottom: '12px' }}>
+            <b>{t('cook.meanwhile')}</b> {v.prep.map((g) => `${i.num(g.scaled, 1)} ${i.unit(g.unit)} ${g.name}`).join(', ')}
+          </div>
+        )}
+        <h2>{t('cook.upNext')}</h2>
+        <div class="list">
+          {v.upcoming.map(({ index, step: st }) => (
+            <div class="item">
+              <span class="n">{index + 1}</span>
+              <span class="t">{title(st)}<br /><span class="sub">{detail(st)}</span></span>
+            </div>
+          ))}
+        </div>
+        <div class="row tall" style={{ marginTop: '12px' }}>
+          <span class="sen">{i.num(s.status.tempC)} °C</span>
+          <span class="sen">{t('cook.content', { g: i.num(v.contentG) })}</span>
+          <span class="sen">{s.status.lidClosed ? t('man.lidClosed') : t('man.lidOpen')}</span>
+        </div>
+      </section>
+    </div>
+  );
+
+  function title(st: Step): string {
+    if (st.type === 'weigh' || st.type === 'season') return store.session?.ingredients.get(st.ingredient)?.name ?? st.ingredient;
+    if (st.type === 'manual') return t('cook.plating');
+    return i.stepName(st.type);
+  }
+  function detail(st: Step): string {
+    if (st.type === 'weigh') {
+      const g = store.session?.ingredients.get(st.ingredient);
+      return g ? `${i.num(g.scaled, 1)} ${i.unit(g.unit)}` : '';
+    }
+    if (st.type === 'season') return `${i.num(st.percent, 1)} %`;
+    if (st.type === 'manual') return st.text;
+    return params(st);
+  }
+  function params(st: MachineStep): string {
+    const out: string[] = [];
+    if (st.type === 'reduce' && st.target_g) out.push(t('cook.reduceTo', { target: i.num(st.target_g) }));
+    else out.push(i.time(st.time_s));
+    if (st.temp_c) out.push(`${i.num(st.temp_c)} °C`);
+    if (st.speed) out.push(`${t('man.speedShort')} ${st.speed}${st.ramp_to ? `→${st.ramp_to}` : ''}`);
+    if (st.reverse) out.push(t('man.reverse'));
+    return out.join(' · ');
+  }
+  function note(kind: string, st: Step | null, view: typeof v): string {
+    if (!view) return '';
+    if (kind === 'topup') return t('cook.topupHint', { amount: i.num(view.target ?? 0) });
+    if (kind === 'season' && st?.type === 'season') {
+      return t('cook.seasonHint', { percent: i.num(st.percent, 1), content: i.num(view.contentG - (view.got ?? 0)), adj: Math.round(s.settings.saltAdj * 100) });
+    }
+    if (kind === 'weigh' && !view.measurable && view.ingredient) return t('cook.countHint', { amount: i.num(view.ingredient.scaled, 1), unit: i.unit(view.ingredient.unit) });
+    if (kind === 'weigh') return st && 'text' in st && st.text ? st.text : t('cook.autoNext');
+    if (kind === 'machine' && st && 'text' in st && st.text) return st.text;
+    return '';
+  }
+}

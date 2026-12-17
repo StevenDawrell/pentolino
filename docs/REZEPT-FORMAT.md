@@ -1,0 +1,74 @@
+# Rezeptformat `mc-compact-recipe/1`
+
+Ein Mijote-Rezept ist eine JSON-Datei. Das maschinenlesbare Schema liegt in
+[`packages/recipe/schema/mc-compact-recipe-1.schema.json`](../packages/recipe/schema/mc-compact-recipe-1.schema.json).
+Die Prüfung in der App (`validateRecipe`) geht weiter als das Schema: Sie kennt die Gerätegrenzen und die Sicherheitsregeln.
+
+## Aufbau
+
+```json
+{
+  "schema": "mc-compact-recipe/1",
+  "lang": "de",
+  "title": "Kürbis-Ingwer-Suppe",
+  "servings": 4,
+  "ingredients": [
+    { "id": "kuerbis", "name": "Hokkaido in Stücken", "amount": 500, "unit": "g", "base": true },
+    { "id": "salz", "name": "Salz", "amount": 10, "unit": "g" }
+  ],
+  "steps": [
+    { "type": "weigh", "ingredient": "kuerbis" },
+    { "type": "cook", "time_s": 1200, "temp_c": 100, "speed": 1, "reverse": true },
+    { "type": "reduce", "time_s": 900, "temp_c": 100, "speed": 1, "target_g": 1250, "cup": "off" },
+    { "type": "season", "ingredient": "salz", "percent": 0.9 }
+  ]
+}
+```
+
+Ein vollständiges Beispiel: [`examples/kuerbis-ingwer-suppe.json`](../examples/kuerbis-ingwer-suppe.json).
+
+## Zutaten
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `id` | ✓ | Kurze, eindeutige Kennung, auf die Schritte verweisen |
+| `name` | ✓ | Anzeigename in der Sprache des Rezepts |
+| `amount` | ✓ | Menge für `servings` Portionen |
+| `unit` | ✓ | `g`, `ml`, `pc` (Stück), `tbsp` (EL), `tsp` (TL), `pinch` (Prise) |
+| `base` | | Hauptzutat. Weicht das Abgewogene um mehr als 5 % ab, rechnet die App den Rest um. Höchstens eine. |
+| `note` | | Hinweis, z. B. „geschält“ |
+
+Einheiten sind sprachneutral. Die App zeigt sie übersetzt an („EL“, „c. à s.“, „cucchiaio“ …).
+
+## Schritte
+
+| `type` | Was passiert |
+|---|---|
+| `weigh` | Zutat auf die Waage. Die App schaltet weiter, sobald das Gewicht stimmt. |
+| `season` | Würzen mit `percent` vom aktuellen Inhalt (0,1–3 %). Die Salz-Vorliebe des Nutzers wird eingerechnet. |
+| `manual` | Handgriff ohne Maschine, `text` ist Pflicht |
+| `chop`, `blend`, `cook`, `saute`, `steam`, `knead`, `turbo` | Maschinenschritt |
+| `reduce` | Einkochen, bis die Waage `target_g` zeigt. `time_s` ist die Obergrenze. |
+
+Felder der Maschinenschritte:
+
+| Feld | Grenzen |
+|---|---|
+| `time_s` | 1–5400 s (90 min) |
+| `temp_c` | 37–130 °C, weglassen = ohne Hitze. Bei `steam` verboten (das Gerät regelt selbst) |
+| `speed` | 1–10. **Über 60 °C höchstens 6** (Spritzschutz) |
+| `ramp_to` | Langsam bis zu dieser Stufe hochfahren, größer als `speed` |
+| `reverse` | Linkslauf: rührt, ohne zu schneiden |
+| `cup` | `on` = Messbecher drauf, `off` = weg, damit Dampf entweicht |
+| `target_g` | Nur bei `reduce`: 100–1500 g, Temperatur mindestens 90 °C |
+| `text` | Kurzer Tipp, wird angezeigt und angesagt |
+
+`turbo` ist nur bis 10 s und nur bei kaltem Inhalt erlaubt.
+
+## Füllmenge
+
+Alle Zutaten in `g` und `ml` werden zusammengezählt (1 ml ≈ 1 g). Der 2-l-Topf fasst **höchstens 1500 g**. Ab 1400 g warnt die Prüfung.
+
+## Fehlercodes
+
+Jede Meldung hat einen Code, einen Pfad (z. B. `steps[3].speed`) und Parameter. Die App übersetzt sie in die Sprache des Nutzers. Die vollständige Liste steht in `ISSUE_CODES` in [`validate.ts`](../packages/recipe/src/validate.ts).

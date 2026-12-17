@@ -1,0 +1,98 @@
+# Architektur
+
+```
+apps/app ──► @pentolino/cook ──► @pentolino/device (DeviceLink)
+   │              │                 ├─ SimLink      (Simulator, nur Demo und Tests)
+   │              │                 ├─ NoLink       (noch nicht verbunden)
+   │              │                 ├─ BleLink      (Bluetooth, direkt zum Gerät)
+   │              │                 └─ WlanLink     (lokaler Server)
+   │              └──► @pentolino/recipe (Format, Prüfung, Umrechnung, KI-Auftrag)
+   └──► @pentolino/i18n (Texte, Zahlen, Einheiten)
+```
+
+## Grundsätze
+
+- **Offline zuerst.** Rezepte und Einstellungen liegen im `localStorage`, der Service Worker hält die App vor. Netz braucht nur die KI-App des Nutzers.
+- **Keine Lidl-Cloud, kein Lidl-Konto.** Pentolino spricht nur direkt mit dem eigenen Gerät.
+- **Eine Wahrheit für Grenzen.** `LIMITS` in `packages/recipe/src/limits.ts` speist Prüfung, Simulator, KI-Auftrag und UI.
+- **Das Gerät ist der Takt.** Die Koch-Engine hat keine eigenen Timer. Sie reagiert nur auf Statusmeldungen (`clockS`) des Geräts. Dadurch läuft sie im Simulator mit Zeitraffer genauso wie am echten Gerät.
+
+## Koch-Engine (`@pentolino/cook`)
+
+`CookSession` führt durch ein Rezept. Jeder Schritt hat Phasen:
+
+`filling → settling → ready → (armed) → running → done → (nächster Schritt) … → finished`
+
+- **Abwiegen:** `weighWindow()` legt fest, was als getroffen gilt: nach unten 2 % (mindestens 2 g, bei winzigen Mengen weniger), nach oben die eingestellte Toleranz (Standard 10 %, mindestens 2 g).
+  - Die Waage muss erst 3 s ruhig stehen. Danach geht es von selbst weiter, oder nach „Weiter“, wenn die Automatik aus ist.
+  - Liegt zu viel darauf, bleibt die App im Schritt (Phase `over`), warnt einmal per Ansage und wartet. Wer etwas herausnimmt, kommt von selbst weiter; „Trotzdem weiter“ bestätigt.
+  - Toleranz und Automatik stehen unter *Einstellungen → Allgemein* und wirken sofort, auch mitten im Rezept.
+- **Zurück:** `back()` hält ein laufendes Gerät zuerst an und geht einen Schritt zurück. Kommt der Stopp nicht an, bleibt die App im Schritt.
+  - Je Wiegeschritt merkt sich die Engine, was darin eingefüllt wurde. Zurück und wieder vor zählt also richtig weiter, auch der Faktor der Hauptzutat.
+  - Danach startet oder wechselt nichts von selbst, bis der Nutzer „Weiter“ oder „Start“ tippt oder noch etwas fehlt und eingefüllt wird.
+- **Automatik:** gilt für das Wiegen und das Programmende. Schalter beim Kochen und in den Einstellungen.
+- **Anpassen:** weicht die Hauptzutat um mehr als 5 % ab, entsteht ein Faktor für alle folgenden Zutaten.
+- **Einkochen:** stoppt über ein gleitendes Mittel der Waage bei `target_g`. Ist schon zu wenig drin, wird mit Wasser aufgefüllt.
+- **Würzen:** Prozent vom tatsächlichen Inhalt, verschoben um die Salz-Vorliebe.
+- **Sicherheit:** Deckel offen hält an, NOT-STOPP stoppt sofort, Befehle außerhalb der Grenzen begrenzt oder verweigert das Gerät.
+
+## Verbindung
+
+- **Eine Prüfstelle:** `checkCommand()` in `packages/device/src/command.ts` entscheidet, ob ein Befehl ans Gerät darf. Simulator und Server nutzen dieselbe Funktion. Ein abgelehnter Befehl ändert nichts.
+- **`DeviceLink.send()` wirft nie.** Auch ein Verbindungsfehler ist ein Ergebnis (`not_connected`, `timeout`). Die App zeigt jede Ablehnung an. Kommt STOPP oder Pause nicht an, bleibt die Anzeige auf „läuft“ und die App warnt.
+- **`BleLink`** spricht das Protokoll des Compact über `BlePort`; im Browser steckt dahinter Web Bluetooth (`apps/app/src/bluetooth.ts`).
+  - Ein Start überträgt nur die Werte (`confirm: true`). Die Koch-Engine wartet in der Phase `armed`, bis das Gerät „läuft“ meldet.
+  - Jeder Befehl wartet auf die Quittung des Geräts. Stopp wird ohne Quittung einmal wiederholt.
+  - Werte außerhalb der Gerätegrenzen (`maxSpeed()`) werden vor dem Senden begrenzt. Störungscodes werden zu `DeviceStatus.error`.
+- **`WlanLink`** hält höchstens einen Kanal, ignoriert Nachzügler alter Kanäle, verbindet mit wachsender Wartezeit und Zufallsanteil neu und erkennt eine tote Leitung nach 15 s ohne Nachricht.
+- **Server:** nur mit Schlüssel, standardmäßig nur auf diesem Rechner erreichbar. Warum, steht in [`packages/server/README.md`](../packages/server/README.md).
+- **App-Auslieferung:** strenge Content-Security-Policy; der Service Worker lädt beim ersten Öffnen alle Dateien (`apps/app/offline.ts`).
+
+## Simulator (`@pentolino/device`)
+
+Ein kleines physikalisches Modell des Compact mit diesen Werten:
+
+- 1100 W, davon 85 % im Topf; Wärmekapazität Inhalt 3,9 J/gK, Topf 320 J/K; Verlust 2,4 W/K.
+- Sieden bei 99,5 °C mit 2260 J/g Verdampfung. Mit Messbecher entweicht nur ein Viertel des Dampfs.
+- Rauschen der Waage beim Rühren, Deckelschalter.
+
+Damit lassen sich die Koch-Engine und die UI ohne Gerät ehrlich testen.
+
+### Demo-Modus
+
+Die App startet ohne Verbindung (`NoLink`): Rezepte, Import und KI-Auftrag gehen, gekocht wird erst nach dem Verbinden. „Los geht’s“ öffnet dafür gleich die Geräteauswahl. Den Simulator gibt es nur als Demo unter *Einstellungen → Gerät* oder mit `?demo` in der Adresse. Er wird nicht gespeichert, damit niemand versehentlich virtuell kocht. Die Kopfzeile zeigt in der Demo „Simulator“.
+
+## Gerätedaten
+
+`DeviceLink.info` liefert Name, Modell, Firmware- und Hardware-Version, sobald eine Verbindung steht. Die App zeigt sie unter *Einstellungen → Gerät*. Einen eigenen Namen speichert nur Pentolino; am Gerät ändert sich nichts.
+
+Am Gerät beobachtet:
+
+- Das Gerät meldet sich als **„MCCompact“ plus eine gerätespezifische Kennung**. Danach filtert die Bluetooth-Suche.
+- Es zeigt eine Firmware-Version im Format `v2.1.04` und eine Hardware-Version im Format `v2158`.
+- Seine WLAN-Zugangsdaten bekommt es per Bluetooth.
+
+„WLAN ändern“ schickt Name und Passwort per Bluetooth ans Gerät und speichert beides nicht. Zum Kochen per Bluetooth braucht das Gerät kein WLAN.
+
+## Fehlende Freigaben (Bluetooth, WLAN)
+
+Fehlt eine Freigabe, die die Verbindung wirklich braucht, deckt ein großer Hinweis die ganze App ab. Er sagt in wenigen Schritten, wie man das Problem behebt. Geprüft wird erst beim Verbinden. „Ohne Gerät weiter“ schließt den Hinweis, Rezepte bleiben immer erreichbar.
+
+| Problem | Erkannt durch | Lösungsschritte |
+|---|---|---|
+| `unsupported` | kein `navigator.bluetooth` (Firefox, Safari, alle Browser auf iPhone/iPad) | in Chrome oder Edge öffnen, Link kopieren; auf iPhone/iPad ein anderes Gerät nehmen |
+| `insecure` | kein `isSecureContext` | über https oder die installierte App öffnen |
+| `off` | `bluetooth.getAvailability()` ist `false`, oder beim Koppeln „adapter not available“ | Bluetooth einschalten; auf Android zusätzlich die Browser-Freigabe „Geräte in der Nähe“ prüfen |
+| `denied` | Permissions-API `denied`, oder beim Koppeln `NotAllowedError`/`SecurityError` | Website-Berechtigung erlauben; auf Android „Geräte in der Nähe“ für Browser oder App zulassen |
+| `lanDenied` | Permissions-API `local-network-access` ist `denied` (nur für die WLAN-Brücke) | Zugriff aufs lokale Netzwerk erlauben |
+
+- **Die Logik** steht in `packages/device/src/access.ts` und hat Tests. Was sich nicht feststellen lässt, gilt nie als Problem. Die App wird also nie grundlos gesperrt.
+- **Erneut geprüft wird** beim Zurückkehren in die App, wenn Bluetooth an- oder ausgeht, und über den Knopf „Erneut prüfen“.
+- **Abbrechen der Geräteauswahl** ist kein Problem und zeigt keinen Hinweis.
+- **Ansicht beim Entwickeln:** `npm run dev`, dann `?access=denied&platform=android` (oder `unsupported`, `insecure`, `off`, `lanDenied`; `ios`, `desktop`). Im fertigen Build ist das abgeschaltet.
+
+## Bedienung ohne Scrollen
+
+- **Kompakt-Modus** (Breite ≤ 760 px oder Höhe ≤ 560 px, also auch Google TV): Längere Bildschirme werden zu Unterreitern (`Seg`), zum Beispiel KI-Koch „1 · Wünschen / 2 · Antwort“. Bei *Manuell* wählt man per Anzeige, welche Einstellung sichtbar ist.
+- **Dock:** Der Hauptknopf eines Bildschirms klebt unten (`.dock`, `position: sticky`) und scrollt nie weg.
+- **Messung:** Ein Playwright-Skript misst für Handy (412 × 892 und 360 × 740), Querformat (915 × 412) und Tablet, wie weit jeder Bildschirm scrollt und welche Knöpfe außer Sicht liegen.
