@@ -42,7 +42,7 @@ export function Done() {
 
   const chip = (on: boolean) => `chip${on ? ' on' : ''}`;
   return (
-    <div class="grid2">
+    <div class="single">
       <section class="card now">
         <p class="what">{t('done.title')}</p>
         <span class="sub">{t('done.sub')}</span>
@@ -66,11 +66,12 @@ export function Done() {
             ))}
           </div>
         </div>
-      </section>
-      <section class="card">
-        <h2>{t('done.learned')}</h2>
-        <div class="list">{learned.map((m) => <div class="item">{m}</div>)}</div>
-        <button type="button" class="go" style={{ width: '100%', marginTop: '12px' }} onClick={save}>{t('done.save')}</button>
+        {learned.length > 0 && (
+          <div class="learned" role="status"><b>{t('done.learned')}</b>{learned.map((m) => <span>{m}</span>)}</div>
+        )}
+        <div class="dock">
+          <button type="button" class="go" onClick={save}>{t('done.save')}</button>
+        </div>
       </section>
     </div>
   );

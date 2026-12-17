@@ -30,7 +30,9 @@ export function Overview() {
           {s.servings >= max && <div class="hint">{t('over.maxHint', { n: max })}</div>}
         </div>
         <div class="hint blue" style={{ marginBottom: '12px' }}>{t('over.emptyBowl')}</div>
-        <button type="button" class="go" style={{ width: '100%' }} onClick={() => void store.startCooking()}>{t('over.go')}</button>
+        <div class="dock">
+          <button type="button" class="go" onClick={() => void store.startCooking()}>{t('over.go')}</button>
+        </div>
       </section>
       <section class="card">
         <h2>{t('over.standBy')}</h2>

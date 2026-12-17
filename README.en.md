@@ -33,7 +33,7 @@ The Monsieur Cuisine compact is a capable 1100 W kitchen machine with a scale, h
 ```bash
 npm install
 npm run dev     # app with the built-in physics simulator
-npm run check   # typecheck + 58 tests
+npm run check   # typecheck + 59 tests
 ```
 
 No device is needed yet. The simulator models heating, evaporation, scale noise and the lid switch.

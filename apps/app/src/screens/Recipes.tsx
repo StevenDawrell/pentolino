@@ -5,13 +5,21 @@ import { estimateMinutes } from '../recipeInfo';
 import { paste, shareBrief } from '../share';
 import { store, useStore } from '../store';
 import { IssueList } from '../ui/IssueList';
+import { Seg } from '../ui/Seg';
 import { useImport } from '../ui/useImport';
+
+type Page = 'library' | 'import';
+let lastPage: Page = 'library';
+/** Für den Schnellzugriff „Rezept einspielen“ auf der Startseite. */
+export const showImport = () => { lastPage = 'import'; };
 
 export function Recipes() {
   const s = useStore();
   const t = store.t;
   const [text, setText] = useState('');
   const imp = useImport();
+  const [page, setPageState] = useState<Page>(lastPage);
+  const setPage = (p: Page) => { lastPage = p; setPageState(p); };
 
   const onFile = async (e: Event) => {
     const f = (e.target as HTMLInputElement).files?.[0];
@@ -32,9 +40,13 @@ export function Recipes() {
   const remove = (id: string) => store.saveLibrary(s.library.filter((e) => e.id !== id));
 
   return (
-    <div class="grid2">
-      <section class="card">
-        <h2>{t('rec.library')}</h2>
+    <div class="grid2 paged">
+      <Seg narrow label={t('nav.recipes')} value={page} onChange={setPage} options={[
+        { id: 'library', label: t('rec.tab.library') },
+        { id: 'import', label: t('rec.tab.import') },
+      ]} />
+      <section class={`card pg${page === 'library' ? ' sel' : ''}`}>
+        <h2 class="wide-only">{t('rec.library')}</h2>
         {!s.library.length && <p class="sub">{t('rec.empty')}</p>}
         <div class="list">
           {s.library.map((e) => (
@@ -52,7 +64,7 @@ export function Recipes() {
           ))}
         </div>
       </section>
-      <section class="card">
+      <section class={`card pg${page === 'import' ? ' sel' : ''}`}>
         <h2>{t('rec.import')}</h2>
         <p class="sub">{t('rec.importSub')}</p>
         <textarea class="json" rows={9} value={text} spellcheck={false} aria-label={t('rec.import')}
@@ -81,7 +93,7 @@ export function ImportResult({ imp }: { imp: ReturnType<typeof useImport> }) {
   return (
     <>
       <IssueList result={r} repaired={c.repaired} />
-      <div class="row" style={{ marginTop: '10px' }}>
+      <div class="dock">
         {r.ok && <button type="button" class="go" onClick={imp.take}>{t('rec.take')}</button>}
         {(!r.ok || r.warnings.length > 0) && (
           <button type="button" class="ghost" onClick={() => void shareBrief(imp.fixBrief(), 'mijote-fix.md', t('ai.shareText')).then((o) => o === 'copied' && store.toast(t('ai.copied')))}>

@@ -5,6 +5,7 @@ import { createI18n, resolveLocale, type I18n, type MessageKey } from '@mijote/i
 import { validateRecipe, type Recipe } from '@mijote/recipe';
 import example from '../../../examples/kuerbis-ingwer-suppe.json';
 import { speak } from './speech';
+import { keepAwake } from './wakelock';
 
 export type Tab = 'cook' | 'manual' | 'recipes' | 'ai' | 'settings';
 export type CookScreen = 'home' | 'overview' | 'cook' | 'done';
@@ -17,6 +18,14 @@ export interface Settings {
   /** −0,3 … +0,3 */
   saltAdj: number;
   timeScale: number;
+  /** Bildschirm beim Kochen anlassen (Screen Wake Lock). */
+  wakeLock: boolean;
+  /** Kurz vibrieren, wenn ein Schritt wechselt. */
+  vibrate: boolean;
+  /** Sprechtempo der Ansagen, 0,85 … 1,2. */
+  speechRate: number;
+  /** Eigener Name für das Gerät, nur in Mijote. */
+  deviceAlias?: string;
 }
 
 export interface LibraryEntry {
@@ -65,6 +74,9 @@ const defaultSettings: Settings = {
   voice: true,
   saltAdj: 0,
   timeScale: 10,
+  wakeLock: true,
+  vibrate: true,
+  speechRate: 1,
 };
 
 export const link = new SimLink({ scaleNoiseG: 1, timeScale: defaultSettings.timeScale });
@@ -112,6 +124,7 @@ class Store {
     localStorage.setItem(LS_SETTINGS, JSON.stringify(settings));
     if (p.locale) this.i18n = createI18n(settings.locale);
     if (p.timeScale) link.timeScale = settings.timeScale;
+    if (p.wakeLock !== undefined && this.session) keepAwake(p.wakeLock);
     document.documentElement.lang = this.i18n.locale.code;
     this.set({ settings });
   }
@@ -149,6 +162,7 @@ class Store {
     });
     this.session = s;
     this.set({ screen: 'cook', adapted: null });
+    keepAwake(this.state.settings.wakeLock);
     s.onChange((cook) => this.set({ cook }));
     await s.start();
   }
@@ -159,7 +173,8 @@ class Store {
       const params = { ...e.params };
       if (typeof params.unit === 'string') params.unit = params.unit === 'g' || params.unit === 'ml' ? i.t(`unit.say.${params.unit}`) : i.unit(params.unit as never);
       if (typeof params.kind === 'string') params.kind = i.stepName(params.kind);
-      if (this.state.settings.voice) speak(i.t(`say.${e.code}` as MessageKey, params), i.locale.voice);
+      if (this.state.settings.voice) speak(i.t(`say.${e.code}` as MessageKey, params), i.locale.voice, this.state.settings.speechRate);
+      if (this.state.settings.vibrate) navigator.vibrate?.(e.code === 'finished' ? [80, 80, 80, 80, 200] : e.code === 'lid_open' ? [200, 100, 200] : 60);
     } else if (e.type === 'adapted') {
       const g = this.current?.recipe.ingredients.find((x) => x.id === e.ingredient);
       this.set({ adapted: { factor: e.factor, name: g?.name ?? e.ingredient } });
@@ -178,6 +193,7 @@ class Store {
   endCooking(): void {
     this.session?.dispose();
     this.session = null;
+    keepAwake(false);
     this.set({ screen: 'home', cook: null });
   }
 }

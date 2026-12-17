@@ -1,5 +1,5 @@
 import { SimulatedCompact, type SimOptions } from './sim';
-import type { Command, CommandResult, DeviceLink, DeviceStatus } from './types';
+import type { Command, CommandResult, DeviceInfo, DeviceLink, DeviceStatus } from './types';
 
 /**
  * DeviceLink auf den Simulator. `timeScale` lässt die Zeit schneller laufen
@@ -63,6 +63,12 @@ export class SimLink implements DeviceLink {
     this.listeners.add(fn);
     fn(this.status);
     return () => this.listeners.delete(fn);
+  }
+
+  get info(): DeviceInfo | null {
+    return this.connected
+      ? { name: 'MCCompact-SIM', model: 'SMCC 1100 A1', firmware: 'sim-0.1', hardware: 'sim', transport: 'sim' }
+      : null;
   }
 
   get status(): DeviceStatus {

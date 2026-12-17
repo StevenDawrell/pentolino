@@ -1,5 +1,6 @@
 import { store, useStore } from '../store';
 import { estimateMinutes } from '../recipeInfo';
+import { showImport } from './Recipes';
 
 export function Home() {
   const s = useStore();
@@ -26,7 +27,7 @@ export function Home() {
             <span class="n">≡</span>
             <span class="t"><b>{t('home.quick.manual')}</b><br /><span class="sub">{t('home.quick.manualSub')}</span></span>
           </button>
-          <button type="button" class="item" onClick={() => store.set({ tab: 'recipes' })}>
+          <button type="button" class="item" onClick={() => { showImport(); store.set({ tab: 'recipes' }); }}>
             <span class="n">+</span>
             <span class="t"><b>{t('home.quick.import')}</b><br /><span class="sub">{t('home.quick.importSub')}</span></span>
           </button>

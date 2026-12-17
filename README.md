@@ -9,7 +9,7 @@
 **Wiegen, rühren, kochen, abschmecken, gesagt statt gelesen.**<br>
 Offline. Ohne Konto. Ohne Cloud. Mit Rezepten von deiner eigenen KI.
 
-[![CI](https://img.shields.io/badge/tests-58%20gr%C3%BCn-2F9E5B)](#selbst-ausprobieren)
+[![CI](https://img.shields.io/badge/tests-59%20gr%C3%BCn-2F9E5B)](#selbst-ausprobieren)
 [![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-FF8A3D)](LICENSE)
 ![Offline](https://img.shields.io/badge/offline-100%25-121417)
 ![Sprachen](https://img.shields.io/badge/Sprachen-DE%20%C2%B7%20FR%20%C2%B7%20IT%20%C2%B7%20ES%20%C2%B7%20EN-6CB6FF)
@@ -73,12 +73,30 @@ Jedes Rezept läuft durch eine strenge Prüfung: Gerätegrenzen, Füllmenge und 
 </tr>
 </table>
 
-### 🎛️ Volle Kontrolle, wenn du willst
-Temperatur, Zeit, Stufe 1–10, Turbo, Linkslauf und Waage mit Tara. Es gibt Schnellwahl-Tasten und große Touch-Flächen, und die Sicherheitsregeln des Geräts sind eingebaut: über 60 °C höchstens Stufe 6 und kein Turbo.
+### 🎛️ Volle Kontrolle, ohne zu scrollen
+Temperatur, Zeit, Stufe 1–10, Turbo, Linkslauf und Waage mit Tara. **Am Handy sind die Anzeigen zugleich die Wahltasten:** Tippst du auf „Temperatur“, steht darunter nur, was du dafür brauchst. Start liegt immer unter dem Daumen. Die Sicherheitsregeln des Geräts sind eingebaut: über 60 °C höchstens Stufe 6 und kein Turbo.
 
-<img src="docs/media/landscape-manual.png" width="820" alt="Manuelle Steuerung im Querformat, Design Eierschale und Salbei" />
+<table>
+<tr>
+<td width="30%"><img src="docs/media/phone-manual.png" alt="Manuelle Steuerung am Handy: vier Anzeigen, darunter nur die Temperatur-Einstellung und der Start-Knopf" /></td>
+<td width="70%" valign="top">
+
+**Gemacht für Teigfinger:**
+
+- Jeder Bildschirm passt aufs Handy, ohne zu scrollen. Wo es länger wird, bleibt der Hauptknopf unten stehen.
+- Große Tasten ab 44 px, Schnellwahl statt Tippen
+- Der Bildschirm bleibt beim Kochen an, kein Entsperren mit Mehl an den Händen.
+- Jeder Schritt wird angesagt und kurz vibriert.
+
+<img src="docs/media/landscape-manual.png" alt="Manuelle Steuerung im Querformat, Design Eierschale und Salbei" />
+
+</td>
+</tr>
+</table>
 
 ### 🎨 Vier Designs, fünf Sprachen, jedes Gerät
+
+Wählbar unter *Einstellungen → Darstellung*.
 
 | Dunkel | Eierschale & Salbei | Marktblau | Aprikose |
 |---|---|---|---|
@@ -100,6 +118,9 @@ Mijote spricht **Deutsch** (auch 🇦🇹 und 🇨🇭 mit „ss“ statt „ß�
 | 🔁 **Live-Umrechnung** | Zu viel Hauptzutat drin? Der Rest wird angepasst |
 | 🤖 **Jede KI** | ChatGPT, Claude, Gemini, Le Chat …, per Teilen statt per Schlüssel |
 | 🗣️ **Sprachansagen** | Hände voll Teig? Mijote sagt dir, was kommt |
+| 📱 **Ohne Scrollen** | Wichtiges passt auf einen Bildschirm, der Hauptknopf bleibt unter dem Daumen |
+| 🔆 **Bildschirm bleibt an** | Beim Kochen sperrt das Handy nicht, Schritte werden angesagt und vibriert |
+| ℹ️ **Gerätedaten** | Modell, Firmware und Hardware auf einen Blick, eigener Gerätename |
 | 🛑 **Sicherheit eingebaut** | Deckelschalter, Spritzschutz-Grenzen, großer STOPP-Knopf |
 | 💚 **Quelloffen** | MIT-Lizenz, Beiträge willkommen |
 
@@ -112,7 +133,7 @@ Du brauchst [Node.js](https://nodejs.org) ab Version 20.
 ```bash
 npm install
 npm run dev      # öffnet die App mit dem eingebauten Simulator
-npm run check    # Typprüfung und 58 Tests
+npm run check    # Typprüfung und 59 Tests
 npm run build    # fertige PWA in apps/app/dist
 ```
 

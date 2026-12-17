@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SimulatedCompact } from '../src/index';
+import { SimLink, SimulatedCompact } from '../src/index';
 
 describe('Simulator', () => {
   it('wiegt mit Tara', () => {
@@ -70,5 +70,12 @@ describe('Simulator', () => {
     expect(s.command({ kind: 'set', temp_c: 140 })).toEqual({ ok: false, reason: 'out_of_range' });
     expect(s.command({ kind: 'set', time_s: 6000 })).toEqual({ ok: false, reason: 'out_of_range' });
     expect(s.command({ kind: 'turbo', time_s: 20 })).toEqual({ ok: false, reason: 'out_of_range' });
+  });
+
+  it('meldet Stammdaten erst nach dem Verbinden', async () => {
+    const l = new SimLink({ autoTick: false });
+    expect(l.info).toBeNull();
+    await l.connect();
+    expect(l.info).toMatchObject({ name: expect.stringMatching(/^MCCompact/), model: 'SMCC 1100 A1', transport: 'sim' });
   });
 });
