@@ -10,7 +10,7 @@
 **Wiegen, rühren, kochen, abschmecken, gesagt statt gelesen.**<br>
 Offline. Ohne Konto. Ohne Cloud. Mit Rezepten von deiner eigenen KI.
 
-[![CI](https://img.shields.io/badge/tests-59%20gr%C3%BCn-2F9E5B)](#selbst-ausprobieren)
+[![CI](https://img.shields.io/badge/tests-66%20gr%C3%BCn-2F9E5B)](#selbst-ausprobieren)
 [![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-FF8A3D)](LICENSE)
 ![Offline](https://img.shields.io/badge/offline-100%25-121417)
 ![Sprachen](https://img.shields.io/badge/Sprachen-DE%20%C2%B7%20FR%20%C2%B7%20IT%20%C2%B7%20ES%20%C2%B7%20EN-6CB6FF)
@@ -134,7 +134,7 @@ Du brauchst [Node.js](https://nodejs.org) ab Version 20.
 ```bash
 npm install
 npm run dev      # öffnet die App mit dem eingebauten Simulator
-npm run check    # Typprüfung und 59 Tests
+npm run check    # Typprüfung und 66 Tests
 npm run build    # fertige PWA in apps/app/dist
 ```
 
@@ -159,7 +159,7 @@ Die Koch-Engine kennt nur die Schnittstelle `DeviceLink`. Ob dahinter der Simula
 - [x] **Phase 0: Fundament.** Rezeptformat, Prüfung, Koch-Engine, Simulator, 5 Sprachen, 4 Designs, KI-Teilen, PWA
 - [ ] **Phase 1: Mitschnitt.** Bluetooth- und WLAN-Verkehr des eigenen Geräts mitschneiden (Laptop, Wireshark, nRF Connect)
 - [ ] **Phase 2: Protokoll verstehen.** Befehle und Statusmeldungen entschlüsseln und als Test-Fixtures festhalten
-- [ ] **Phase 3: Bluetooth-Brücke.** `BleLink` und Android-App über Capacitor
+- [ ] **Phase 3: Bluetooth-Brücke.** `BleLink` und Android-App über Capacitor. Der große Hinweis bei fehlender Bluetooth-Freigabe ist schon eingebaut
 - [ ] **Phase 4: WLAN ohne Cloud.** Ein kleiner Ersatzserver im Heimnetz, falls das Gerät Rezepte nur per WLAN annimmt
 - [ ] **Phase 5: Feinschliff.** Sprachsteuerung, Osteuropa-Sprachen, Rezeptsammlung der Community. Der Simulator verschwindet aus der App und bleibt nur für Tests ([Checkliste](docs/ARCHITEKTUR.md#simulator-in-der-finalen-version-entfernen))
 

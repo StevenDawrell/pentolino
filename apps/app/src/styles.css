@@ -198,3 +198,15 @@ select{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--
 @keyframes steam{0%,100%{transform:translateY(0);opacity:.35}50%{transform:translateY(-14px);opacity:1}}
 @keyframes egg-in{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.egg,.egg-pot .steam path{animation:none}}
+
+/* Fehlende Freigabe für Bluetooth oder WLAN: deckt alles ab */
+.gate{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:var(--bg);overflow:auto}
+.gate-card{width:100%;max-width:560px;display:grid;gap:14px;text-align:center}
+.gate-ic{width:96px;height:96px;margin:0 auto;color:var(--text);padding:18px;border-radius:28px;background:var(--card);border:1px solid var(--line)}
+.gate-card h2{margin:0;font:700 clamp(26px,6vw,36px)/1.15 'Space Grotesk',sans-serif}
+.gate-lead{margin:0;font-size:18px;line-height:1.45}
+.gate-no{margin:0;font-weight:700;color:var(--err)}
+.gate-fix{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px}
+.gate-fix ol{margin:8px 0 0;padding-left:22px;display:grid;gap:10px;font-size:17px;line-height:1.45}
+.gate .go{width:100%}
+@media (max-height:520px) and (min-width:600px){.gate-card{max-width:860px;grid-template-columns:auto 1fr;text-align:left;align-items:start;column-gap:24px}.gate-ic{grid-row:span 3;width:80px;height:80px}.gate-fix,.gate .go{grid-column:1/-1}.gate-lead{font-size:16px}}

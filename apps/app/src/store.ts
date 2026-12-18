@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { CookSession, type CookEvent, type CookView } from '@pentolino/cook';
-import { SimLink, type DeviceStatus } from '@pentolino/device';
+import { SimLink, accessFromError, accessSteps, assessAccess, type AccessProblem, type AccessStep, type DeviceStatus, type LinkKind, type Platform } from '@pentolino/device';
+import { devPreview, onBluetoothChange, probeAccess } from './access';
 import { createI18n, resolveLocale, type I18n, type MessageKey } from '@pentolino/i18n';
 import { validateRecipe, type Recipe } from '@pentolino/recipe';
 import example from '../../../examples/kuerbis-ingwer-suppe.json';
@@ -52,6 +53,8 @@ export interface State {
   incoming: string | null;
   /** Das kleine Geheimnis hinter dem Namen ist offen. */
   egg: boolean;
+  /** Fehlende Freigabe für Bluetooth oder WLAN. Dann ist die App hier nicht nutzbar. */
+  access: { problem: AccessProblem; steps: AccessStep[]; platform: Platform } | null;
 }
 
 const LS_SETTINGS = 'pentolino.settings';
@@ -101,10 +104,38 @@ class Store {
       tab: 'cook', screen: 'home', settings, library, currentId: library[0]!.id,
       servings: library[0]!.recipe.servings, status: link.status, cook: null, adapted: null, toast: null,
       incoming: new URLSearchParams(location.search).get('text'), egg: false,
+      access: null,
     };
     if (this.state.incoming) this.state.tab = 'ai';
     link.subscribe((status) => this.set({ status }));
     void link.connect();
+    void this.checkAccess();
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void this.checkAccess());
+    onBluetoothChange(() => void this.checkAccess());
+  }
+
+  /**
+   * Prüft die Freigaben, aber nur die, die die Verbindung wirklich braucht.
+   * Der Simulator braucht keine, dann wird gar nicht erst gefragt.
+   */
+  async checkAccess(): Promise<void> {
+    const dev = devPreview();
+    const need: LinkKind = link.status.transport;
+    if (!dev && need === 'sim') {
+      if (this.state.access) this.set({ access: null });
+      return;
+    }
+    const probe = await probeAccess();
+    const platform = dev?.platform ?? probe.platform;
+    const problem = dev?.problem ?? assessAccess(need, probe);
+    this.set({ access: problem ? { problem, platform, steps: accessSteps(problem, { platform, native: probe.native }) } : null });
+  }
+
+  /** Für die echte Verbindung: ein Fehler beim Koppeln kann eine fehlende Freigabe sein. */
+  reportLinkError(err: unknown): void {
+    const problem = accessFromError(err);
+    if (!problem) return;
+    void probeAccess().then((p) => this.set({ access: { problem, platform: p.platform, steps: accessSteps(problem, p) } }));
   }
 
   get current(): LibraryEntry | undefined {

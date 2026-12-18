@@ -10,6 +10,7 @@ import { Recipes } from './screens/Recipes';
 import { Ai } from './screens/Ai';
 import { SettingsScreen } from './screens/Settings';
 import { Egg, eggTap } from './ui/Egg';
+import { AccessGate } from './ui/AccessGate';
 
 const TABS: { id: Tab; icon: () => ComponentChildren; key: 'nav.cook' | 'nav.manual' | 'nav.recipes' | 'nav.ai' | 'nav.settings' }[] = [
   { id: 'cook', icon: IconCook, key: 'nav.cook' },
@@ -58,6 +59,7 @@ export function App() {
         {s.tab === 'ai' && <Ai />}
         {s.tab === 'settings' && <SettingsScreen />}
       </main>
+      {s.access && <AccessGate access={s.access} />}
       {s.egg && <Egg />}
       {s.toast && <div class="toast" role="status">{s.toast}</div>}
     </div>
