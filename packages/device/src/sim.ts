@@ -1,4 +1,4 @@
-import { LIMITS } from '@mijote/recipe';
+import { LIMITS } from '@pentolino/recipe';
 import type { Command, CommandResult, DeviceMode, DeviceStatus } from './types';
 
 export interface SimOptions {

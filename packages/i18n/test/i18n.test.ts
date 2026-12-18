@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ISSUE_CODES, STEP_TYPES, UNITS, validateRecipe } from '@mijote/recipe';
+import { ISSUE_CODES, STEP_TYPES, UNITS, validateRecipe } from '@pentolino/recipe';
 import { CATALOGS, createI18n, LOCALES, resolveLocale } from '../src/index';
 import { de } from '../src/messages/de';
 

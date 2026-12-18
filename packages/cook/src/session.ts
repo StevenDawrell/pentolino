@@ -1,8 +1,8 @@
 import {
   LIMITS, adaptFactor, isMachineStep, scaleIngredients, seasonGrams,
   type MachineStep, type Recipe, type ScaledIngredient, type Step,
-} from '@mijote/recipe';
-import type { Command, DeviceLink, DeviceStatus } from '@mijote/device';
+} from '@pentolino/recipe';
+import type { Command, DeviceLink, DeviceStatus } from '@pentolino/device';
 
 export type StepKind = 'weigh' | 'season' | 'topup' | 'machine' | 'manual';
 export type Phase =
@@ -14,7 +14,7 @@ export type Phase =
   | 'done'      // Schritt fertig, gleich geht es weiter
   | 'finished'; // Rezept fertig
 
-/** Für Sprachansagen und Hinweise. Die App übersetzt `code` mit @mijote/i18n. */
+/** Für Sprachansagen und Hinweise. Die App übersetzt `code` mit @pentolino/i18n. */
 export type CookEvent =
   | { type: 'announce'; code: AnnounceCode; params: Record<string, string | number> }
   | { type: 'adapted'; factor: number; ingredient: string }

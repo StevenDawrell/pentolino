@@ -1,4 +1,4 @@
-import type { Issue, Unit } from '@mijote/recipe';
+import type { Issue, Unit } from '@pentolino/recipe';
 import { de, type MessageKey, type Messages } from './messages/de';
 import { en } from './messages/en';
 import { es } from './messages/es';

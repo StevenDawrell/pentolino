@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { buildAiBrief } from '@mijote/recipe';
+import { buildAiBrief } from '@pentolino/recipe';
 import { copy, download, paste, shareBrief } from '../share';
 import { store, useStore } from '../store';
 import { Seg } from '../ui/Seg';
@@ -35,7 +35,7 @@ export function Ai() {
     style: style ? t(`ai.style.${style}`) : undefined,
     profile: { saltAdj: s.settings.saltAdj || undefined },
   });
-  const file = 'mijote-auftrag.md';
+  const file = 'pentolino-auftrag.md';
   const share = async () => {
     const o = await shareBrief(brief(), file, t('ai.shareText'));
     if (o === 'copied') store.toast(t('ai.copied'));

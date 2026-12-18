@@ -1,8 +1,9 @@
+<!-- Reading the source? Then here is a secret: a little pot is waiting at the very bottom. Click it. -->
 <div align="center">
 
-<img src="apps/app/public/icon.svg" width="96" alt="" />
+<img src="apps/app/public/icon.svg" width="96" alt="" title="Pentolino, cuoci!" />
 
-# Mijote
+# Pentolino
 
 ### Your Monsieur Cuisine compact finally has a screen.
 
@@ -11,15 +12,15 @@ Offline. No account. No cloud. Recipes from your own AI.
 
 [Deutsche Version](README.md)
 
-<img src="docs/media/desktop-dark.png" width="820" alt="Mijote on a laptop: home screen in the dark theme" />
+<img src="docs/media/desktop-dark.png" width="820" alt="Pentolino on a laptop: home screen in the dark theme" />
 
 </div>
 
 ## What it does
 
-The Monsieur Cuisine compact is a capable 1100 W kitchen machine with a scale, heating up to 130 °C and turbo, but it has no display. Mijote turns your phone, tablet or laptop into that display.
+The Monsieur Cuisine compact is a capable 1100 W kitchen machine with a scale, heating up to 130 °C and turbo, but it has no display. Pentolino turns your phone, tablet or laptop into that display.
 
-- **Hands-free flow:** Mijote tells you what goes in next. The scale counts, and the app advances by itself.
+- **Hands-free flow:** Pentolino tells you what goes in next. The scale counts, and the app advances by itself.
 - **Reduce to a target weight:** consistency comes from the scale, not the clock.
 - **Season by percent:** salt always matches what is actually in the bowl.
 - **Live rescaling:** put in too much of the main ingredient and everything else adapts.
@@ -40,8 +41,28 @@ No device is needed yet. The simulator models heating, evaporation, scale noise 
 
 ## Roadmap
 
-Phase 0 (foundation) is done. Next come capturing the device traffic, decoding the protocol, a Bluetooth bridge with an Android app, and an optional local Wi-Fi stand-in server. Mijote never uses the Lidl cloud or a Lidl account.
+Phase 0 (foundation) is done. Next come capturing the device traffic, decoding the protocol, a Bluetooth bridge with an Android app, and an optional local Wi-Fi stand-in server. Pentolino never uses the Lidl cloud or a Lidl account.
 
 ## Legal
 
-Mijote is an independent free project, not affiliated with Lidl or the device's manufacturer. *Monsieur Cuisine* is a trademark of its owner. MIT licence.
+Pentolino is an independent free project, not affiliated with Lidl or the device's manufacturer. *Monsieur Cuisine* is a trademark of its owner. MIT licence.
+
+<div align="center">
+
+<details>
+<summary><sub>🍲</sub></summary>
+<br>
+
+***Pentolino*** **is Italian for “little pot”.**
+
+In the Grimm fairy tale *Sweet Porridge*, a girl is given a magic pot.<br>
+“Little pot, cook!” and it cooks. “Little pot, stop!” and it stops.<br>
+One day her mother forgot the words, and the porridge filled the whole town.
+
+Yours stops by itself when it’s done.
+
+<sub>Psst: in the app, tap “Pentolino” three times quickly.</sub>
+
+</details>
+
+</div>

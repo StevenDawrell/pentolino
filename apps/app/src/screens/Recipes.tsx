@@ -96,7 +96,7 @@ export function ImportResult({ imp }: { imp: ReturnType<typeof useImport> }) {
       <div class="dock">
         {r.ok && <button type="button" class="go" onClick={imp.take}>{t('rec.take')}</button>}
         {(!r.ok || r.warnings.length > 0) && (
-          <button type="button" class="ghost" onClick={() => void shareBrief(imp.fixBrief(), 'mijote-fix.md', t('ai.shareText')).then((o) => o === 'copied' && store.toast(t('ai.copied')))}>
+          <button type="button" class="ghost" onClick={() => void shareBrief(imp.fixBrief(), 'pentolino-fix.md', t('ai.shareText')).then((o) => o === 'copied' && store.toast(t('ai.copied')))}>
             {t('rec.fixBrief')}
           </button>
         )}

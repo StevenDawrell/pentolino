@@ -1,4 +1,4 @@
-import { maxServings, scaleIngredients } from '@mijote/recipe';
+import { maxServings, scaleIngredients } from '@pentolino/recipe';
 import { store, useStore } from '../store';
 import { estimateMinutes } from '../recipeInfo';
 

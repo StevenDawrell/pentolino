@@ -1,5 +1,5 @@
-// Offline zuerst: einmal geladen, läuft Mijote ohne Netz. Neue Versionen werden im Hintergrund geholt.
-const CACHE = 'mijote-v1';
+// Offline zuerst: einmal geladen, läuft Pentolino ohne Netz. Neue Versionen werden im Hintergrund geholt.
+const CACHE = 'pentolino-v1';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg'])));
   self.skipWaiting();

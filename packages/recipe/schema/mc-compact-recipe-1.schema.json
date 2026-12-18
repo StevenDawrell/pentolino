@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mijote.app/schema/mc-compact-recipe-1.schema.json",
+  "$id": "https://pentolino.app/schema/mc-compact-recipe-1.schema.json",
   "title": "mc-compact-recipe/1",
   "description": "Rezeptformat für den Monsieur Cuisine compact. Struktur hier, Gerätegrenzen und Querbezüge prüft validateRecipe() zusätzlich.",
   "type": "object",

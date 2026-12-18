@@ -9,6 +9,7 @@ import { Manual } from './screens/Manual';
 import { Recipes } from './screens/Recipes';
 import { Ai } from './screens/Ai';
 import { SettingsScreen } from './screens/Settings';
+import { Egg, eggTap } from './ui/Egg';
 
 const TABS: { id: Tab; icon: () => ComponentChildren; key: 'nav.cook' | 'nav.manual' | 'nav.recipes' | 'nav.ai' | 'nav.settings' }[] = [
   { id: 'cook', icon: IconCook, key: 'nav.cook' },
@@ -30,8 +31,8 @@ export function App() {
 
   return (
     <div class={`app${theme}`}>
-      <nav class="rail" aria-label="Mijote">
-        <div class="brand">Mijote<span>{t('app.tagline')}</span></div>
+      <nav class="rail" aria-label="Pentolino">
+        <div class="brand"><b onClick={eggTap}>Pentolino</b><span>{t('app.tagline')}</span></div>
         {TABS.map(({ id, icon: Icon, key }) => (
           <button type="button" class={`tab${s.tab === id ? ' on' : ''}`} aria-current={s.tab === id ? 'page' : undefined} onClick={() => store.set({ tab: id })}>
             <Icon />
@@ -57,6 +58,7 @@ export function App() {
         {s.tab === 'ai' && <Ai />}
         {s.tab === 'settings' && <SettingsScreen />}
       </main>
+      {s.egg && <Egg />}
       {s.toast && <div class="toast" role="status">{s.toast}</div>}
     </div>
   );

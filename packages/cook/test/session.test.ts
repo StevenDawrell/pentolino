@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { SimLink } from '@mijote/device';
-import { validateRecipe, type Recipe } from '@mijote/recipe';
+import { SimLink } from '@pentolino/device';
+import { validateRecipe, type Recipe } from '@pentolino/recipe';
 import { CookSession, type CookEvent } from '../src/index';
 
 const load = (): Recipe => {

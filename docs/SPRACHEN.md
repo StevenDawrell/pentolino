@@ -1,6 +1,6 @@
 # Sprachen
 
-Mijote richtet sich nach den Ländern, in denen es den Monsieur Cuisine gibt.
+Pentolino richtet sich nach den Ländern, in denen es den Monsieur Cuisine gibt.
 
 ## Welle 1 (eingebaut)
 

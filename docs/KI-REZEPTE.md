@@ -1,18 +1,18 @@
 # KI-Rezepte ohne Konto
 
-Mijote hat **keinen eigenen KI-Zugang** und braucht keinen API-Schlüssel. Stattdessen nutzt es die KI-App, die du ohnehin auf dem Handy hast.
+Pentolino hat **keinen eigenen KI-Zugang** und braucht keinen API-Schlüssel. Stattdessen nutzt es die KI-App, die du ohnehin auf dem Handy hast.
 
 ```
- Mijote                         deine KI-App
+ Pentolino                         deine KI-App
  ──────                         ────────────
- Wunsch, Vorrat, Stil   ──►  mijote-auftrag.md  (Teilen)
+ Wunsch, Vorrat, Stil   ──►  pentolino-auftrag.md  (Teilen)
                                    │
                                    ▼
                           Rezept als JSON
- Prüfung  ◄──  Teilen an Mijote oder Einfügen
+ Prüfung  ◄──  Teilen an Pentolino oder Einfügen
    │
    ├─ ok      → in die Bibliothek, kochen
-   └─ Fehler  → mijote-fix.md  ──►  dieselbe KI korrigiert
+   └─ Fehler  → pentolino-fix.md  ──►  dieselbe KI korrigiert
 ```
 
 ## Der Auftrag
@@ -33,8 +33,8 @@ Mijote hat **keinen eigenen KI-Zugang** und braucht keinen API-Schlüssel. Statt
 
 | Plattform | Auftrag senden | Antwort zurück |
 |---|---|---|
-| Android (Chrome-PWA) | System-Teilen mit Datei | Teilen an Mijote (`share_target`) oder Einfügen |
+| Android (Chrome-PWA) | System-Teilen mit Datei | Teilen an Pentolino (`share_target`) oder Einfügen |
 | iOS / iPadOS | System-Teilen | Einfügen |
 | Desktop | Kopieren oder als Datei speichern | Einfügen oder Datei wählen |
 
-Ob eine KI-App Dateien annimmt, hängt von der App ab. Klappt es nicht, kopiert Mijote den Auftrag als Text.
+Ob eine KI-App Dateien annimmt, hängt von der App ab. Klappt es nicht, kopiert Pentolino den Auftrag als Text.

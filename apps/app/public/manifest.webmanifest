@@ -1,6 +1,6 @@
 {
-  "name": "Mijote – Bildschirm für den Monsieur Cuisine compact",
-  "short_name": "Mijote",
+  "name": "Pentolino – Bildschirm für den Monsieur Cuisine compact",
+  "short_name": "Pentolino",
   "description": "Offline kochen mit dem Monsieur Cuisine compact: Waage, Schritte, Sprachansagen und KI-Rezepte ohne Konto.",
   "start_url": "./",
   "scope": "./",

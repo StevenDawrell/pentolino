@@ -1,4 +1,4 @@
-import type { ValidationResult } from '@mijote/recipe';
+import type { ValidationResult } from '@pentolino/recipe';
 import { store } from '../store';
 
 /** Ergebnis der Prüfung, übersetzt. Wird beim Import und bei KI-Antworten gezeigt. */

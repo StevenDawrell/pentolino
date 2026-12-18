@@ -1,5 +1,5 @@
 {
-  "name": "@mijote/app",
+  "name": "@pentolino/app",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,10 +10,10 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
-    "@mijote/cook": "*",
-    "@mijote/i18n": "*",
-    "@mijote/recipe": "*",
-    "@mijote/device": "*",
+    "@pentolino/cook": "*",
+    "@pentolino/i18n": "*",
+    "@pentolino/recipe": "*",
+    "@pentolino/device": "*",
     "preact": "^10.29.0",
     "@fontsource/inter": "^5.2.0",
     "@fontsource/space-grotesk": "^5.2.0"

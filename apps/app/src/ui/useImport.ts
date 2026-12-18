@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { buildFixBrief, extractRecipeJson, validateRecipe, type ValidationResult } from '@mijote/recipe';
+import { buildFixBrief, extractRecipeJson, validateRecipe, type ValidationResult } from '@pentolino/recipe';
 import { store } from '../store';
 
 export interface Checked {

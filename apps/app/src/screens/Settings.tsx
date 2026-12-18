@@ -1,6 +1,7 @@
-import { LOCALES } from '@mijote/i18n';
+import { LOCALES } from '@pentolino/i18n';
 import { useState } from 'preact/hooks';
 import { link, store, useStore, type Theme } from '../store';
+import { eggTap } from '../ui/Egg';
 import { Seg } from '../ui/Seg';
 
 const THEMES: Theme[] = ['dark', 'salbei', 'markt', 'apri'];
@@ -138,7 +139,7 @@ export function SettingsScreen() {
               <button type="button" class="sq" aria-label="+" disabled={st.saltAdj >= 0.3} onClick={() => salted(0.1)}>+</button>
             </div>
           </div>
-          <p class="sub about"><b>{t('set.about')}</b> · {t('set.aboutText')} · Mijote 0.1 · MIT</p>
+          <p class="sub about"><b>{t('set.about')}</b> · {t('set.aboutText')} · <b class="egg-name" onClick={eggTap}>Pentolino</b> 0.1 · MIT</p>
         </section>
       )}
 

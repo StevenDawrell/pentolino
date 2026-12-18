@@ -1,10 +1,10 @@
 {
-  "name": "@mijote/i18n",
+  "name": "@pentolino/i18n",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Sprachen, Einheiten und Zahlenformate. Welle 1: DE (inkl. CH), FR, IT, ES, EN.",
   "exports": { ".": "./src/index.ts" },
-  "dependencies": { "@mijote/recipe": "*" },
+  "dependencies": { "@pentolino/recipe": "*" },
   "license": "MIT"
 }

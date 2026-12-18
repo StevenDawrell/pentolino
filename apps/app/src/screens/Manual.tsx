@@ -1,4 +1,4 @@
-import { LIMITS } from '@mijote/recipe';
+import { LIMITS } from '@pentolino/recipe';
 import { useState } from 'preact/hooks';
 import { link, store, useStore } from '../store';
 

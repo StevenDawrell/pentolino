@@ -3,7 +3,7 @@
   "lang": "de",
   "title": "Kürbis-Ingwer-Suppe",
   "servings": 4,
-  "source": "Mijote-Beispiel",
+  "source": "Pentolino-Beispiel",
   "ingredients": [
     { "id": "zwiebel", "name": "Zwiebel, halbiert", "amount": 80, "unit": "g" },
     { "id": "ingwer", "name": "Ingwer", "amount": 15, "unit": "g" },

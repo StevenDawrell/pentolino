@@ -5,7 +5,7 @@ export type IssueLevel = 'error' | 'warning';
 
 /**
  * Ein Fund der Prüfung. Bewusst ohne fertigen Text: `code` und `params`
- * werden erst in der App in die Sprache des Nutzers übersetzt (siehe @mijote/i18n).
+ * werden erst in der App in die Sprache des Nutzers übersetzt (siehe @pentolino/i18n).
  */
 export interface Issue {
   level: IssueLevel;

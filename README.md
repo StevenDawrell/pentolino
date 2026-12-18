@@ -1,8 +1,9 @@
+<!-- Psst, du liest den Quelltext? Dann verrate ich es dir: Ganz unten wartet ein Töpfchen. Klick drauf. -->
 <div align="center">
 
-<img src="apps/app/public/icon.svg" width="96" alt="" />
+<img src="apps/app/public/icon.svg" width="96" alt="" title="Pentolino, cuoci!" />
 
-# Mijote
+# Pentolino
 
 ### Dein Monsieur Cuisine compact hat jetzt einen Bildschirm.
 
@@ -17,17 +18,17 @@ Offline. Ohne Konto. Ohne Cloud. Mit Rezepten von deiner eigenen KI.
 
 [English version](README.en.md)
 
-<img src="docs/media/desktop-dark.png" width="820" alt="Mijote am Laptop: Startseite im dunklen Design mit Rezeptvorschlag und Schnellzugriffen" />
+<img src="docs/media/desktop-dark.png" width="820" alt="Pentolino am Laptop: Startseite im dunklen Design mit Rezeptvorschlag und Schnellzugriffen" />
 
 </div>
 
 ---
 
-## Warum Mijote?
+## Warum Pentolino?
 
 Der Monsieur Cuisine compact ist eine richtig gute Küchenmaschine mit **1100 W, Waage, Heizung bis 130 °C und Turbo**, nur ohne Bildschirm. Wer ihn per App steuern will, landet bisher bei Konto und Cloud.
 
-**Mijote macht dein Handy, Tablet oder deinen Laptop zum Bildschirm, und zwar so, wie wir ihn uns immer gewünscht haben:**
+**Pentolino macht dein Handy, Tablet oder deinen Laptop zum Bildschirm, und zwar so, wie wir ihn uns immer gewünscht haben:**
 
 <table>
 <tr>
@@ -37,7 +38,7 @@ Der Monsieur Cuisine compact ist eine richtig gute Küchenmaschine mit **1100 W,
 Die App sagt dir, **was jetzt rein soll**. Du kippst, die Waage zählt mit, und **die App schaltet von selbst weiter**. Du musst nichts lesen, nichts tippen und nicht scrollen.
 
 ### 🎯 Nie zu flüssig, nie zu fade
-- **Einkochen nach Gewicht:** Mijote stoppt, sobald genug verdampft ist, statt einfach nach Zeit.
+- **Einkochen nach Gewicht:** Pentolino stoppt, sobald genug verdampft ist, statt einfach nach Zeit.
 - **Würzen in Prozent vom Inhalt:** Salz passt immer, egal wie viel im Topf ist.
 - **Zu viel Kürbis erwischt?** Alle anderen Zutaten werden live umgerechnet.
 
@@ -60,12 +61,12 @@ Nach dem Essen tippst du einmal auf „zu dünn“ oder „zu salzig“. Beim n�
 <td width="34%"><img src="docs/media/phone-ai.png" alt="KI-Koch: Wunsch, Vorrat und Stil wählen, Auftrag teilen" /></td>
 <td width="66%" valign="top">
 
-1. Sag Mijote, worauf du Lust hast und was im Kühlschrank ist.
-2. Tippe auf **„Auftrag teilen“**. Mijote erzeugt eine kleine Datei mit Anleitung und JSON-Gerüst.
+1. Sag Pentolino, worauf du Lust hast und was im Kühlschrank ist.
+2. Tippe auf **„Auftrag teilen“**. Pentolino erzeugt eine kleine Datei mit Anleitung und JSON-Gerüst.
 3. Teile sie mit **deiner** KI-App: ChatGPT, Claude, Gemini, Le Chat …
-4. Teile die Antwort zurück an Mijote oder füge sie ein. **Fertig.**
+4. Teile die Antwort zurück an Pentolino oder füge sie ein. **Fertig.**
 
-Jedes Rezept läuft durch eine strenge Prüfung: Gerätegrenzen, Füllmenge und Spritzschutz. Stimmt etwas nicht, baut Mijote mit einem Tipp **einen Korrektur-Auftrag**, den du einfach zurück an die KI schickst.
+Jedes Rezept läuft durch eine strenge Prüfung: Gerätegrenzen, Füllmenge und Spritzschutz. Stimmt etwas nicht, baut Pentolino mit einem Tipp **einen Korrektur-Auftrag**, den du einfach zurück an die KI schickst.
 
 <img src="docs/media/phone-import-errors.png" width="260" alt="Prüfung eines fehlerhaften Rezepts mit 16 verständlichen Fehlermeldungen" />
 
@@ -102,7 +103,7 @@ Wählbar unter *Einstellungen → Darstellung*.
 |---|---|---|---|
 | <img src="docs/media/desktop-dark.png" alt="Design Dunkel" /> | <img src="docs/media/desktop-salbei.png" alt="Design Eierschale und Salbei" /> | <img src="docs/media/desktop-markt.png" alt="Design Marktblau" /> | <img src="docs/media/desktop-apri.png" alt="Design Aprikose" /> |
 
-Mijote spricht **Deutsch** (auch 🇦🇹 und 🇨🇭 mit „ss“ statt „ß“), **Français** (🇫🇷 🇨🇭 🇧🇪), **Italiano** (🇮🇹 🇨🇭), **Español** und **English**. Osteuropa folgt als Nächstes, siehe [Sprachen](docs/SPRACHEN.md). Hochkant, quer oder am Desktop: das Layout stellt sich selbst ein.
+Pentolino spricht **Deutsch** (auch 🇦🇹 und 🇨🇭 mit „ss“ statt „ß“), **Français** (🇫🇷 🇨🇭 🇧🇪), **Italiano** (🇮🇹 🇨🇭), **Español** und **English**. Osteuropa folgt als Nächstes, siehe [Sprachen](docs/SPRACHEN.md). Hochkant, quer oder am Desktop: das Layout stellt sich selbst ein.
 
 ---
 
@@ -111,13 +112,13 @@ Mijote spricht **Deutsch** (auch 🇦🇹 und 🇨🇭 mit „ss“ statt „ß�
 | | |
 |---|---|
 | 🔒 **Ohne Konto, ohne Cloud** | Rezepte und Einstellungen bleiben auf deinem Gerät |
-| 📴 **Offline** | Einmal geöffnet, läuft Mijote auch ohne Internet |
+| 📴 **Offline** | Einmal geöffnet, läuft Pentolino auch ohne Internet |
 | ⚖️ **Waage als Weiter-Taste** | Abwiegen schaltet von selbst zum nächsten Schritt |
 | 💧 **Einkochen bis Zielgewicht** | Die Konsistenz kommt aus der Waage statt aus der Uhr |
 | 🧂 **Würzen nach Prozent** | Salz passt zur tatsächlichen Menge im Topf |
 | 🔁 **Live-Umrechnung** | Zu viel Hauptzutat drin? Der Rest wird angepasst |
 | 🤖 **Jede KI** | ChatGPT, Claude, Gemini, Le Chat …, per Teilen statt per Schlüssel |
-| 🗣️ **Sprachansagen** | Hände voll Teig? Mijote sagt dir, was kommt |
+| 🗣️ **Sprachansagen** | Hände voll Teig? Pentolino sagt dir, was kommt |
 | 📱 **Ohne Scrollen** | Wichtiges passt auf einen Bildschirm, der Hauptknopf bleibt unter dem Daumen |
 | 🔆 **Bildschirm bleibt an** | Beim Kochen sperrt das Handy nicht, Schritte werden angesagt und vibriert |
 | ℹ️ **Gerätedaten** | Modell, Firmware und Hardware auf einen Blick, eigener Gerätename |
@@ -137,7 +138,7 @@ npm run check    # Typprüfung und 59 Tests
 npm run build    # fertige PWA in apps/app/dist
 ```
 
-**Kein Gerät nötig:** Bis die Bluetooth-Brücke steht, kocht Mijote mit einem **virtuellen Compact**, physikalisch simuliert mit Heizleistung, Verdampfung, Waagenrauschen und Deckelschalter. Im Zeitraffer bis ×60 ist die Kürbissuppe in einer Minute fertig.
+**Kein Gerät nötig:** Bis die Bluetooth-Brücke steht, kocht Pentolino mit einem **virtuellen Compact**, physikalisch simuliert mit Heizleistung, Verdampfung, Waagenrauschen und Deckelschalter. Im Zeitraffer bis ×60 ist die Kürbissuppe in einer Minute fertig.
 
 ---
 
@@ -168,17 +169,32 @@ Am meisten helfen uns gerade:
 
 - 🌍 **Muttersprachler**, die Texte prüfen (FR, IT, ES, und bald PL, CS, HU, RO …)
 - 📡 **Besitzer eines Compact**, die beim Mitschneiden helfen
-- 🍲 **Rezepte** im [Mijote-Format](docs/REZEPT-FORMAT.md)
+- 🍲 **Rezepte** im [Pentolino-Format](docs/REZEPT-FORMAT.md)
 
 Alles Weitere steht in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Rechtliches
 
-Mijote ist ein **freies, unabhängiges Projekt**. Es ist nicht mit Lidl oder dem Hersteller des Geräts verbunden. *Monsieur Cuisine* ist eine Marke ihres Inhabers. Mijote nutzt **weder die Lidl-Cloud noch ein Lidl-Konto** und spricht nur mit deinem eigenen Gerät. Details stehen in [RECHTLICHES.md](docs/RECHTLICHES.md).
+Pentolino ist ein **freies, unabhängiges Projekt**. Es ist nicht mit Lidl oder dem Hersteller des Geräts verbunden. *Monsieur Cuisine* ist eine Marke ihres Inhabers. Pentolino nutzt **weder die Lidl-Cloud noch ein Lidl-Konto** und spricht nur mit deinem eigenen Gerät. Details stehen in [RECHTLICHES.md](docs/RECHTLICHES.md).
 
 <div align="center">
 
-**Mijote** (franz. *mijoter*, „leise vor sich hin köcheln lassen“)<br>
 Gemacht für alle, die lieber kochen als lesen. MIT-Lizenz.
+
+<details>
+<summary><sub>🍲</sub></summary>
+<br>
+
+***Pentolino*** **ist Italienisch und heißt „Töpfchen“.**
+
+Im Grimm-Märchen *Der süße Brei* bekommt ein Mädchen ein Zaubertöpfchen.<br>
+„Töpfchen, koche!“, und es kocht. „Töpfchen, steh!“, und es hört auf.<br>
+Einmal vergaß die Mutter die Worte, und der Brei füllte die ganze Stadt.
+
+Deins hört von selbst auf, wenn es fertig ist.
+
+<sub>Psst: In der App dreimal schnell auf „Pentolino“ tippen.</sub>
+
+</details>
 
 </div>

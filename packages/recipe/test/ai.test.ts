@@ -6,7 +6,7 @@ const json = readFileSync(new URL('../../../examples/kuerbis-ingwer-suppe.json',
 
 describe('KI-Auftrag', () => {
   const brief = buildAiBrief({
-    lang: 'fr-CH', languageName: 'Swiss French', header: { title: 'Mijote – commande de recette', howto: 'Partage ce fichier avec ton app IA.' },
+    lang: 'fr-CH', languageName: 'Swiss French', header: { title: 'Pentolino – commande de recette', howto: 'Partage ce fichier avec ton app IA.' },
     pantry: ['courge', 'gingembre'], servings: 4, profile: { saltAdj: -0.1, dislikes: ['coriandre'] },
   });
   it('enthält Sprache, Wünsche, Gerätegrenzen und das Gerüst', () => {

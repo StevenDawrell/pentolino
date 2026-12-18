@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import type { Recipe } from '@mijote/recipe';
+import type { Recipe } from '@pentolino/recipe';
 import { store } from '../store';
 
 type C = 'thin' | 'perfect' | 'thick';

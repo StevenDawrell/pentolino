@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
-import { CookSession, type CookEvent, type CookView } from '@mijote/cook';
-import { SimLink, type DeviceStatus } from '@mijote/device';
-import { createI18n, resolveLocale, type I18n, type MessageKey } from '@mijote/i18n';
-import { validateRecipe, type Recipe } from '@mijote/recipe';
+import { CookSession, type CookEvent, type CookView } from '@pentolino/cook';
+import { SimLink, type DeviceStatus } from '@pentolino/device';
+import { createI18n, resolveLocale, type I18n, type MessageKey } from '@pentolino/i18n';
+import { validateRecipe, type Recipe } from '@pentolino/recipe';
 import example from '../../../examples/kuerbis-ingwer-suppe.json';
 import { speak } from './speech';
 import { keepAwake } from './wakelock';
@@ -24,7 +24,7 @@ export interface Settings {
   vibrate: boolean;
   /** Sprechtempo der Ansagen, 0,85 … 1,2. */
   speechRate: number;
-  /** Eigener Name für das Gerät, nur in Mijote. */
+  /** Eigener Name für das Gerät, nur in Pentolino. */
   deviceAlias?: string;
 }
 
@@ -49,10 +49,12 @@ export interface State {
   toast: string | null;
   /** Text, der per „Teilen“ an die App kam (KI-Antwort). */
   incoming: string | null;
+  /** Das kleine Geheimnis hinter dem Namen ist offen. */
+  egg: boolean;
 }
 
-const LS_SETTINGS = 'mijote.settings';
-const LS_LIBRARY = 'mijote.library';
+const LS_SETTINGS = 'pentolino.settings';
+const LS_LIBRARY = 'pentolino.library';
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -96,7 +98,7 @@ class Store {
     this.state = {
       tab: 'cook', screen: 'home', settings, library, currentId: library[0]!.id,
       servings: library[0]!.recipe.servings, status: link.status, cook: null, adapted: null, toast: null,
-      incoming: new URLSearchParams(location.search).get('text'),
+      incoming: new URLSearchParams(location.search).get('text'), egg: false,
     };
     if (this.state.incoming) this.state.tab = 'ai';
     link.subscribe((status) => this.set({ status }));

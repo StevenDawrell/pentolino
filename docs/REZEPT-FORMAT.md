@@ -1,6 +1,6 @@
 # Rezeptformat `mc-compact-recipe/1`
 
-Ein Mijote-Rezept ist eine JSON-Datei. Das maschinenlesbare Schema liegt in
+Ein Pentolino-Rezept ist eine JSON-Datei. Das maschinenlesbare Schema liegt in
 [`packages/recipe/schema/mc-compact-recipe-1.schema.json`](../packages/recipe/schema/mc-compact-recipe-1.schema.json).
 Die Prüfung in der App (`validateRecipe`) geht weiter als das Schema: Sie kennt die Gerätegrenzen und die Sicherheitsregeln.
 

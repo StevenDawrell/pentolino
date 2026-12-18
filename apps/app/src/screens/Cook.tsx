@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks';
-import { isMachineStep, type MachineStep, type Step } from '@mijote/recipe';
+import { isMachineStep, type MachineStep, type Step } from '@pentolino/recipe';
 import { link, store, useStore } from '../store';
 
 export function Cook() {

@@ -1,4 +1,4 @@
-# Mitmachen bei Mijote
+# Mitmachen bei Pentolino
 
 Schön, dass du da bist! Jeder Beitrag hilft, ob Tippfehler oder neues Feature.
 
@@ -17,7 +17,7 @@ Eine neue Sprache anlegen: siehe [docs/SPRACHEN.md](docs/SPRACHEN.md).
 Du hast einen Monsieur Cuisine compact (SMCC 1100 A1)? Wir suchen Leute, die mit nRF Connect oder Wireshark mitschneiden, wie die offizielle App mit dem Gerät spricht. **Bitte nur am eigenen Gerät, und keine Zugangsdaten oder Konto-Tokens in Issues posten.**
 
 ### 🍲 Rezepte
-Rezepte im [Mijote-Format](docs/REZEPT-FORMAT.md) unter `examples/`. Sie müssen die Prüfung bestehen (`npm test` lädt alle Beispiele).
+Rezepte im [Pentolino-Format](docs/REZEPT-FORMAT.md) unter `examples/`. Sie müssen die Prüfung bestehen (`npm test` lädt alle Beispiele).
 
 ## Entwickeln
 

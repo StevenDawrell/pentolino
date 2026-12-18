@@ -1,5 +1,5 @@
 {
-  "name": "mijote",
+  "name": "pentolino",
   "private": true,
   "version": "0.1.0",
   "description": "Der Bildschirm für deinen Monsieur Cuisine compact – offline, ohne Konto, mit KI-Rezepten.",
@@ -10,10 +10,10 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "npm run dev -w @mijote/app",
-    "build": "npm run build -w @mijote/app",
+    "dev": "npm run dev -w @pentolino/app",
+    "build": "npm run build -w @pentolino/app",
     "test": "vitest run",
-    "typecheck": "tsc -b && npm run typecheck -w @mijote/app",
+    "typecheck": "tsc -b && npm run typecheck -w @pentolino/app",
     "check": "npm run typecheck && npm test"
   },
   "devDependencies": {

@@ -1,4 +1,4 @@
-import { isMachineStep, type Recipe } from '@mijote/recipe';
+import { isMachineStep, type Recipe } from '@pentolino/recipe';
 
 /** Grobe Gesamtdauer: Maschinenzeit plus etwa 30 s pro Handgriff. */
 export function estimateMinutes(r: Recipe): number {

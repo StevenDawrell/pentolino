@@ -5,7 +5,7 @@ import type { Issue } from './validate';
 /**
  * KI ohne API-Schlüssel: Die App baut einen Auftrag (Markdown-Datei), den man
  * per „Teilen“ an ChatGPT, Claude, Gemini oder eine andere KI-App schickt.
- * Die Antwort kommt als JSON zurück (Teilen an Mijote oder Einfügen) und läuft
+ * Die Antwort kommt als JSON zurück (Teilen an Pentolino oder Einfügen) und läuft
  * durch dieselbe Prüfung wie jeder andere Import.
  */
 export interface BriefOptions {
