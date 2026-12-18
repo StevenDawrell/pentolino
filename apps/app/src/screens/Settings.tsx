@@ -79,6 +79,7 @@ function DevicePage() {
           <button type="button" class="ghost small" disabled title={t('dev.later')}>{t('dev.forget')}</button>
         </div>
         <p class="sub" style={{ margin: 0 }}>{t('dev.later')}</p>
+        {/* SIM-ENTFERNEN: Zeitraffer des Simulators */}
         {sim && (
           <div class="sect">
             <span class="lbl">{t('set.sim')}</span>

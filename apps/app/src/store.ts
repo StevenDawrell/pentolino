@@ -17,6 +17,7 @@ export interface Settings {
   voice: boolean;
   /** −0,3 … +0,3 */
   saltAdj: number;
+  /** SIM-ENTFERNEN: Zeitraffer gibt es nur im Simulator. */
   timeScale: number;
   /** Bildschirm beim Kochen anlassen (Screen Wake Lock). */
   wakeLock: boolean;
@@ -81,6 +82,7 @@ const defaultSettings: Settings = {
   speechRate: 1,
 };
 
+// SIM-ENTFERNEN: In der finalen Version verbindet sich die App mit BleLink/WlanLink statt mit dem Simulator.
 export const link = new SimLink({ scaleNoiseG: 1, timeScale: defaultSettings.timeScale });
 
 class Store {

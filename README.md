@@ -161,7 +161,7 @@ Die Koch-Engine kennt nur die Schnittstelle `DeviceLink`. Ob dahinter der Simula
 - [ ] **Phase 2: Protokoll verstehen.** Befehle und Statusmeldungen entschlüsseln und als Test-Fixtures festhalten
 - [ ] **Phase 3: Bluetooth-Brücke.** `BleLink` und Android-App über Capacitor
 - [ ] **Phase 4: WLAN ohne Cloud.** Ein kleiner Ersatzserver im Heimnetz, falls das Gerät Rezepte nur per WLAN annimmt
-- [ ] **Phase 5: Feinschliff.** Sprachsteuerung, Osteuropa-Sprachen, Rezeptsammlung der Community
+- [ ] **Phase 5: Feinschliff.** Sprachsteuerung, Osteuropa-Sprachen, Rezeptsammlung der Community. Der Simulator verschwindet aus der App und bleibt nur für Tests ([Checkliste](docs/ARCHITEKTUR.md#simulator-in-der-finalen-version-entfernen))
 
 ## Mitmachen
 

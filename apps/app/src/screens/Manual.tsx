@@ -76,6 +76,7 @@ export function Manual() {
             <span class="bar b"><i style={{ width: pct(st.scaleG, LIMITS.scaleMaxG) }} /></span>
           </div>
         </div>
+        {/* SIM-ENTFERNEN: Simulator-Hände (+100 g, Deckel) */}
         {st.transport === 'sim' && (
           <div class="row sim m-sim">
             <button type="button" class="ghost small" onClick={() => link.hands((x) => x.addContent(100))}>{t('man.simAdd')}</button>
