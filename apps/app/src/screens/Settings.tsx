@@ -1,6 +1,6 @@
 import { LOCALES } from '@pentolino/i18n';
 import { useState } from 'preact/hooks';
-import { link, store, useStore, type Theme } from '../store';
+import { link, sim as simLink, store, useStore, type Theme } from '../store';
 import { eggTap } from '../ui/Egg';
 import { Seg } from '../ui/Seg';
 
@@ -41,9 +41,13 @@ function DevicePage() {
   const info = link.info;
   const [editing, setEditing] = useState(false);
   const [alias, setAlias] = useState(st.deviceAlias ?? '');
+  const [serverUrl, setServerUrl] = useState(st.serverUrl ?? 'ws://localhost:8787');
   const name = st.deviceAlias || info?.name || 'Monsieur Cuisine compact';
   const saveAlias = () => { store.settings({ deviceAlias: alias.trim() || undefined }); setEditing(false); };
   const sim = s.status.transport === 'sim';
+  /** Läuft der Simulator im Browser (nicht über den Server)? Dann Sim-Werkzeuge zeigen. */
+  const local = simLink !== null;
+  const onServer = !!st.serverUrl;
   const rows: [string, string][] = [
     [t('dev.model'), info?.model ?? '–'],
     [t('dev.firmware'), info?.firmware ?? '–'],
@@ -74,13 +78,28 @@ function DevicePage() {
         <dl class="kv">
           {rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
         </dl>
+        <div class="sect">
+          <span class="lbl">{t('dev.conn')}</span>
+          <div class="row">
+            <button type="button" class={`chip${!onServer ? ' on' : ''}`} aria-pressed={!onServer}
+              onClick={() => { if (onServer) store.setConnection(null); }}>{t('dev.connSim')}</button>
+            <button type="button" class={`chip${onServer ? ' on' : ''}`} aria-pressed={onServer}
+              onClick={() => { if (!onServer) store.setConnection(serverUrl); }}>{t('dev.connServer')}</button>
+          </div>
+          <div class="row">
+            <input class="field" value={serverUrl} aria-label={t('dev.serverUrl')} placeholder="ws://localhost:8787"
+              onInput={(e) => setServerUrl((e.target as HTMLInputElement).value)} />
+            <button type="button" class="go small" onClick={() => store.setConnection(serverUrl)}>{t('dev.connect')}</button>
+          </div>
+          <p class="sub" style={{ margin: 0 }}>{onServer ? t('dev.connServerActive') : t('dev.connNote')}</p>
+        </div>
         <div class="row">
           <button type="button" class="ghost small" disabled title={t('dev.later')}>{t('dev.wifi')}</button>
           <button type="button" class="ghost small" disabled title={t('dev.later')}>{t('dev.forget')}</button>
         </div>
         <p class="sub" style={{ margin: 0 }}>{t('dev.later')}</p>
         {/* SIM-ENTFERNEN: Zeitraffer des Simulators */}
-        {sim && (
+        {local && (
           <div class="sect">
             <span class="lbl">{t('set.sim')}</span>
             <div class="row">

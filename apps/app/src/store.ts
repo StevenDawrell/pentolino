@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { CookSession, type CookEvent, type CookView } from '@pentolino/cook';
-import { SimLink, accessFromError, accessSteps, assessAccess, type AccessProblem, type AccessStep, type DeviceStatus, type LinkKind, type Platform } from '@pentolino/device';
+import { SimLink, WlanLink, accessFromError, accessSteps, assessAccess, type AccessProblem, type AccessStep, type DeviceLink, type DeviceStatus, type LinkKind, type Platform } from '@pentolino/device';
 import { devPreview, onBluetoothChange, probeAccess } from './access';
 import { createI18n, resolveLocale, type I18n, type MessageKey } from '@pentolino/i18n';
 import { validateRecipe, type Recipe } from '@pentolino/recipe';
@@ -28,6 +28,8 @@ export interface Settings {
   speechRate: number;
   /** Eigener Name für das Gerät, nur in Pentolino. */
   deviceAlias?: string;
+  /** Adresse des lokalen Servers (ws://…). Leer = Simulator im Browser. */
+  serverUrl?: string;
 }
 
 export interface LibraryEntry {
@@ -85,8 +87,22 @@ const defaultSettings: Settings = {
   speechRate: 1,
 };
 
-// SIM-ENTFERNEN: In der finalen Version verbindet sich die App mit BleLink/WlanLink statt mit dem Simulator.
-export const link = new SimLink({ scaleNoiseG: 1, timeScale: defaultSettings.timeScale });
+const storedSettings = load<Partial<Settings>>(LS_SETTINGS, {});
+/** `?server=ws://…` in der Adresse hat Vorrang (schnelles Testen). */
+const serverParam = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('server');
+const initialServerUrl = serverParam ?? storedSettings.serverUrl;
+
+/**
+ * Die aktive Verbindung. Ist eine Server-Adresse gesetzt, geht es über WLAN zum
+ * lokalen Server, sonst über den eingebauten Simulator.
+ * SIM-ENTFERNEN: Später tritt hier der echte Geräte-Adapter an die Stelle des Simulators.
+ */
+export const link: DeviceLink = initialServerUrl
+  ? new WlanLink({ url: initialServerUrl })
+  : new SimLink({ scaleNoiseG: 1, timeScale: storedSettings.timeScale ?? defaultSettings.timeScale });
+
+/** Nur gesetzt, wenn der Simulator im Browser läuft (für Simulator-Hände, Zeitraffer). */
+export const sim: SimLink | null = link instanceof SimLink ? link : null;
 
 class Store {
   state: State;
@@ -95,11 +111,11 @@ class Store {
   private listeners = new Set<() => void>();
 
   constructor() {
-    const settings = { ...defaultSettings, ...load<Partial<Settings>>(LS_SETTINGS, {}) };
+    const settings = { ...defaultSettings, ...storedSettings };
     const library = load<LibraryEntry[]>(LS_LIBRARY, []);
     if (!library.length) library.push(exampleEntry());
     this.i18n = createI18n(settings.locale);
-    link.timeScale = settings.timeScale;
+    if (sim) sim.timeScale = settings.timeScale;
     this.state = {
       tab: 'cook', screen: 'home', settings, library, currentId: library[0]!.id,
       servings: library[0]!.recipe.servings, status: link.status, cook: null, adapted: null, toast: null,
@@ -158,10 +174,21 @@ class Store {
     const settings = { ...this.state.settings, ...p };
     localStorage.setItem(LS_SETTINGS, JSON.stringify(settings));
     if (p.locale) this.i18n = createI18n(settings.locale);
-    if (p.timeScale) link.timeScale = settings.timeScale;
+    if (p.timeScale && sim) sim.timeScale = settings.timeScale;
     if (p.wakeLock !== undefined && this.session) keepAwake(p.wakeLock);
     document.documentElement.lang = this.i18n.locale.code;
     this.set({ settings });
+  }
+
+  /**
+   * Verbindung umschalten: `null` = Simulator, sonst Adresse des lokalen Servers.
+   * Die Verbindung wird beim Start gewählt, darum lädt die App einmal neu.
+   */
+  setConnection(url: string | null): void {
+    const serverUrl = url?.trim() || undefined;
+    const settings = { ...this.state.settings, serverUrl };
+    localStorage.setItem(LS_SETTINGS, JSON.stringify(settings));
+    location.reload();
   }
 
   saveLibrary(library: LibraryEntry[]): void {

@@ -1,6 +1,6 @@
 import { LIMITS } from '@pentolino/recipe';
 import { useState } from 'preact/hooks';
-import { link, store, useStore } from '../store';
+import { link, sim as simLink, store, useStore } from '../store';
 
 const TEMPS = [null, 50, 70, 90, 100, 120] as const;
 const TIMES = [30, 60, 300, 600, 1200, 1800];
@@ -77,10 +77,10 @@ export function Manual() {
           </div>
         </div>
         {/* SIM-ENTFERNEN: Simulator-Hände (+100 g, Deckel) */}
-        {st.transport === 'sim' && (
+        {simLink && (
           <div class="row sim m-sim">
-            <button type="button" class="ghost small" onClick={() => link.hands((x) => x.addContent(100))}>{t('man.simAdd')}</button>
-            <button type="button" class="ghost small" onClick={() => link.hands((x) => x.setLid(!st.lidClosed))}>{t('cook.simLid')}</button>
+            <button type="button" class="ghost small" onClick={() => simLink?.hands((x) => x.addContent(100))}>{t('man.simAdd')}</button>
+            <button type="button" class="ghost small" onClick={() => simLink?.hands((x) => x.setLid(!st.lidClosed))}>{t('cook.simLid')}</button>
           </div>
         )}
       </section>

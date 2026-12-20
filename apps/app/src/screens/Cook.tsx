@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { isMachineStep, type MachineStep, type Step } from '@pentolino/recipe';
-import { link, store, useStore } from '../store';
+import { sim as simLink, store, useStore } from '../store';
 
 export function Cook() {
   const s = useStore();
@@ -22,7 +22,7 @@ export function Cook() {
     : i.stepName(step?.type ?? '');
   const kindLabel = i.stepName(v.kind === 'topup' ? 'topup' : step?.type ?? 'manual');
   const pct = Math.round(v.progress * 100);
-  const sim = s.status.transport === 'sim';
+  const canHands = simLink !== null;
 
   const pour = () => {
     if (pourTimer.current) return;
@@ -34,7 +34,7 @@ export function Cook() {
         pourTimer.current = null;
         return;
       }
-      link.hands((sim) => sim.addContent(Math.min(18, missing)));
+      simLink?.hands((x) => x.addContent(Math.min(18, missing)));
     }, 120);
   };
 
@@ -86,10 +86,10 @@ export function Cook() {
           <button type="button" class="ghost" onClick={() => void store.session?.skip()}>{t('cook.skip')}</button>
         </div>
         {/* SIM-ENTFERNEN: Simulator-Hände (Einfüllen, Deckel) */}
-        {sim && (
+        {canHands && (
           <div class="row sim" style={{ justifyContent: 'center', padding: '8px', borderRadius: '14px' }}>
             {weighLike && v.measurable && <button type="button" class="ghost" onClick={pour}>{t('cook.simPour')}</button>}
-            <button type="button" class="ghost" onClick={() => link.hands((x) => x.setLid(!s.status.lidClosed))}>{t('cook.simLid')}</button>
+            <button type="button" class="ghost" onClick={() => simLink?.hands((x) => x.setLid(!s.status.lidClosed))}>{t('cook.simLid')}</button>
           </div>
         )}
       </section>
