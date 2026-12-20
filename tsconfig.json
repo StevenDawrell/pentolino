@@ -4,6 +4,7 @@
     { "path": "packages/recipe" },
     { "path": "packages/i18n" },
     { "path": "packages/device" },
-    { "path": "packages/cook" }
+    { "path": "packages/cook" },
+    { "path": "packages/server" }
   ]
 }
