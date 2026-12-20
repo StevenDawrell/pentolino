@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import { link, sim as simLink, store, useStore, type Theme } from '../store';
 import { eggTap } from '../ui/Egg';
 import { Seg } from '../ui/Seg';
+import { WlanSetup } from '../ui/WlanSetup';
 
 const THEMES: Theme[] = ['dark', 'salbei', 'markt', 'apri'];
 const SPEEDS = [1, 10, 30, 60];
@@ -40,6 +41,7 @@ function DevicePage() {
   const st = s.settings;
   const info = link.info;
   const [editing, setEditing] = useState(false);
+  const [wlanOpen, setWlanOpen] = useState(false);
   const [alias, setAlias] = useState(st.deviceAlias ?? '');
   const [serverUrl, setServerUrl] = useState(st.serverUrl ?? 'ws://localhost:8787');
   const name = st.deviceAlias || info?.name || 'Monsieur Cuisine compact';
@@ -93,11 +95,15 @@ function DevicePage() {
           </div>
           <p class="sub" style={{ margin: 0 }}>{onServer ? t('dev.connServerActive') : t('dev.connNote')}</p>
         </div>
-        <div class="row">
-          <button type="button" class="ghost small" disabled title={t('dev.later')}>{t('dev.wifi')}</button>
-          <button type="button" class="ghost small" disabled title={t('dev.later')}>{t('dev.forget')}</button>
+        <div class="sect">
+          <span class="lbl">{t('dev.wlanTitle')}</span>
+          <div class="row">
+            <button type="button" class="go small" onClick={() => setWlanOpen(true)}>{t('dev.wifi')}</button>
+            <button type="button" class="ghost small" disabled title={t('dev.later')}>{t('dev.forget')}</button>
+          </div>
+          <p class="sub" style={{ margin: 0 }}>{t('dev.wlanNote')}</p>
         </div>
-        <p class="sub" style={{ margin: 0 }}>{t('dev.later')}</p>
+        {wlanOpen && <WlanSetup onClose={() => setWlanOpen(false)} />}
         {/* SIM-ENTFERNEN: Zeitraffer des Simulators */}
         {local && (
           <div class="sect">
