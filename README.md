@@ -10,7 +10,7 @@
 **Wiegen, rühren, kochen, abschmecken, gesagt statt gelesen.**<br>
 Offline. Ohne Konto. Ohne Cloud. Mit Rezepten von deiner eigenen KI.
 
-[![CI](https://img.shields.io/badge/tests-66%20gr%C3%BCn-2F9E5B)](#selbst-ausprobieren)
+[![CI](https://img.shields.io/badge/tests-120%20gr%C3%BCn-2F9E5B)](#selbst-ausprobieren)
 [![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-FF8A3D)](LICENSE)
 ![Offline](https://img.shields.io/badge/offline-100%25-121417)
 ![Sprachen](https://img.shields.io/badge/Sprachen-DE%20%C2%B7%20FR%20%C2%B7%20IT%20%C2%B7%20ES%20%C2%B7%20EN-6CB6FF)
@@ -74,6 +74,9 @@ Jedes Rezept läuft durch eine strenge Prüfung: Gerätegrenzen, Füllmenge und 
 </tr>
 </table>
 
+### 📋 Rezepte aus dem Netz einfach einfügen
+Rezepttext kopieren, einfügen, fertig: Pentolino erkennt Zutaten, Mengen, Zeiten, Temperaturen und Stufen und macht daraus geführte Schritte. Das geht auch mit gespeicherten Webseiten und mit mehreren Rezepten auf einmal. Was die App annehmen musste, sagt sie dazu. [So funktioniert der Import](docs/REZEPT-IMPORT.md)
+
 ### 🎛️ Volle Kontrolle, ohne zu scrollen
 Temperatur, Zeit, Stufe 1–10, Turbo, Linkslauf und Waage mit Tara. **Am Handy sind die Anzeigen zugleich die Wahltasten:** Tippst du auf „Temperatur“, steht darunter nur, was du dafür brauchst. Start liegt immer unter dem Daumen. Die Sicherheitsregeln des Geräts sind eingebaut: über 60 °C höchstens Stufe 6 und kein Turbo.
 
@@ -134,7 +137,7 @@ Du brauchst [Node.js](https://nodejs.org) ab Version 20.
 ```bash
 npm install
 npm run dev      # öffnet die App mit dem eingebauten Simulator
-npm run check    # Typprüfung und 66 Tests
+npm run check    # Typprüfung und 120 Tests
 npm run build    # fertige PWA in apps/app/dist
 ```
 
@@ -146,6 +149,7 @@ npm run build    # fertige PWA in apps/app/dist
 
 ```
 packages/recipe   Rezeptformat, Prüfung, Umrechnung, KI-Auftrag     → docs/REZEPT-FORMAT.md
+                  Import aus Text, Webseite, schema.org             → docs/REZEPT-IMPORT.md
 packages/i18n     Texte, Zahlen, Einheiten in 10 Regionen           → docs/SPRACHEN.md
 packages/device   Geräte-Schnittstelle und physikalischer Simulator
 packages/cook     Die Koch-Engine: wiegen, warten, einkochen, würzen

@@ -34,7 +34,7 @@ Ein vollständiges Beispiel: [`examples/kuerbis-ingwer-suppe.json`](../examples/
 | `id` | ✓ | Kurze, eindeutige Kennung, auf die Schritte verweisen |
 | `name` | ✓ | Anzeigename in der Sprache des Rezepts |
 | `amount` | ✓ | Menge für `servings` Portionen |
-| `unit` | ✓ | `g`, `ml`, `pc` (Stück), `tbsp` (EL), `tsp` (TL), `pinch` (Prise) |
+| `unit` | ✓ | `g`, `ml`, `pc` (Stück), `tbsp` (EL), `tsp` (TL), `pinch` (Prise), `taste` (nach Geschmack, `amount` ist dann 1) |
 | `base` | | Hauptzutat. Weicht das Abgewogene um mehr als 5 % ab, rechnet die App den Rest um. Höchstens eine. |
 | `note` | | Hinweis, z. B. „geschält“ |
 
@@ -44,10 +44,10 @@ Einheiten sind sprachneutral. Die App zeigt sie übersetzt an („EL“, „c. �
 
 | `type` | Was passiert |
 |---|---|
-| `weigh` | Zutat auf die Waage. Die App schaltet weiter, sobald das Gewicht stimmt. |
+| `weigh` | Zutat auf die Waage. Die App schaltet weiter, sobald das Gewicht stimmt. Optional `amount` (Teilmenge) und `where`: `basket` (Kocheinsatz), `steamer` (Dampfgaraufsatz), `aside` (Schüssel daneben). Aufsatz und Schüssel wiegt die App nicht, dort bestätigt man von Hand. |
 | `season` | Würzen mit `percent` vom aktuellen Inhalt (0,1–3 %). Die Salz-Vorliebe des Nutzers wird eingerechnet. |
-| `manual` | Handgriff ohne Maschine, `text` ist Pflicht |
-| `chop`, `blend`, `cook`, `saute`, `steam`, `knead`, `turbo` | Maschinenschritt |
+| `manual` | Handgriff ohne Maschine, `text` ist Pflicht. `empties: true`, wenn der Topf danach leer ist |
+| `chop`, `mix`, `blend`, `cook`, `saute`, `steam`, `knead`, `turbo` | Maschinenschritt |
 | `reduce` | Einkochen, bis die Waage `target_g` zeigt. `time_s` ist die Obergrenze. |
 
 Felder der Maschinenschritte:
@@ -67,7 +67,11 @@ Felder der Maschinenschritte:
 
 ## Füllmenge
 
-Alle Zutaten in `g` und `ml` werden zusammengezählt (1 ml ≈ 1 g). Der 2-l-Topf fasst **höchstens 1500 g**. Ab 1400 g warnt die Prüfung.
+Gezählt wird, was in `g` und `ml` gleichzeitig im Topf liegt (1 ml ≈ 1 g), Schritt für Schritt. Kocheinsatz zählt mit, Dampfgaraufsatz und Schüssel daneben nicht. Nach `empties` beginnt es wieder bei null. Zutaten ohne `weigh`-Schritt zählen vorsichtshalber von Anfang an. Der 2-l-Topf fasst **höchstens 1500 g**. Ab 1400 g warnt die Prüfung.
+
+## Andere Quellen
+
+Rezepttext, Webseiten und schema.org-Daten wandelt der [Rezept-Import](REZEPT-IMPORT.md) in dieses Format um.
 
 ## Fehlercodes
 

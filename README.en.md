@@ -25,6 +25,7 @@ The Monsieur Cuisine compact is a capable 1100 W kitchen machine with a scale, h
 - **Season by percent:** salt always matches what is actually in the bowl.
 - **Live rescaling:** put in too much of the main ingredient and everything else adapts.
 - **Learns your taste:** one tap for "too thin" or "too salty" after dinner, and the recipe improves.
+- **Paste recipes from the web:** copy German recipe text or open a saved web page, and Pentolino turns it into guided steps with weights, times, temperatures and speeds.
 - **Any AI, no API key:** share a brief with ChatGPT, Claude, Gemini or Le Chat and share the JSON answer back. Every recipe is validated against the machine limits, and errors become a one-tap correction brief.
 - **Full manual control:** temperature, time, speed 1–10, turbo, reverse and tare, with the safety rules built in.
 - **4 themes, 5 languages** (DE/AT/CH, FR/CH/BE, IT/CH, ES, EN), and layouts for portrait, landscape and desktop.
@@ -34,7 +35,7 @@ The Monsieur Cuisine compact is a capable 1100 W kitchen machine with a scale, h
 ```bash
 npm install
 npm run dev     # app with the built-in physics simulator
-npm run check   # typecheck + 66 tests
+npm run check   # typecheck + 120 tests
 ```
 
 No device is needed yet. The simulator models heating, evaporation, scale noise and the lid switch.

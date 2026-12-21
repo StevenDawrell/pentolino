@@ -30,6 +30,9 @@ export function Overview() {
           {s.servings >= max && <div class="hint">{t('over.maxHint', { n: max })}</div>}
         </div>
         <div class="hint blue" style={{ marginBottom: '12px' }}>{t('over.emptyBowl')}</div>
+        {r.notes && (
+          <div class="hint" style={{ marginBottom: '12px', whiteSpace: 'pre-line' }}><b>{t('over.notes')}</b>{`\n${r.notes}`}</div>
+        )}
         <div class="dock">
           <button type="button" class="go" onClick={() => void store.startCooking()}>{t('over.go')}</button>
         </div>
@@ -39,8 +42,8 @@ export function Overview() {
         <div class="list">
           {list.map((g) => (
             <div class="item" style={{ minHeight: '46px' }}>
-              <span class="t">{g.name}</span>
-              <b>{i.num(g.scaled, 1)} {i.unit(g.unit)}</b>
+              <span class="t">{g.name}{g.note && <><br /><span class="sub">{g.note}</span></>}</span>
+              <b>{i.amount(g.scaled, g.unit)}</b>
             </div>
           ))}
         </div>

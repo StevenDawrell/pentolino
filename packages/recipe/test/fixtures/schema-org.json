@@ -1,0 +1,3 @@
+{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"x"},{"@type":"Recipe","name":"Schnelle Tomatensoße","recipeYield":"4 Portionen","prepTime":"PT10M","totalTime":"PT30M",
+"recipeIngredient":["1 Zwiebel","20 g Olivenöl","800 g passierte Tomaten","1 TL Salz","1 Prise Zucker"],
+"recipeInstructions":[{"@type":"HowToStep","text":"Zwiebel in den Mixbehälter geben und 5 Sekunden/Stufe 5 zerkleinern"},{"@type":"HowToStep","text":"Olivenöl zugeben und 3 Minuten/120 °C/Stufe 1 dünsten."},{"@type":"HowToSection","itemListElement":[{"@type":"HowToStep","text":"Tomaten, Salz und Zucker zugeben und 15 Minuten/100 °C/Stufe 1 köcheln lassen."}]}]}]}

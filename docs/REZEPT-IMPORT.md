@@ -1,0 +1,43 @@
+# Rezept-Import
+
+Unter *Rezepte → Einspielen* gibt es ein Feld für alles. `importRecipes(text)` in
+[`packages/recipe/src/import.ts`](../packages/recipe/src/import.ts) erkennt das Format selbst:
+
+1. **Webseite (HTML):** eingebettete schema.org-Daten, sonst der Text der Seite.
+2. **JSON:** Pentolino-Rezept, auch mitten in einer KI-Antwort; schema.org-`Recipe`; JSON aus dem früheren
+   Handy-Mockup. Mehrere als Liste oder `{"recipes": […]}`.
+3. **Rezepttext auf Deutsch:** mehrere Rezepte durch eine Zeile `---` getrennt.
+
+Jedes Ergebnis läuft durch `validateRecipe`. Was die Umwandlung annehmen musste, steht als Hinweis dabei
+(`IMPORT_NOTE_CODES`, übersetzt in `@pentolino/i18n`). Nichts ist auf einzelne Rezepte zugeschnitten.
+
+## Von einer Rezeptseite übernehmen
+
+Viele Rezeptseiten laden ihren Inhalt erst per Script, und Browser verbieten der App den direkten Abruf fremder Seiten.
+Deshalb: Seite öffnen, alles markieren, kopieren, einfügen, **Prüfen**.
+
+## Was der Textleser versteht ([`import-text.ts`](../packages/recipe/src/import-text.ts))
+
+- **Zutaten:** „60 g Zwiebeln“, „Zwiebeln 60 g“ oder Name und Menge in zwei Zeilen, Brüche (`1/2`, `1 1/2`, `½`), Gruppen in
+  GROSSBUCHSTABEN, Gruppe ZUBEHÖR. Ohne Menge gilt `taste` (nach Geschmack), eine Messerspitze als `pinch`.
+- **Einstellungen im Fließtext:** `5 Sekunden/Stufe 5`, `Linkslauf/90 °C/10 Minuten/Stufe 1`, `Stufe 4-8`,
+  `Anbrat-Taste/120 °C/4 Minuten`, `Turbo-Taste/2 Sekunden`, `Dampfgar-Taste`. „3 Stunden marinieren“ ist kein Maschinenschritt.
+- **Nummerierte Ansicht:** je Schritt Nummer, Kurztitel, Text, dann Programm und Werte in eigenen Zeilen, z. B.
+  `Waage` + `250g` oder `Manuelles Kochen` + `0℃` + `15Sek.` + `4` + `Rechts`. `0℃` heißt ohne Heizen.
+- **Orte:** Topf, Kocheinsatz, Dampfgaraufsatz, Schüssel daneben. Ohne Angabe gilt der letzte Ort.
+- **Zuordnung:** „Brühe“ trifft „Gemüsebrühe“, „Hähnchen“ trifft „Hähnchenbrust“; „Alles“ und „die Gewürze“ nehmen, was übrig ist.
+- **Teilmengen** („1/2 TL Salz“) und Mengen, die nur in den Schritten stehen („1000 g Wasser“).
+
+## Annahmen und Grenzen
+
+- Fehlt eine Zeit, nimmt der Leser 1 min an, beim Dampfgaren 20 min, und sagt das.
+- Die Anbrat-Taste nennt keine Stufe. Daraus wird Stufe 1 im Linkslauf.
+- Wird nur ein Teil entnommen („die Hälfte umfüllen“), gilt der Topf vorsichtshalber weiter als voll.
+- Der Textleser versteht nur Deutsch. Für andere Sprachen hilft der Weg über die KI.
+- Zutaten in gemischten Sätzen werden nicht immer zugeordnet. Dann erscheint die Warnung, dass eine Zutat in keinem Schritt
+  vorkommt; nachbessern lässt sich das mit **Als JSON bearbeiten**.
+
+## Testdaten
+
+`packages/recipe/test/fixtures/` und `examples/kartoffel-lauch-suppe.txt` enthalten nur selbst erfundene Rezepte.
+**Keine fremden Rezepttexte einchecken**, auch nicht als Testdaten.

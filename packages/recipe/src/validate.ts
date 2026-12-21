@@ -1,5 +1,6 @@
 import { LIMITS, SCHEMA_ID } from './limits';
-import { UNITS, STEP_TYPES, type Recipe, type Unit } from './types';
+import { countsAsMass, peakMass } from './fill';
+import { UNITS, STEP_TYPES, WHERE, type Recipe, type Unit } from './types';
 
 export type IssueLevel = 'error' | 'warning';
 
@@ -20,7 +21,7 @@ export const ISSUE_CODES = [
   'ingredients.empty', 'ingredient.id.missing', 'ingredient.id.duplicate', 'ingredient.name.missing',
   'ingredient.amount.invalid', 'ingredient.unit.unknown', 'ingredient.base.multiple',
   'fill.exceeded', 'fill.high',
-  'steps.empty', 'step.type.unknown', 'step.ingredient.unknown', 'step.percent.range', 'step.text.missing',
+  'steps.empty', 'step.type.unknown', 'step.ingredient.unknown', 'step.amount.invalid', 'step.where.invalid', 'step.percent.range', 'step.text.missing',
   'step.time.range', 'step.temp.range', 'step.temp.forbidden', 'step.target.range', 'step.reduce.temp',
   'step.turbo.hot', 'step.turbo.time', 'step.speed.range', 'step.ramp.invalid', 'step.reverse.type',
   'step.cup.invalid', 'step.speed.hot', 'step.speed.afterhot', 'ingredient.unused',
@@ -40,9 +41,6 @@ export interface ValidationResult {
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isInt = Number.isInteger;
 const inRange = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
-
-/** Zutaten, deren Menge in die Füllmenge zählt (1 ml ≈ 1 g). */
-export const countsAsMass = (u: Unit): boolean => u === 'g' || u === 'ml';
 
 /**
  * Prüft ein Rezept vollständig, bevor irgendetwas ans Gerät geht.
@@ -78,7 +76,8 @@ export function validateRecipe(input: string | unknown): ValidationResult {
 
   // Zutaten
   const uses = new Map<string, number>();
-  let mass = 0;
+  const masses = new Map<string, number>();
+  const optional = new Set<string>();
   let bases = 0;
   if (!Array.isArray(r.ingredients) || r.ingredients.length === 0) {
     err('ingredients.empty', 'ingredients');
@@ -98,12 +97,14 @@ export function validateRecipe(input: string | unknown): ValidationResult {
       if (!(UNITS as readonly unknown[]).includes(g.unit)) {
         err('ingredient.unit.unknown', `${p}.unit`, { unit: String(g.unit), allowed: UNITS.join(', ') });
       } else if (amountOk && countsAsMass(g.unit as Unit)) {
-        mass += g.amount as number;
+        masses.set(String(g.id), (masses.get(String(g.id)) ?? 0) + (g.amount as number));
       }
+      if (g.unit === 'taste') optional.add(String(g.id));
       if (g.base === true) bases++;
     });
   }
   if (bases > 1) err('ingredient.base.multiple', 'ingredients');
+  const mass = peakMass(masses, Array.isArray(r.steps) ? r.steps : []);
   if (mass > LIMITS.fillMaxG) err('fill.exceeded', 'ingredients', { mass: Math.round(mass), max: LIMITS.fillMaxG });
   else if (mass > LIMITS.fillWarnG) warn('fill.high', 'ingredients', { mass: Math.round(mass), max: LIMITS.fillMaxG });
 
@@ -124,6 +125,10 @@ export function validateRecipe(input: string | unknown): ValidationResult {
         const ref = s.ingredient;
         if (typeof ref !== 'string' || !uses.has(ref)) err('step.ingredient.unknown', `${p}.ingredient`, { ref: String(ref) });
         else uses.set(ref, (uses.get(ref) ?? 0) + 1);
+        if (type === 'weigh') {
+          if (s.amount !== undefined && !(typeof s.amount === 'number' && Number.isFinite(s.amount) && s.amount > 0)) err('step.amount.invalid', `${p}.amount`);
+          if (s.where !== undefined && !(WHERE as readonly unknown[]).includes(s.where)) err('step.where.invalid', `${p}.where`, { allowed: WHERE.join(', ') });
+        }
         if (type === 'season' && !inRange(s.percent, LIMITS.seasonPercentMin, LIMITS.seasonPercentMax)) {
           err('step.percent.range', `${p}.percent`, { min: LIMITS.seasonPercentMin, max: LIMITS.seasonPercentMax });
         }
@@ -131,6 +136,7 @@ export function validateRecipe(input: string | unknown): ValidationResult {
       }
       if (type === 'manual') {
         if (typeof s.text !== 'string' || !s.text.trim()) err('step.text.missing', `${p}.text`);
+        if (s.empties === true) hot = false;
         return;
       }
 
@@ -174,7 +180,7 @@ export function validateRecipe(input: string | unknown): ValidationResult {
       if (typeof t === 'number' && t >= LIMITS.hotThresholdC) hot = true;
     });
     uses.forEach((n, id) => {
-      if (n === 0) warn('ingredient.unused', 'ingredients', { id });
+      if (n === 0 && !optional.has(id)) warn('ingredient.unused', 'ingredients', { id });
     });
   }
   return done(r);

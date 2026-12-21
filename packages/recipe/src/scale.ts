@@ -1,6 +1,6 @@
 import { LIMITS } from './limits';
-import { countsAsMass } from './validate';
-import type { Ingredient, Recipe } from './types';
+import { countsAsMass, peakMass } from './fill';
+import type { Ingredient, Recipe, WeighStep } from './types';
 
 /** Abweichung der Hauptzutat, ab der die übrigen Zutaten mitwandern. */
 export const ADAPT_TOLERANCE = 0.05;
@@ -13,8 +13,8 @@ export interface ScaledIngredient extends Ingredient {
 /** Rundet so, wie man in der Küche abmisst. */
 export function roundAmount(value: number, unit: Ingredient['unit']): number {
   if (unit === 'g' || unit === 'ml') return Math.max(1, Math.round(value));
-  if (unit === 'pinch') return Math.max(1, Math.round(value));
-  return Math.max(0.5, Math.round(value * 2) / 2);
+  if (unit === 'pinch' || unit === 'taste') return Math.max(1, Math.round(value));
+  return Math.max(0.25, Math.round(value * 4) / 4);
 }
 
 /**
@@ -32,10 +32,16 @@ export function scaleIngredients(recipe: Recipe, servings = recipe.servings, fac
   return out;
 }
 
-/** Füllmenge in g bzw. ml für die gewünschte Portionenzahl. */
+/** Zutat mit der Menge, die in genau diesem Schritt gebraucht wird (Teilmenge oder alles). */
+export function stepIngredient(step: WeighStep, g: ScaledIngredient): ScaledIngredient {
+  return step.amount === undefined ? g : { ...g, scaled: roundAmount((step.amount * g.scaled) / g.amount, g.unit) };
+}
+
+/** Höchste Füllmenge in g bzw. ml für die gewünschte Portionenzahl. */
 export function fillMass(recipe: Recipe, servings = recipe.servings): number {
   const k = servings / recipe.servings;
-  return recipe.ingredients.reduce((sum, g) => sum + (countsAsMass(g.unit) ? g.amount * k : 0), 0);
+  const masses = new Map(recipe.ingredients.filter((g) => countsAsMass(g.unit)).map((g) => [g.id, g.amount]));
+  return peakMass(masses, recipe.steps, k);
 }
 
 /** Meiste Portionen, die noch in den Topf passen. */

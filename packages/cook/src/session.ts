@@ -1,5 +1,5 @@
 import {
-  LIMITS, adaptFactor, isMachineStep, scaleIngredients, seasonGrams,
+  LIMITS, adaptFactor, countsAsMass, inBowl, isMachineStep, scaleIngredients, seasonGrams, stepIngredient,
   type MachineStep, type Recipe, type ScaledIngredient, type Step,
 } from '@pentolino/recipe';
 import type { Command, DeviceLink, DeviceStatus } from '@pentolino/device';
@@ -23,7 +23,7 @@ export type CookEvent =
   | { type: 'finished' };
 
 export type AnnounceCode =
-  | 'weigh' | 'weigh_count' | 'season' | 'topup' | 'machine' | 'cup_on' | 'cup_off'
+  | 'weigh' | 'weigh_count' | 'weigh_taste' | 'season' | 'topup' | 'machine' | 'cup_on' | 'cup_off'
   | 'manual' | 'step_done' | 'finished' | 'lid_open' | 'adapted' | 'already_thick';
 
 export interface CookOptions {
@@ -49,7 +49,7 @@ export interface CookView {
   got?: number;
   /** 0–1 für den Ring. */
   progress: number;
-  /** false bei Stück, EL, TL, Prise: dann „Erledigt“ statt Waage. */
+  /** false bei Stück, EL, TL, Prise und allem außerhalb des Topfs: dann „Erledigt“ statt Waage. */
   measurable: boolean;
   cup?: 'on' | 'off';
   factor: number;
@@ -61,8 +61,10 @@ export interface CookView {
   upcoming: { index: number; step: Step }[];
 }
 
-const MASS_UNITS = new Set(['g', 'ml']);
 const SMOOTH_N = 6;
+
+/** Kann die Waage im Gerät diesen Schritt messen? */
+const onScale = (step: Step, g: ScaledIngredient): boolean => countsAsMass(g.unit) && !('where' in step && !inBowl(step.where));
 
 /**
  * Führt ein geprüftes Rezept aus. Reagiert nur auf Statusmeldungen des Geräts,
@@ -161,9 +163,10 @@ export class CookSession {
   view(): CookView {
     const step = this.steps[this.index] ?? null;
     const ing = this.ingredients;
-    const g = step && 'ingredient' in step ? ing.get(step.ingredient) : undefined;
+    const all = step && 'ingredient' in step ? ing.get(step.ingredient) : undefined;
+    const g = all && step?.type === 'weigh' ? stepIngredient(step, all) : all;
     const got = this.got();
-    const measurable = this.kind !== 'weigh' || (g ? MASS_UNITS.has(g.unit) : false);
+    const measurable = this.kind !== 'weigh' || (g && step ? onScale(step, g) : false);
     const ms = step && isMachineStep(step) ? step : null;
     let progress = 0;
     if (this.phase === 'finished') progress = 1;
@@ -213,15 +216,15 @@ export class CookSession {
     const ing = this.ingredients;
     switch (step.type) {
       case 'weigh': {
-        const g = ing.get(step.ingredient)!;
+        const g = stepIngredient(step, ing.get(step.ingredient)!);
         this.kind = 'weigh';
-        if (MASS_UNITS.has(g.unit)) {
+        if (onScale(step, g)) {
           this.target = g.scaled;
           this.phase = 'filling';
           this.say('weigh', { amount: g.scaled, unit: g.unit, name: g.name });
         } else {
           this.phase = 'ready';
-          this.say('weigh_count', { amount: g.scaled, unit: g.unit, name: g.name });
+          this.say(g.unit === 'taste' ? 'weigh_taste' : 'weigh_count', { amount: g.scaled, unit: g.unit, name: g.name });
         }
         break;
       }
@@ -322,8 +325,9 @@ export class CookSession {
   private finishStep(): void {
     const step = this.steps[this.index];
     if (step?.type === 'weigh') {
-      const g = this.ingredients.get(step.ingredient);
-      if (g?.base && MASS_UNITS.has(g.unit)) {
+      const all = this.ingredients.get(step.ingredient);
+      const g = all && stepIngredient(step, all);
+      if (g?.base && onScale(step, g)) {
         const f = adaptFactor(g.scaled, this.got());
         if (f !== 1) {
           this.factor = f;
@@ -427,7 +431,7 @@ export class CookSession {
       const s = this.steps[i]!;
       if (s.type !== 'weigh') break;
       const g = ing.get(s.ingredient);
-      if (g) out.push(g);
+      if (g) out.push(stepIngredient(s, g));
     }
     return out;
   }

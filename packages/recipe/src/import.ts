@@ -1,0 +1,162 @@
+import { extractRecipeJson } from './ai';
+import { textToRecipe, type ImportNote } from './import-text';
+import { SCHEMA_ID } from './limits';
+import { WHERE, type Unit } from './types';
+import { validateRecipe, type ValidationResult } from './validate';
+
+export { IMPORT_NOTE_CODES, type ImportNote, type ImportNoteCode } from './import-text';
+
+export interface ImportItem {
+  /** Ergebnis der normalen Prüfung. Ohne `ok` geht nichts ans Gerät. */
+  result: ValidationResult;
+  /** Das Rezept als JSON, zum Nachbessern oder für den Korrektur-Auftrag. */
+  json: string;
+  /** Kopierfehler im JSON wurden repariert. */
+  repaired: boolean;
+  /** Was bei der Umwandlung angenommen werden musste. */
+  notes: ImportNote[];
+}
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]);
+
+/**
+ * Ein Eingang für alles: KI-Antwort oder Rezept-JSON, schema.org-Daten, gespeicherte
+ * Webseite, kopierter Rezepttext. Mehrere Rezepte als JSON-Liste oder durch eine Zeile
+ * `---` getrennt. Leere Liste = kein Rezept gefunden.
+ */
+export function importRecipes(input: string): ImportItem[] {
+  const text = input.replace(/^\uFEFF/, '').trim();
+  if (!text) return [];
+  if (/^<|<(html|body|script)[\s>]/i.test(text)) return fromHtml(text);
+  const json = readJson(text);
+  if (json) return fromJson(json.data, json.repaired);
+  return fromText(text);
+}
+
+function readJson(text: string): { data: unknown; repaired: boolean } | null {
+  try {
+    const data: unknown = JSON.parse(text);
+    if (typeof data === 'object' && data !== null) return { data, repaired: false };
+  } catch { /* vielleicht steckt es in einer KI-Antwort */ }
+  const ex = extractRecipeJson(text);
+  return ex.ok ? { data: JSON.parse(ex.json), repaired: ex.repaired.length > 0 } : null;
+}
+
+function item(recipe: unknown, notes: ImportNote[] = [], repaired = false): ImportItem {
+  return { result: validateRecipe(recipe), json: JSON.stringify(recipe, null, 2), repaired, notes };
+}
+
+function fromJson(data: unknown, repaired: boolean): ImportItem[] {
+  const recipes = isObj(data) && Array.isArray(data.recipes) ? data.recipes : Array.isArray(data) ? data : [data];
+  return recipes.flatMap((r) => {
+    const linked = findSchemaOrg(r);
+    return linked.length ? linked.flatMap(fromSchemaOrg) : [item(isMockup(r) ? fromMockup(r) : r, [], repaired)];
+  });
+}
+
+function fromText(text: string): ImportItem[] {
+  const chunks = text.split(/\n\s*(?:-{3,}|={3,}|#{3,})\s*(?:\n|$)/).filter((c) => c.trim());
+  const found = chunks.map(textToRecipe);
+  if (!found.some(Boolean)) return [];
+  // Unlesbare Teile zwischen echten Rezepten nicht verschweigen: Sie fallen durch die Prüfung.
+  return found.map((f, i) => (f ? item(f.recipe, f.notes) : item({ schema: SCHEMA_ID, title: chunks[i]!.trim().split('\n')[0]!.slice(0, 120), servings: 1, ingredients: [], steps: [] })));
+}
+
+// ---------- schema.org und Webseiten ----------
+
+function findSchemaOrg(v: unknown): Obj[] {
+  if (Array.isArray(v)) return v.flatMap(findSchemaOrg);
+  if (!isObj(v)) return [];
+  return [...(list(v['@type']).includes('Recipe') ? [v] : []), ...findSchemaOrg(v['@graph'])];
+}
+
+/** Schreibt die Daten als Rezepttext, damit derselbe Leser Einstellungen und Zutaten erkennt. */
+function fromSchemaOrg(r: Obj): ImportItem[] {
+  const plain = (v: unknown) => decodeEntities(String(v).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+  const instructions = (v: unknown): string[] => list(v).flatMap((x) => {
+    if (typeof x === 'string') return [plain(x)];
+    if (!isObj(x)) return [];
+    return x.itemListElement ? instructions(x.itemListElement) : x.text ? [plain(x.text)] : [];
+  });
+  const servings = list(r.recipeYield).join(' ').match(/\d+/)?.[0];
+  const t = textToRecipe([
+    `Titel: ${plain(r.name ?? '')}`,
+    ...(servings ? [`${servings} Portionen`] : []),
+    'Zutaten', ...list(r.recipeIngredient ?? r.ingredients).map(plain),
+    'Zubereitung', ...instructions(r.recipeInstructions),
+  ].join('\n'));
+  if (!t) return [];
+  const source = typeof r.url === 'string' && /^https?:/.test(r.url) ? { source: r.url } : {};
+  return [item({ ...t.recipe, ...source }, t.notes)];
+}
+
+function fromHtml(html: string): ImportItem[] {
+  const linked = [...html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].flatMap((m) => {
+    try {
+      return findSchemaOrg(JSON.parse(m[1]!));
+    } catch {
+      return [];
+    }
+  });
+  if (linked.length) return linked.flatMap(fromSchemaOrg);
+  return fromText(decodeEntities(html
+    .replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<\/?(br|p|div|li|h\d|tr)(\s[^>]*)?\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')));
+}
+
+const ENTITIES: Record<string, string> = {
+  nbsp: ' ', quot: '"', apos: "'", lt: '<', gt: '>', deg: '°', auml: 'ä', ouml: 'ö', uuml: 'ü', Auml: 'Ä', Ouml: 'Ö', Uuml: 'Ü', szlig: 'ß',
+  frac12: '½', frac14: '¼', frac34: '¾', ndash: '–', amp: '&',
+};
+function decodeEntities(s: string): string {
+  return s.replace(/&(#x[\da-f]{1,6}|#\d{1,7}|\w+);/gi, (all, e: string) => {
+    if (!e.startsWith('#')) return ENTITIES[e] ?? all;
+    const code = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+    return code <= 0x10ffff ? String.fromCodePoint(code) : all;
+  });
+}
+
+// ---------- JSON aus dem Handy-Mockup ----------
+
+const MOCKUP_UNITS: Record<string, Unit> = { Stk: 'pc', EL: 'tbsp', TL: 'tsp', Prise: 'pinch', Msp: 'pinch', 'n.B.': 'taste' };
+
+/** Das Mockup nutzt dieselbe Schema-Kennung mit deutschen Einheiten, `add`-Schritten und `meta`. */
+function isMockup(r: unknown): r is Obj {
+  return isObj(r) && r.schema === SCHEMA_ID && ('meta' in r
+    || list(r.ingredients).some((g) => isObj(g) && String(g.unit) in MOCKUP_UNITS)
+    || list(r.steps).some((s) => isObj(s) && (s.type === 'add' || 'label' in s || s.where === 'bowl')));
+}
+
+function fromMockup({ meta, ...r }: Obj): Obj {
+  const m = isObj(meta) ? meta : {};
+  const equipment = list(m.equipment).join(', ');
+  const notes = [...(equipment ? [`Zubehör: ${equipment}`] : []), ...list(m.tips)].join('\n');
+  const place = (s: Obj) => ((WHERE as readonly unknown[]).includes(s.where) ? { where: s.where } : {});
+  return {
+    ...r,
+    ...(notes && { notes }),
+    ingredients: list(r.ingredients).map((g) => {
+      if (!isObj(g)) return g;
+      const { group, note, unit, ...rest } = g;
+      const hint = [group, note].filter(Boolean).join(', ');
+      return { ...rest, unit: MOCKUP_UNITS[String(unit)] ?? unit, ...(unit === 'n.B.' && { amount: 1 }), ...(hint && { note: hint }) };
+    }),
+    steps: list(r.steps).flatMap((s): unknown[] => {
+      if (!isObj(s)) return [s];
+      const { label: _label, where: _where, ...rest } = s;
+      if (s.type === 'add') {
+        const amounts = isObj(s.amounts) ? s.amounts : {};
+        return list(s.ingredients ?? s.ingredient).map((id, i) => ({
+          type: 'weigh', ingredient: id, ...place(s),
+          ...(amounts[String(id)] !== undefined && { amount: amounts[String(id)] }),
+          ...(i === 0 && s.text ? { text: s.text } : {}),
+        }));
+      }
+      if (s.type === 'saute' && s.speed === undefined) return [{ ...rest, speed: 1, reverse: true }];
+      return [{ ...rest, ...place(s) }];
+    }),
+  };
+}

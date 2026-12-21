@@ -70,6 +70,8 @@ export function deviceRules(): string[] {
     `Every ingredient that goes into the bowl gets its own "weigh" step right before it is needed, in g or ml. Mark exactly one main ingredient with "base": true; the app rescales the rest if the user weighs more or less.`,
     `Units: ${UNITS.join(', ')} (pc = piece, tbsp/tsp = spoons). Prefer g and ml so the scale can guide the user.`,
     `Step types: ${STEP_TYPES.join(', ')}. Use "manual" only for things done outside the machine (plating, resting).`,
+    `"mix" stirs or whisks without heating. Unit "taste" means "to taste", always with amount 1.`,
+    `Optional: "amount" on "weigh" for a partial amount of the ingredient; "empties": true on "manual" when the bowl is emptied. Keep "where" (basket, steamer, aside) if the recipe already has it, do not add it yourself.`,
     `Use "reverse": true whenever pieces should stay whole (risotto, stews, meat). Use cup "off" when steam must escape (sautéing, reducing) and "on" when blending.`,
     `"text" fields: one short sentence each, in the target language, only if it adds something the user must know.`,
   ];

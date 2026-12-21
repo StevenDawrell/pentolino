@@ -111,7 +111,7 @@ export function Ai() {
           <button type="button" class={answer.trim() ? 'ghost small' : 'go small'} onClick={() => void paste().then((x) => { if (x) { setAnswer(x); imp.check(x); } })}>{t('rec.paste')}</button>
           <button type="button" class={answer.trim() ? 'go small' : 'ghost small'} disabled={!answer.trim()} onClick={() => imp.check(answer)}>{t('ai.read')}</button>
         </div>
-        <ImportResult imp={imp} />
+        <ImportResult imp={imp} onEdit={setAnswer} />
       </section>
     </div>
   );

@@ -68,7 +68,8 @@
               "pc",
               "tbsp",
               "tsp",
-              "pinch"
+              "pinch",
+              "taste"
             ]
           },
           "base": {
@@ -101,6 +102,17 @@
               },
               "text": {
                 "type": "string"
+              },
+              "amount": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "where": {
+                "enum": [
+                  "basket",
+                  "steamer",
+                  "aside"
+                ]
               }
             }
           },
@@ -143,6 +155,9 @@
               "text": {
                 "type": "string",
                 "minLength": 1
+              },
+              "empties": {
+                "type": "boolean"
               }
             }
           },
@@ -165,8 +180,54 @@
                 "description": "Laufzeit in Sekunden, höchstens 90 min."
               },
               "text": {
-                "type": "string",
-                "maxLength": 200
+                "type": "string"
+              },
+              "temp_c": {
+                "type": "number",
+                "minimum": 37,
+                "maximum": 130
+              },
+              "speed": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "ramp_to": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "reverse": {
+                "type": "boolean"
+              },
+              "cup": {
+                "enum": [
+                  "on",
+                  "off"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "time_s",
+              "speed"
+            ],
+            "properties": {
+              "type": {
+                "const": "mix"
+              },
+              "time_s": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5400,
+                "description": "Laufzeit in Sekunden, höchstens 90 min."
+              },
+              "text": {
+                "type": "string"
               },
               "temp_c": {
                 "type": "number",
@@ -213,8 +274,7 @@
                 "description": "Laufzeit in Sekunden, höchstens 90 min."
               },
               "text": {
-                "type": "string",
-                "maxLength": 200
+                "type": "string"
               },
               "temp_c": {
                 "type": "number",
@@ -261,8 +321,7 @@
                 "description": "Laufzeit in Sekunden, höchstens 90 min."
               },
               "text": {
-                "type": "string",
-                "maxLength": 200
+                "type": "string"
               },
               "temp_c": {
                 "type": "number",
@@ -309,8 +368,7 @@
                 "description": "Laufzeit in Sekunden, höchstens 90 min."
               },
               "text": {
-                "type": "string",
-                "maxLength": 200
+                "type": "string"
               },
               "temp_c": {
                 "type": "number",
@@ -356,8 +414,7 @@
                 "description": "Laufzeit in Sekunden, höchstens 90 min."
               },
               "text": {
-                "type": "string",
-                "maxLength": 200
+                "type": "string"
               },
               "cup": {
                 "enum": [
@@ -385,8 +442,7 @@
                 "description": "Laufzeit in Sekunden, höchstens 90 min."
               },
               "text": {
-                "type": "string",
-                "maxLength": 200
+                "type": "string"
               },
               "cup": {
                 "enum": [
@@ -449,8 +505,7 @@
                 "description": "Laufzeit in Sekunden, höchstens 90 min."
               },
               "text": {
-                "type": "string",
-                "maxLength": 200
+                "type": "string"
               },
               "temp_c": {
                 "type": "number",

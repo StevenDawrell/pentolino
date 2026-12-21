@@ -1,0 +1,121 @@
+import { readFileSync } from 'node:fs';
+import Ajv2020 from 'ajv/dist/2020.js';
+import { describe, expect, it } from 'vitest';
+import { importRecipes, type ImportItem, type Recipe } from '../src/index';
+import schema from '../schema/mc-compact-recipe-1.schema.json';
+
+const fixture = (f: string) => readFileSync(new URL(`fixtures/${f}`, import.meta.url), 'utf8');
+const example = (f: string) => readFileSync(new URL(`../../../examples/${f}`, import.meta.url), 'utf8');
+const matchesSchema = new Ajv2020({ strict: false }).compile(schema);
+
+/** Das einzige Rezept im Text; muss Prüfung und JSON-Schema bestehen. */
+function one(text: string): { recipe: Recipe; item: ImportItem } {
+  const items = importRecipes(text);
+  expect(items).toHaveLength(1);
+  const item = items[0]!;
+  expect(item.result.errors).toEqual([]);
+  expect(matchesSchema(item.result.recipe), JSON.stringify(matchesSchema.errors)).toBe(true);
+  return { recipe: item.result.recipe!, item };
+}
+const text = (ingredients: string, method: string) => `Test\n2 Portionen\nZutaten\n${ingredients}\nZubereitung\n${method}`;
+
+describe('Import: Fließtext', () => {
+  it('liest eine kopierte Rezeptseite', () => {
+    const { recipe, item } = one(example('kartoffel-lauch-suppe.txt'));
+    expect(recipe).toMatchObject({ title: 'Kartoffel-Lauch-Suppe', servings: 3, notes: 'Mit Schnittlauch bestreut servieren.' });
+    expect(item.notes).toEqual([]);
+    expect(recipe.steps.map((s) => s.type)).toEqual(['weigh', 'chop', 'manual', 'weigh', 'saute', 'weigh', 'weigh', 'weigh', 'cook', 'weigh', 'weigh', 'blend', 'manual']);
+    expect(recipe.steps[1]).toMatchObject({ time_s: 5, speed: 5, cup: 'on' });
+    expect(recipe.steps[4]).toMatchObject({ time_s: 180, temp_c: 120, cup: 'off' });
+    expect(recipe.steps[11]).toMatchObject({ time_s: 40, speed: 4, ramp_to: 8 });
+    expect(recipe.ingredients.find((g) => g.id === 'salz')).toMatchObject({ unit: 'taste', amount: 1 });
+  });
+
+  it('trennt mehrere Rezepte an ---', () => {
+    const [dal, dip] = importRecipes(fixture('freitext.txt'));
+    expect(dal!.result.recipe).toMatchObject({ title: 'Linsen-Dal mit Spinat', servings: 3 });
+    expect(dal!.result.recipe!.steps.at(-3)).toMatchObject({ type: 'weigh', ingredient: 'babyspinat' });
+    expect(dip!.result.recipe!.steps).toHaveLength(4); // „Alles“ = alle drei Zutaten
+    expect(dip!.result.recipe!.steps[3]).toMatchObject({ type: 'mix', time_s: 10, speed: 3 });
+  });
+
+  it('verschweigt unlesbare Teile zwischen Rezepten nicht', () => {
+    const items = importRecipes(`${example('kartoffel-lauch-suppe.txt')}\n---\nNur Quatsch`);
+    expect(items.map((x) => x.result.ok)).toEqual([true, false]);
+  });
+
+  it('nimmt fehlende Zeiten an und sagt das', () => {
+    const { recipe, item } = one(text('200 g Brokkoli', 'Brokkoli in den Dampfgaraufsatz geben. Mit der Dampfgar-Taste garen.'));
+    expect(recipe.steps).toMatchObject([{ type: 'weigh', where: 'steamer' }, { type: 'steam', time_s: 1200 }]);
+    expect(item.notes).toEqual([{ code: 'steam_time', params: { minutes: 20 } }]);
+  });
+
+  it('hält Ruhezeiten nicht für Maschinenschritte und teilt überlange Läufe', () => {
+    const { recipe } = one(text('300 g Rindfleisch', 'Das Fleisch 3 Stunden marinieren. Rindfleisch in den Mixbehälter geben und 95 °C/2 Stunden/Stufe 1 garen.'));
+    expect(recipe.steps.map((s) => ('time_s' in s ? s.time_s : s.type))).toEqual(['manual', 'weigh', 5400, 1800]);
+  });
+
+  it('lässt gefährliche Einstellungen durch die Prüfung fallen', () => {
+    const [x] = importRecipes(text('300 g Tomaten', 'Tomaten in den Mixbehälter geben und 100 °C/5 Minuten/Stufe 9 pürieren.'));
+    expect(x!.result.errors.map((e) => e.code)).toEqual(['step.speed.hot']);
+  });
+});
+
+describe('Import: Ansicht „Schritte“', () => {
+  const { recipe, item } = one(fixture('schritte-ansicht.txt'));
+  it('findet Titel, Zubehör und Zutatengruppen', () => {
+    expect(recipe).toMatchObject({ title: 'Testknödel mit Soße', servings: 2 });
+    expect(recipe.notes).toContain('Dampfgaraufsatz');
+    expect(recipe.ingredients.find((g) => g.id === 'sahne')?.note).toBe('Für die Sosse');
+    expect(item.notes).toEqual([{ code: 'extra', params: { name: 'Wasser' } }]);
+  });
+  it('verwechselt Stufe 6 nicht mit Schritt 6', () => {
+    expect(recipe.steps.find((s) => s.type === 'chop')).toMatchObject({ time_s: 8, speed: 6 });
+  });
+  it('kennt Teilmengen, Orte und das Leeren des Topfs', () => {
+    expect(recipe.steps).toContainEqual(expect.objectContaining({ ingredient: 'milch', where: 'aside' }));
+    expect(recipe.steps).toContainEqual(expect.objectContaining({ ingredient: 'butter', amount: 20 }));
+    expect(recipe.steps).toContainEqual(expect.objectContaining({ ingredient: 'salz', amount: 0.5 }));
+    expect(recipe.steps.filter((s) => s.type === 'manual' && s.empties)).toHaveLength(2);
+    expect(recipe.steps.at(-1)).toMatchObject({ type: 'cook', temp_c: 95, time_s: 360, speed: 2, reverse: true, cup: 'on' });
+  });
+});
+
+describe('Import: andere Formate', () => {
+  it('liest schema.org als JSON und aus einer Webseite', () => {
+    const { recipe } = one(fixture('schema-org.json'));
+    expect(recipe).toMatchObject({ title: 'Schnelle Tomatensoße', servings: 4 });
+    expect(recipe.steps).toHaveLength(8);
+    expect(one(fixture('webseite.html')).recipe).toEqual(recipe);
+  });
+
+  it('liest eine Webseite ohne Rezeptdaten über ihren Text', () => {
+    const { recipe } = one('<html><body><h1>K&uuml;rbisbrei</h1><h2>Zutaten</h2><p>2 Portionen</p><ul><li>300 g K&uuml;rbis</li></ul><h2>Zubereitung</h2><p>K&uuml;rbis in den Mixbeh&auml;lter geben und 100 &deg;C/10 Minuten/Stufe 1 garen.</p></body></html>');
+    expect(recipe.title).toBe('Kürbisbrei');
+    expect(recipe.steps).toMatchObject([{ type: 'weigh', ingredient: 'kuerbis' }, { type: 'cook', temp_c: 100, time_s: 600 }]);
+  });
+
+  it('nimmt weiterhin JSON aus KI-Antworten, einzeln und als Liste', () => {
+    const json = example('kuerbis-ingwer-suppe.json');
+    expect(one(`Gerne!\n\`\`\`json\n${json}\n\`\`\``).recipe).toEqual(JSON.parse(json));
+    expect(importRecipes(`[${json},${json}]`)).toHaveLength(2);
+    expect(importRecipes(`{"recipes":[${json},${json}]}`)).toHaveLength(2);
+  });
+
+  it('übersetzt JSON aus dem Handy-Mockup', () => {
+    const { recipe } = one(JSON.stringify({
+      schema: 'mc-compact-recipe/1', title: 'Alt', servings: 2, meta: { equipment: ['Dampfgaraufsatz'], tips: ['Heiß servieren.'] },
+      ingredients: [{ id: 'ei', name: 'Ei', amount: 2, unit: 'Stk', group: 'Teig' }, { id: 'salz', name: 'Salz', unit: 'n.B.' }],
+      steps: [{ type: 'add', ingredients: ['ei', 'salz'], amounts: { ei: 1 }, where: 'bowl', text: 'Aufschlagen.' }, { type: 'saute', time_s: 60, temp_c: 120, label: 'Rösten' }],
+    }));
+    expect(recipe.notes).toBe('Zubehör: Dampfgaraufsatz\nHeiß servieren.');
+    expect(recipe.steps).toEqual([
+      { type: 'weigh', ingredient: 'ei', amount: 1, text: 'Aufschlagen.' }, { type: 'weigh', ingredient: 'salz' },
+      { type: 'saute', time_s: 60, temp_c: 120, speed: 1, reverse: true },
+    ]);
+  });
+
+  it('sagt ehrlich, wenn nichts drin ist', () => {
+    for (const x of ['', 'Tut mir leid, das kann ich nicht.', '{ kaputt', '<p>Hallo</p>']) expect(importRecipes(x)).toEqual([]);
+  });
+});

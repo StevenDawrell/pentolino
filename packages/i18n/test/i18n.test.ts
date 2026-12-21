@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ISSUE_CODES, STEP_TYPES, UNITS, validateRecipe } from '@pentolino/recipe';
+import { IMPORT_NOTE_CODES, ISSUE_CODES, WHERE, STEP_TYPES, UNITS, validateRecipe } from '@pentolino/recipe';
 import { CATALOGS, createI18n, LOCALES, resolveLocale } from '../src/index';
 import { de } from '../src/messages/de';
 
@@ -19,6 +19,8 @@ describe('Sprachen', () => {
 
   it('hat für jeden Prüf-Fund, jede Einheit und jede Schritt-Art einen Text', () => {
     for (const c of ISSUE_CODES) expect(de).toHaveProperty(`issue.${c}`);
+    for (const c of IMPORT_NOTE_CODES) expect(de).toHaveProperty(`import.${c}`);
+    for (const w of WHERE) expect(de).toHaveProperty(`cook.where.${w}`);
     for (const u of UNITS) expect(de).toHaveProperty(`unit.${u}`);
     for (const s of STEP_TYPES) expect(de).toHaveProperty(`step.${s}`);
   });

@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import good from '../../../../examples/kuerbis-ingwer-suppe.json';
+import sample from '../../../../examples/kartoffel-lauch-suppe.txt?raw';
 import bad from '../../../../examples/fehlerhaft.json';
 import { estimateMinutes } from '../recipeInfo';
 import { paste, shareBrief } from '../share';
@@ -32,8 +33,7 @@ export function Recipes() {
     const txt = await paste();
     if (txt) { setText(txt); imp.check(txt); }
   };
-  const example = (o: unknown) => {
-    const txt = JSON.stringify(o, null, 2);
+  const example = (txt: string) => {
     setText(txt);
     imp.check(txt);
   };
@@ -72,35 +72,50 @@ export function Recipes() {
         <div class="row" style={{ marginTop: '10px' }}>
           <button type="button" class="go small" disabled={!text.trim()} onClick={() => imp.check(text)}>{t('rec.check')}</button>
           <button type="button" class="ghost small" onClick={() => void fromClipboard()}>{t('rec.paste')}</button>
-          <label class="ghost small filebtn">{t('rec.file')}<input type="file" accept=".json,.txt,.md,application/json,text/plain" onChange={(e) => void onFile(e)} /></label>
+          <label class="ghost small filebtn">{t('rec.file')}<input type="file" accept=".json,.txt,.md,.html,.htm,application/json,text/plain,text/html" onChange={(e) => void onFile(e)} /></label>
         </div>
         <div class="row" style={{ marginTop: '8px' }}>
-          <button type="button" class="chip" onClick={() => example(good)}>{t('rec.exampleGood')}</button>
-          <button type="button" class="chip" onClick={() => example(bad)}>{t('rec.exampleBad')}</button>
+          <button type="button" class="chip" onClick={() => example(sample)}>{t('rec.exampleText')}</button>
+          <button type="button" class="chip" onClick={() => example(JSON.stringify(good, null, 2))}>{t('rec.exampleGood')}</button>
+          <button type="button" class="chip" onClick={() => example(JSON.stringify(bad, null, 2))}>{t('rec.exampleBad')}</button>
         </div>
-        <ImportResult imp={imp} />
+        <ImportResult imp={imp} onEdit={setText} />
       </section>
     </div>
   );
 }
 
-export function ImportResult({ imp }: { imp: ReturnType<typeof useImport> }) {
+export function ImportResult({ imp, onEdit }: { imp: ReturnType<typeof useImport>; onEdit: (json: string) => void }) {
   const t = store.t;
-  const c = imp.checked;
-  if (!c) return null;
-  if (c.noJson || !c.result) return <div class="err-list" role="status"><div class="err">{t('rec.noJson')}</div></div>;
-  const r = c.result;
+  const { items, cookable } = imp;
+  if (!items) return null;
+  if (!items.length) return <div class="err-list" role="status"><div class="err">{t('rec.noJson')}</div></div>;
+  const many = items.length > 1;
   return (
     <>
-      <IssueList result={r} repaired={c.repaired} />
-      <div class="dock">
-        {r.ok && <button type="button" class="go" onClick={imp.take}>{t('rec.take')}</button>}
-        {(!r.ok || r.warnings.length > 0) && (
-          <button type="button" class="ghost" onClick={() => void shareBrief(imp.fixBrief(), 'pentolino-fix.md', t('ai.shareText')).then((o) => o === 'copied' && store.toast(t('ai.copied')))}>
+      {many && <p class="sub" role="status">{t('rec.found', { n: items.length, ok: cookable.length })}</p>}
+      {items.map((item) => {
+        const { ok, recipe, warnings } = item.result;
+        const edit = <button type="button" class="ghost small" onClick={() => onEdit(item.json)}>{t('rec.edit')}</button>;
+        const take = ok && <button type="button" class={many ? 'go small' : 'go'} onClick={() => imp.take(item)}>{t('rec.take')}</button>;
+        const fix = (!ok || warnings.length > 0) && (
+          <button type="button" class={many ? 'ghost small' : 'ghost'} onClick={() => void shareBrief(imp.fixBrief(item), 'pentolino-fix.md', t('ai.shareText')).then((o) => o === 'copied' && store.toast(t('ai.copied')))}>
             {t('rec.fixBrief')}
           </button>
-        )}
-      </div>
+        );
+        const info = (
+          <>
+            {recipe && <b>{recipe.title}</b>}
+            {recipe && <p class="sub">{t('rec.meta', { servings: recipe.servings, steps: recipe.steps.length })}</p>}
+            <IssueList item={item} />
+          </>
+        );
+        // Bei nur einem Rezept klebt der Hauptknopf unten; dafür darf ihn kein eigener Rahmen umschließen.
+        return many
+          ? <div class="sect">{info}<div class="row">{take}{edit}{fix}</div></div>
+          : <>{info}<div class="row">{edit}</div><div class="dock">{take}{fix}</div></>;
+      })}
+      {many && cookable.length > 1 && <div class="dock"><button type="button" class="go" onClick={imp.saveAll}>{t('rec.saveAll', { n: cookable.length })}</button></div>}
     </>
   );
 }

@@ -196,10 +196,11 @@ class Store {
     this.set({ library });
   }
 
-  addRecipe(recipe: Recipe): LibraryEntry {
-    const entry: LibraryEntry = { id: `r-${Date.now().toString(36)}`, recipe, addedAt: Date.now() };
-    this.saveLibrary([entry, ...this.state.library]);
-    return entry;
+  addRecipes(recipes: Recipe[]): LibraryEntry[] {
+    const now = Date.now();
+    const entries = recipes.map((recipe, n): LibraryEntry => ({ id: `r-${now.toString(36)}-${n}`, recipe, addedAt: now }));
+    this.saveLibrary([...entries, ...this.state.library]);
+    return entries;
   }
 
   toast(msg: string): void {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { SimLink } from '@pentolino/device';
-import { validateRecipe, type Recipe } from '@pentolino/recipe';
+import { importRecipes, validateRecipe, type Recipe } from '@pentolino/recipe';
 import { CookSession, type CookEvent } from '../src/index';
 
 const load = (): Recipe => {
@@ -125,5 +125,27 @@ describe('Not-Stopp', () => {
     expect(link.status.running).toBe(false);
     expect(s.phase).toBe('ready');
     expect(s.index).toBe(0);
+  });
+});
+
+describe('Importierte Rezepte', () => {
+  const read = (f: string) => importRecipes(readFileSync(new URL(f, import.meta.url), 'utf8'))[0]!.result.recipe!;
+
+  it('kocht Text- und Schritte-Ansicht bis zum Ende', async () => {
+    for (const f of ['../../../examples/kartoffel-lauch-suppe.txt', '../../recipe/test/fixtures/schritte-ansicht.txt']) {
+      const { s } = await cook(read(f));
+      expect(s.phase, f).toBe('finished');
+    }
+  });
+
+  it('wiegt nur, was in den Topf kommt, und nutzt Teilmengen', async () => {
+    const link = new SimLink({ autoTick: false });
+    await link.connect();
+    const s = new CookSession(read('../../recipe/test/fixtures/schritte-ansicht.txt'), link, { servings: 4 });
+    await s.start();
+    await s.confirm(); // Brötchen
+    expect(s.view()).toMatchObject({ measurable: false, phase: 'ready', ingredient: { id: 'milch', scaled: 480 } });
+    while (s.view().ingredient?.id !== 'butter') await s.skip();
+    expect(s.view()).toMatchObject({ measurable: true, target: 40 }); // 20 von 50 g, doppelte Portionen
   });
 });

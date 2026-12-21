@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks';
-import { isMachineStep, type MachineStep, type Step } from '@pentolino/recipe';
+import { isMachineStep, stepIngredient, type MachineStep, type Step } from '@pentolino/recipe';
 import { sim as simLink, store, useStore } from '../store';
 
 export function Cook() {
@@ -74,6 +74,7 @@ export function Cook() {
           </div>
         ) : null}
         <span class="sub">{note(v.kind, step, v)}</span>
+        {step?.type === 'weigh' && step.where && <div class="hint blue">{t(`cook.where.${step.where}`)}</div>}
         {v.cup && <div class="hint blue">{v.cup === 'on' ? t('cook.cupOn') : t('cook.cupOff')}</div>}
         {v.phase === 'paused' && s.status.error === 'lid_open' && <div class="hint">{t('cook.lidOpen')}</div>}
         {adapt && v.kind === 'weigh' && (
@@ -96,7 +97,7 @@ export function Cook() {
       <section class="card">
         {v.prep.length > 0 && (
           <div class="hint" style={{ marginBottom: '12px' }}>
-            <b>{t('cook.meanwhile')}</b> {v.prep.map((g) => `${i.num(g.scaled, 1)} ${i.unit(g.unit)} ${g.name}`).join(', ')}
+            <b>{t('cook.meanwhile')}</b> {v.prep.map((g) => `${i.amount(g.scaled, g.unit)} ${g.name}`).join(', ')}
           </div>
         )}
         <h2>{t('cook.upNext')}</h2>
@@ -119,13 +120,13 @@ export function Cook() {
 
   function title(st: Step): string {
     if (st.type === 'weigh' || st.type === 'season') return store.session?.ingredients.get(st.ingredient)?.name ?? st.ingredient;
-    if (st.type === 'manual') return t('cook.plating');
+    if (st.type === 'manual') return i.stepName('manual');
     return i.stepName(st.type);
   }
   function detail(st: Step): string {
     if (st.type === 'weigh') {
       const g = store.session?.ingredients.get(st.ingredient);
-      return g ? `${i.num(g.scaled, 1)} ${i.unit(g.unit)}` : '';
+      return g ? [i.amount(stepIngredient(st, g).scaled, g.unit), st.where && t(`cook.where.${st.where}`)].filter(Boolean).join(' · ') : '';
     }
     if (st.type === 'season') return `${i.num(st.percent, 1)} %`;
     if (st.type === 'manual') return st.text;
@@ -146,7 +147,11 @@ export function Cook() {
     if (kind === 'season' && st?.type === 'season') {
       return t('cook.seasonHint', { percent: i.num(st.percent, 1), content: i.num(view.contentG - (view.got ?? 0)), adj: Math.round(s.settings.saltAdj * 100) });
     }
-    if (kind === 'weigh' && !view.measurable && view.ingredient) return t('cook.countHint', { amount: i.num(view.ingredient.scaled, 1), unit: i.unit(view.ingredient.unit) });
+    if (kind === 'weigh' && !view.measurable && view.ingredient) {
+      const { scaled, unit } = view.ingredient;
+      const hint = unit === 'taste' ? t('cook.tasteHint') : t('cook.countHint', { amount: i.num(scaled, 2), unit: i.unit(unit) });
+      return st && 'text' in st && st.text ? `${hint} ${st.text}` : hint;
+    }
     if (kind === 'weigh') return st && 'text' in st && st.text ? st.text : t('cook.autoNext');
     if (kind === 'machine' && st && 'text' in st && st.text) return st.text;
     return '';
