@@ -7,66 +7,94 @@
 
 ### Your Monsieur Cuisine compact finally has a screen.
 
-**Weigh, stir, cook, season, spoken instead of read.**<br>
-Offline. No account. No cloud. Recipes from your own AI.
+Guided cooking with a scale and spoken steps. Direct Bluetooth connection, no account and no cloud.
 
-[Deutsche Version](README.md)
+[![Release](https://img.shields.io/badge/Release-download-2F9E5B)](https://github.com/StevenDawrell/pentolino/releases/latest)
+[![CI](https://github.com/StevenDawrell/pentolino/actions/workflows/ci.yml/badge.svg)](https://github.com/StevenDawrell/pentolino/actions/workflows/ci.yml)
+[![Licence](https://img.shields.io/badge/Licence-MIT-FF8A3D)](LICENSE)
+![Bluetooth](https://img.shields.io/badge/Bluetooth-Chrome%20%C2%B7%20Edge-2F6FB5)
+![Languages](https://img.shields.io/badge/Languages-DE%20%C2%B7%20FR%20%C2%B7%20IT%20%C2%B7%20ES%20%C2%B7%20EN-6CB6FF)
 
-<img src="docs/media/desktop-dark.png" width="820" alt="Pentolino on a laptop: home screen in the dark theme" />
+[Deutsch](README.md) · **English**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/desktop-dark.png">
+  <img src="docs/media/desktop-apri.png" width="820" alt="Guided cooking on a laptop: the ring shows 350 of 500 g of pumpkin, the next steps are on the right">
+</picture>
 
 </div>
 
-## Try it now
+> [!NOTE]
+> **Test version.** Connecting, weighing, pause, stop and turbo have been checked on a real machine. Heating and a complete recipe have not. Stay with the machine while cooking.
 
-**[Download pentolino.html](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.html)** and open it. A single file, no installation, works offline in any current browser on Windows, macOS, Linux and Android.
+## Get started
 
-> **Status:** Pentolino connects directly to the compact over **Bluetooth** (Chrome or Edge on Windows, macOS, Linux, Android). This is a **test version**: the commands were measured on a real device, a complete recipe has not been cooked yet. Without a machine, use the demo mode under *Settings → Device*. See [Current status](#current-status).
+1. **[Download pentolino.html](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.html)** and open it in Chrome or Edge. One file, no installation.
+2. Switch the compact on and hold the button with the three lines for about 3 seconds until the chef's hat flashes blue.
+3. Search for the device in Pentolino and pick “MCCompact…”.
 
-**Connect:** Pentolino asks for the machine at startup and shows the steps: switch the compact on, hold the button with the three lines for about 3 seconds until the chef's hat pulses blue, then search for the device. Each step is confirmed with the flashing Start button on the machine.
+You start every machine step with the flashing Start button on the machine. Without a machine, use the demo under *Settings → Device*.
+
+<p align="center">
+  <img src="docs/media/phone-connect.png" width="30%" alt="Connection guide showing which buttons to press">
+  <img src="docs/media/phone-weigh.png" width="30%" alt="Weighing on a phone: 350 of 500 g">
+  <img src="docs/media/phone-manual.png" width="30%" alt="Manual control on a phone: 64 °C, target 90 °C, 3:25 left, speed 2">
+</p>
+
+| Device | Recipes and demo | Bluetooth to the compact |
+|---|---|---|
+| Windows | ✅ | ✅ checked with Chrome, Edge should work |
+| macOS, Linux | should work | Chrome or Edge, not checked yet |
+| Android | should work | Chrome, not checked yet |
+| iPhone, iPad | should work | ❌ browsers there have no Bluetooth |
 
 ## What it does
 
-The Monsieur Cuisine compact is a capable 1100 W kitchen machine with a scale, heating up to 130 °C and turbo, but it has no display. Pentolino turns your phone, tablet or laptop into that display.
-
-- **Hands-free flow:** Pentolino tells you what goes in next. Once the scale settles, the app advances by itself. If there is too much, it warns you and waits. Tolerance and auto-advance are adjustable.
+- **Hands-free flow:** Pentolino says what goes in next. Once the scale settles, it moves on by itself. If there is too much, it warns you and waits.
+- **Rescaling:** amounts, step texts and target weights follow the number of servings, and the rest adapts if you add too much of the main ingredient.
 - **Reduce to a target weight:** consistency comes from the scale, not the clock.
-- **Season by percent:** salt always matches what is actually in the bowl.
-- **Live rescaling:** put in too much of the main ingredient and everything else adapts.
-- **Learns your taste:** one tap for "too thin" or "too salty" after dinner, and the recipe improves.
-- **Paste recipes from the web:** copy German recipe text or open a saved web page, and Pentolino turns it into guided steps with weights, times, temperatures and speeds.
-- **Any AI, no API key:** share a brief with ChatGPT, Claude, Gemini or Le Chat and share the JSON answer back. Every recipe is validated against the machine limits, and errors become a one-tap correction brief.
-- **Full manual control:** temperature, time, speed 1–10, turbo, reverse and tare, with the safety rules built in.
-- **4 themes, 5 languages** (DE/AT/CH, FR/CH/BE, IT/CH, ES, EN), and layouts for portrait, landscape and desktop.
+- **Season by percent:** salt matches what is actually in the bowl.
+- **Recipes from the web:** paste German recipe text or a saved page and get guided steps.
+- **Any AI, no API key:** share a brief with ChatGPT, Claude or Gemini and paste the answer back. Every recipe is checked against the machine's limits first.
+- **Manual control:** temperature, time, speed, reverse and tare, with the machine's limits built in and error codes explained.
+- **4 themes, 5 languages**, and layouts for phone, tablet and desktop.
 
-## Build from source
+<p align="center">
+  <img src="docs/media/desktop-dark.png" width="48%" alt="Dark theme">
+  <img src="docs/media/desktop-salbei.png" width="48%" alt="Eggshell and sage theme">
+</p>
 
-```bash
-npm install
-npm run dev     # opens the app, add ?demo to the address for demo mode
-npm run check   # typecheck and all tests
-```
-
-The simulator models heating, evaporation, scale noise and the lid switch.
+<sub>The images show the real app with simulated device values.</sub>
 
 ## Current status
 
 | Area | Status |
 |---|---|
-| Recipe format, validation, import, AI brief | ✅ done |
-| Guided cooking, manual control, scale with tolerance | ✅ done |
-| 5 languages, 4 themes, PWA, single file | ✅ done. FR, IT, ES and EN are machine-translated |
-| App ↔ local server connection | ✅ done, the server drives the simulator |
-| Bluetooth: status, scale, pause, stop, sending settings | ✅ measured on a real device |
-| Start | ✅ settings come from the app, the button on the machine starts it |
-| Turbo and changes while running | on the machine only |
-| Changing the device's Wi-Fi over Bluetooth | 🟡 preview of the flow in the app |
-| A complete recipe on the real device | 🟡 built in, not yet verified on the machine |
+| Recipes, validation, import, AI brief | ✅ done |
+| Bluetooth: status, scale, pause, stop, end of programme | ✅ checked on a real machine |
+| Start | ✅ settings from the app, confirmed on the machine |
+| Turbo | ✅ hold the button on the machine, the app notices |
+| Heating and a complete recipe on the machine | 🟡 built in, not checked yet |
+| Changing settings while running | ⬜ on the machine only |
+| Changing the machine's Wi-Fi over Bluetooth | ⬜ preview only |
+| FR, IT, ES and EN translations | 🟡 machine-translated |
 
-Pentolino never uses the Lidl cloud or a Lidl account. All changes are listed in the [changelog](CHANGELOG.md) (German).
+All changes are listed in the [changelog](CHANGELOG.md) (German).
+
+## Build from source
+
+You need [Node.js](https://nodejs.org) 20 or later.
+
+```bash
+npm install
+npm run dev     # start the app, add ?demo to the address for the demo
+npm run check   # type check and all tests
+npm run build   # PWA and pentolino.html in apps/app/dist
+```
 
 ## Legal
 
-Pentolino is an independent free project, not affiliated with Lidl or the device's manufacturer. *Monsieur Cuisine* is a trademark of its owner. MIT licence.
+Pentolino is an independent free project, not affiliated with Lidl or the machine's manufacturer. *Monsieur Cuisine* is a trademark of its owner. Pentolino uses neither the Lidl cloud nor a Lidl account and only talks to your own machine. MIT licence.
 
 <div align="center">
 
