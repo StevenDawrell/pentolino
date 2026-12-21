@@ -1,6 +1,6 @@
 {
   "name": "@pentolino/recipe",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "private": true,
   "type": "module",
   "description": "Rezept-Format mc-compact-recipe/1: Typen, Prüfung, Umrechnen und KI-Auftrag.",

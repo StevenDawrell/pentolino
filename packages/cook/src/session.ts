@@ -416,8 +416,9 @@ export class CookSession {
     const now = s.clockS;
 
     if (this.kind !== 'machine' && this.target > 0) this.weigh(s);
-    else if ((this.phase === 'armed' || this.phase === 'paused') && s.running) {
-      // Am Gerät gestartet oder fortgesetzt.
+    else if (((this.phase === 'armed' || this.phase === 'paused') && s.running)
+      || (this.phase === 'ready' && s.turbo && this.steps[this.index]?.type === 'turbo')) {
+      // Am Gerät gestartet oder fortgesetzt. Turbo darf man dort auch drücken, ohne vorher in der App zu tippen.
       this.phase = 'running';
       this.sawRunning = true;
     } else if (this.phase === 'running') {

@@ -91,6 +91,19 @@ describe('Zauberkochen im Simulator', () => {
     expect(s.phase).toBe('finished');
   });
 
+  it('erkennt Turbo auch, wenn nur am Gerät gedrückt wird', async () => {
+    const link = new SimLink({ autoTick: false });
+    await link.connect();
+    const s = new CookSession({ schema: 'mc-compact-recipe/1', title: 'Test', servings: 1, ingredients: [], steps: [{ type: 'turbo', time_s: 2 }] }, link);
+    await s.start();
+    expect(s.phase).toBe('ready');
+    await link.send({ kind: 'turbo', time_s: 2 });
+    expect(s.phase).toBe('running');
+    link.tick(5);
+    link.tick(2);
+    expect(s.phase).toBe('finished');
+  });
+
   it('Turbo-Impulse laufen durch', async () => {
     const link = new SimLink({ autoTick: false });
     await link.connect();
