@@ -1,4 +1,4 @@
-import type { ImportNote, Issue, Unit } from '@pentolino/recipe';
+import { fraction, type ImportNote, type Issue, type Unit } from '@pentolino/recipe';
 import { de, type MessageKey, type Messages } from './messages/de';
 import { en } from './messages/en';
 import { es } from './messages/es';
@@ -60,7 +60,7 @@ export interface I18n {
   /** Sekunden als m:ss bzw. h:mm:ss. */
   time(s: number): string;
   unit(u: Unit): string;
-  /** Menge mit Einheit, z. B. „½“ als „0,5 TL“ oder „nach Geschmack“. */
+  /** Menge mit Einheit, z. B. „½ TL“ oder „nach Geschmack“. */
   amount(n: number, u: Unit): string;
   /** Hinweis aus dem Rezept-Import. */
   importNote(n: ImportNote): string;
@@ -101,7 +101,7 @@ export function createI18n(code: string): I18n {
       return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
     },
     unit: (u) => t(`unit.${u}` as MessageKey),
-    amount: (n, u) => (u === 'taste' ? t('unit.taste') : `${num(n, 2)} ${t(`unit.${u}` as MessageKey)}`),
+    amount: (n, u) => (u === 'taste' ? t('unit.taste') : `${fraction(n) ?? num(n, 2)} ${t(`unit.${u}` as MessageKey)}`),
     importNote: (n) => t(`import.${n.code}`, typeof n.params.type === 'string' ? { ...n.params, type: stepName(n.params.type) } : n.params),
     issue(i) {
       const params = { ...i.params };

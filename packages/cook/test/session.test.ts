@@ -300,3 +300,20 @@ describe('Echtes Gerät: Start per Taste', () => {
     expect(s.phase).toBe('finished');
   });
 });
+
+describe('Andere Portionenzahl', () => {
+  it('rechnet Texte und das Zielgewicht beim Einkochen mit um', async () => {
+    const link = new SimLink({ autoTick: false });
+    await link.connect();
+    const recipe = {
+      schema: 'mc-compact-recipe/1', title: 'T', servings: 4, ingredients: [{ id: 'k', name: 'Knoblauchzehen', amount: 1, unit: 'pc' }],
+      steps: [{ type: 'weigh', ingredient: 'k', text: '1 Knoblauchzehe schälen.' }, { type: 'reduce', target_g: 1200, time_s: 60, temp_c: 100, speed: 1 }],
+    } as const;
+    const s = new CookSession(structuredClone(recipe) as never, link, { servings: 2 });
+    await s.start();
+    expect(s.steps).toMatchObject([{ text: '½ Knoblauchzehe schälen.' }, { target_g: 600 }]);
+    link.hands((x) => x.addContent(700));
+    await s.confirm();
+    expect(s.view()).toMatchObject({ kind: 'machine', phase: 'ready' }); // vorher: „500 g Wasser auffüllen“
+  });
+});

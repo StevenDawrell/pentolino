@@ -66,6 +66,7 @@ export function Cook() {
         <span class="lbl">{t('cook.stepOf', { n: v.index + 1, total: v.total })} · {kindLabel}</span>
         {weighLike && <span class="sub tall">{t('cook.putIn')}</span>}
         <p class="what">{name}</p>
+        {v.kind === 'weigh' && !v.measurable && v.ingredient && v.ingredient.unit !== 'taste' && <span class="big">{i.amount(v.ingredient.scaled, v.ingredient.unit)}</span>}
         {ms && <span class="sub">{params(ms)}</span>}
         {(weighLike && v.measurable) || ms ? (
           <div class="ring" style={{ background: `conic-gradient(var(${weighLike ? '--acc' : '--blue'}) ${pct}%, var(--sq) 0)` }}>
@@ -160,9 +161,9 @@ export function Cook() {
       return t('cook.seasonHint', { percent: i.num(st.percent, 1), content: i.num(view.contentG - (view.got ?? 0)), adj: Math.round(s.settings.saltAdj * 100) });
     }
     if (kind === 'weigh' && !view.measurable && view.ingredient) {
-      const { scaled, unit } = view.ingredient;
-      const hint = unit === 'taste' ? t('cook.tasteHint') : t('cook.countHint', { amount: i.num(scaled, 2), unit: i.unit(unit) });
-      return st && 'text' in st && st.text ? `${hint} ${st.text}` : hint;
+      // Die Menge steht schon groß darüber.
+      const hint = t(view.ingredient.unit === 'taste' ? 'cook.tasteHint' : 'cook.countHint');
+      return st && 'text' in st && st.text ? `${st.text} ${hint}` : hint;
     }
     if (kind === 'weigh') return st && 'text' in st && st.text ? st.text : t(s.settings.weighAuto ? 'cook.autoNext' : 'cook.manualNext');
     if (kind === 'machine' && st && 'text' in st && st.text) return st.text;

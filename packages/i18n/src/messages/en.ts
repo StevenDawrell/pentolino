@@ -39,7 +39,7 @@ export const en: Messages = {
   'cook.putIn': 'Add now:',
   'cook.of': 'of {target} g',
   'cook.autoNext': 'Pour onto the scale, the app moves on by itself.',
-  'cook.countHint': 'Add {amount} {unit}, then tap “Done”.',
+  'cook.countHint': 'Add it, then tap “Done”.',
   'cook.tasteHint': 'Add to taste, then tap “Done”.',
   'cook.where.basket': 'Into the cooking basket',
   'cook.where.steamer': 'Into the steamer attachment',

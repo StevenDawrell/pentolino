@@ -39,7 +39,7 @@ export const es: Messages = {
   'cook.putIn': 'Añade ahora:',
   'cook.of': 'de {target} g',
   'cook.autoNext': 'Echa sobre la báscula, la app avanza sola.',
-  'cook.countHint': 'Añade {amount} {unit} y luego «Hecho».',
+  'cook.countHint': 'Añádelo y luego «Hecho».',
   'cook.tasteHint': 'Añade al gusto y luego «Hecho».',
   'cook.where.basket': 'En el cestillo',
   'cook.where.steamer': 'En el accesorio de vapor',

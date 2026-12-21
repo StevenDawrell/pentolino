@@ -352,6 +352,7 @@ class Store {
     if (e.type === 'announce') {
       const params = { ...e.params };
       if (typeof params.unit === 'string') params.unit = params.unit === 'g' || params.unit === 'ml' ? i.t(`unit.say.${params.unit}`) : i.unit(params.unit as never);
+      if (typeof params.amount === 'number') params.amount = i.num(params.amount, 2); // sonst würde ein Viertel zu „0,3“
       if (typeof params.kind === 'string') params.kind = i.stepName(params.kind);
       if (this.state.settings.voice) speak(i.t(`say.${e.code}` as MessageKey, params), i.locale.voice, this.state.settings.speechRate);
       buzz(HAPTICS[e.code] ?? 'next');

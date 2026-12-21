@@ -39,7 +39,7 @@ export const it: Messages = {
   'cook.putIn': 'Ora aggiungi:',
   'cook.of': 'di {target} g',
   'cook.autoNext': 'Versa sulla bilancia, l’app va avanti da sola.',
-  'cook.countHint': 'Aggiungi {amount} {unit}, poi «Fatto».',
+  'cook.countHint': 'Aggiungi, poi «Fatto».',
   'cook.tasteHint': 'Aggiungi a piacere, poi «Fatto».',
   'cook.where.basket': 'Nel cestello di cottura',
   'cook.where.steamer': 'Nell’accessorio per il vapore',

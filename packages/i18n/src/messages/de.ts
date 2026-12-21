@@ -38,7 +38,7 @@ export const de = {
   'cook.putIn': 'Jetzt rein:',
   'cook.of': 'von {target} g',
   'cook.autoNext': 'Auf die Waage, die App schaltet selbst weiter.',
-  'cook.countHint': '{amount} {unit} dazugeben, dann „Erledigt“.',
+  'cook.countHint': 'Dazugeben, dann „Erledigt“.',
   'cook.tasteHint': 'Nach Geschmack dazugeben, dann „Erledigt“.',
   'cook.where.basket': 'In den Kocheinsatz',
   'cook.where.steamer': 'In den Dampfgaraufsatz',

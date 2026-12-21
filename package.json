@@ -1,7 +1,7 @@
 {
   "name": "pentolino",
   "private": true,
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Der Bildschirm für deinen Monsieur Cuisine compact – offline, ohne Konto, mit KI-Rezepten.",
   "license": "MIT",
   "type": "module",

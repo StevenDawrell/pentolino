@@ -1,5 +1,5 @@
 import {
-  LIMITS, adaptFactor, countsAsMass, inBowl, isMachineStep, scaleIngredients, seasonGrams, stepIngredient, weighWindow, WEIGH_TOLERANCE_PCT,
+  LIMITS, adaptFactor, countsAsMass, inBowl, isMachineStep, scaleIngredients, scaleSteps, seasonGrams, stepIngredient, weighWindow, WEIGH_TOLERANCE_PCT,
   type MachineStep, type Recipe, type ScaledIngredient, type Step,
 } from '@pentolino/recipe';
 import type { Command, CommandResult, DeviceLink, DeviceStatus, Rejection } from '@pentolino/device';
@@ -118,7 +118,13 @@ export class CookSession {
     this.o = { ...this.o, ...o };
   }
 
-  get steps(): Step[] { return this.recipe.steps; }
+  private scaled: { k: number; steps: Step[] } | null = null;
+  /** Schritte für die gewählte Menge. */
+  get steps(): Step[] {
+    const k = (this.servings / this.recipe.servings) * this.factor;
+    if (this.scaled?.k !== k) this.scaled = { k, steps: scaleSteps(this.recipe, k) };
+    return this.scaled.steps;
+  }
   get ingredients(): Map<string, ScaledIngredient> { return scaleIngredients(this.recipe, this.servings, this.factor); }
 
   /** Leere Schüssel auf die Waage, Tara, erster Schritt. */
