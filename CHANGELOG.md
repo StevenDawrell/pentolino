@@ -2,6 +2,20 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [0.5.1] - 2026-12-22
+
+### Neu
+
+- **Anleitung zum Einspielen:** Unter *Rezepte → Einspielen* stehen die Schritte zum Kopieren und zum Lesezeichen. Ist die Zwischenablage leer oder gesperrt, sagt die App das.
+
+### Geändert
+
+- Auf Fernsehern (960 × 540) gilt das kompakte Layout.
+
+### Behoben
+
+- Kurze Hinweise am unteren Rand blockieren den Knopf darunter nicht mehr.
+
 ## [0.5.0] - 2026-12-22
 
 ### Neu
@@ -81,6 +95,7 @@ Erste veröffentlichte Version. Läuft mit dem eingebauten Simulator; ein echtes
 - Beschädigte Bibliothekseinträge oder voller Speicher bringen die App nicht mehr zum Absturz.
 - Präparierte oder kaputte Eingaben bremsen den Import nicht mehr aus.
 
+[0.5.1]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.5.1
 [0.5.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.5.0
 [0.4.1]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.4.1
 [0.4.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.4.0

@@ -32,7 +32,9 @@ export function Recipes() {
   };
   const fromClipboard = async () => {
     const txt = await paste();
-    if (txt) { setText(txt); imp.check(txt); }
+    if (!txt?.trim()) return store.toast(t('rec.pasteFail'), 6000);
+    setText(txt);
+    imp.check(txt);
   };
   const example = (txt: string) => {
     setText(txt);
@@ -68,21 +70,38 @@ export function Recipes() {
       <section class={`card pg${page === 'import' ? ' sel' : ''}`}>
         <h2>{t('rec.import')}</h2>
         <p class="sub">{t('rec.importSub')}</p>
-        <textarea class="json" rows={9} value={text} spellcheck={false} aria-label={t('rec.import')}
+        <div class="row">
+          <button type="button" class="go small" onClick={() => void fromClipboard()}>{t('rec.paste')}</button>
+          <label class="ghost small filebtn">{t('rec.file')}<input type="file" accept=".json,.txt,.md,.html,.htm,application/json,text/plain,text/html" onChange={(e) => void onFile(e)} /></label>
+        </div>
+        <details class="how" open={!imp.items}>
+          <summary>{t('rec.how')}</summary>
+          <div class="how-ways">
+            <div>
+              <b>{t('rec.how.copy')}</b>
+              <ol><li>{t('rec.how.c1')}</li><li>{t('rec.how.c2')}</li><li>{t('rec.how.c3')}</li><li>{t('rec.how.last')}</li></ol>
+            </div>
+            <div class="how-pc">
+              <b>{t('rec.how.mark')}</b>
+              <ol>
+                <li>{t('rec.how.m1')}</li>
+                <li><a class="chip" href={bookmarklet(t('rec.bookmarkDone'))} onClick={(e) => { e.preventDefault(); store.toast(t('rec.how.drag'), 6000); }}>{t('rec.bookmark')}</a> {t('rec.how.m2')}</li>
+                <li>{t('rec.how.m3')}</li>
+                <li>{t('rec.how.c3')}</li>
+              </ol>
+            </div>
+          </div>
+        </details>
+        <textarea class="json" rows={6} value={text} spellcheck={false} aria-label={t('rec.import')}
           onInput={(e) => setText((e.target as HTMLTextAreaElement).value)} />
         <div class="row" style={{ marginTop: '10px' }}>
-          <button type="button" class="go small" disabled={!text.trim()} onClick={() => imp.check(text)}>{t('rec.check')}</button>
-          <button type="button" class="ghost small" onClick={() => void fromClipboard()}>{t('rec.paste')}</button>
-          <label class="ghost small filebtn">{t('rec.file')}<input type="file" accept=".json,.txt,.md,.html,.htm,application/json,text/plain,text/html" onChange={(e) => void onFile(e)} /></label>
+          <button type="button" class="ghost small" disabled={!text.trim()} onClick={() => imp.check(text)}>{t('rec.check')}</button>
         </div>
         <div class="row" style={{ marginTop: '8px' }}>
           <button type="button" class="chip" onClick={() => example(sample)}>{t('rec.exampleText')}</button>
           <button type="button" class="chip" onClick={() => example(JSON.stringify(good, null, 2))}>{t('rec.exampleGood')}</button>
           <button type="button" class="chip" onClick={() => example(JSON.stringify(bad, null, 2))}>{t('rec.exampleBad')}</button>
         </div>
-        <p class="sub" style={{ marginTop: '10px' }}>
-          <a class="chip" href={bookmarklet(t('rec.bookmarkDone'))} onClick={(e) => { e.preventDefault(); store.toast(t('rec.bookmarkSub'), 6000); }}>{t('rec.bookmark')}</a> {t('rec.bookmarkSub')}
-        </p>
         <ImportResult imp={imp} onEdit={setText} />
       </section>
     </div>
