@@ -14,7 +14,11 @@ Jedes Ergebnis läuft durch `validateRecipe`. Was die Umwandlung annehmen musste
 ## Von einer Rezeptseite übernehmen
 
 Viele Rezeptseiten laden ihren Inhalt erst per Script, und Browser verbieten der App den direkten Abruf fremder Seiten.
-Deshalb: Seite öffnen, alles markieren, kopieren, einfügen, **Prüfen**.
+Deshalb gibt es zwei Wege:
+
+- **Lesezeichen** (*Rezepte → Einspielen → Rezeptseite kopieren* in die Lesezeichenleiste ziehen): auf der Rezeptseite anklicken,
+  dann in Pentolino „Aus Zwischenablage“. Es öffnet die Ansicht „Schritte“ und kopiert den Text, sonst nichts.
+- **Von Hand:** alles markieren, kopieren, einfügen, **Prüfen**.
 
 ## Was der Textleser versteht ([`import-text.ts`](../packages/recipe/src/import-text.ts))
 

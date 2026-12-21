@@ -1,4 +1,4 @@
-import { LIMITS, SCHEMA_ID } from './limits';
+import { LIMITS, SCHEMA_ID, maxSpeed } from './limits';
 import { countsAsMass, peakMass } from './fill';
 import { UNITS, STEP_TYPES, WHERE, type Recipe, type Unit } from './types';
 
@@ -24,7 +24,7 @@ export const ISSUE_CODES = [
   'steps.empty', 'step.type.unknown', 'step.ingredient.unknown', 'step.amount.invalid', 'step.where.invalid', 'step.percent.range', 'step.text.missing',
   'step.time.range', 'step.temp.range', 'step.temp.forbidden', 'step.target.range', 'step.reduce.temp',
   'step.turbo.hot', 'step.turbo.time', 'step.speed.range', 'step.ramp.invalid', 'step.reverse.type',
-  'step.cup.invalid', 'step.speed.hot', 'step.speed.afterhot', 'ingredient.unused',
+  'step.cup.invalid', 'step.speed.hot', 'step.speed.afterhot', 'step.speed.capped', 'step.time.fast', 'ingredient.unused',
 ] as const;
 export type IssueCode = (typeof ISSUE_CODES)[number];
 
@@ -184,6 +184,11 @@ export function validateRecipe(input: string | unknown): ValidationResult {
         err('step.speed.hot', `${p}.speed`, { speed: top, temp: t, max: LIMITS.hotSpeedMax });
       } else if (hot && top > LIMITS.hotSpeedMax) {
         warn('step.speed.afterhot', `${p}.speed`, { speed: top });
+      }
+      const cap = maxSpeed(typeof t === 'number' ? t : null, s.reverse === true);
+      if (top > cap && top <= LIMITS.hotSpeedMax) warn('step.speed.capped', `${p}.speed`, { speed: top, max: cap });
+      if (top >= LIMITS.fastFromSpeed && typeof s.time_s === 'number' && s.time_s > LIMITS.fastTimeMaxS) {
+        warn('step.time.fast', `${p}.time_s`, { from: LIMITS.fastFromSpeed, minutes: LIMITS.fastTimeMaxS / 60 });
       }
       if (typeof t === 'number' && t >= LIMITS.hotThresholdC) hot = true;
     });

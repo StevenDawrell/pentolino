@@ -51,6 +51,14 @@ describe('validateRecipe', () => {
     expect(codes(validateRecipe(g))).toContain('step.speed.hot');
   });
 
+  it('warnt, wenn das Gerät eine Einstellung begrenzt', () => {
+    const g = good();
+    g.steps.push({ type: 'cook', time_s: 30, temp_c: 90, speed: 4 }, { type: 'mix', time_s: 601, speed: 7 });
+    const found = validateRecipe(g).warnings.map((w) => w.code);
+    expect(found).toContain('step.speed.capped');
+    expect(found).toContain('step.time.fast');
+  });
+
   it('warnt bei schnellem Pürieren nach einem heißen Schritt', () => {
     const g = good();
     g.steps[9].ramp_to = 9;

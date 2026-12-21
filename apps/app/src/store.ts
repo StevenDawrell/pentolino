@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
-import { CookSession, type CookEvent, type CookView } from '@pentolino/cook';
-import { SimLink, WlanLink, accessFromError, accessSteps, assessAccess, normalizeServerUrl, type AccessProblem, type AccessStep, type Command, type DeviceLink, type DeviceStatus, type LinkKind, type Platform } from '@pentolino/device';
+import { CookSession, type AnnounceCode, type CookEvent, type CookView } from '@pentolino/cook';
+import { BleLink, SimLink, WlanLink, accessFromError, accessSteps, assessAccess, normalizeServerUrl, type AccessProblem, type AccessStep, type Command, type DeviceLink, type DeviceStatus, type LinkKind, type Platform } from '@pentolino/device';
+import { hasBluetooth, pickCompact } from './bluetooth';
+import { buzz, type Haptic } from './haptics';
 import { devPreview, onBluetoothChange, probeAccess } from './access';
 import { createI18n, resolveLocale, type I18n, type MessageKey } from '@pentolino/i18n';
 import { validateRecipe, WEIGH_TOLERANCE_PCT, type Recipe } from '@pentolino/recipe';
@@ -117,18 +119,24 @@ const initialServerUrl = normalizeServerUrl(serverParam ?? storedSettings.server
  * lokalen Server, sonst über den eingebauten Simulator.
  * SIM-ENTFERNEN: Später tritt hier der echte Geräte-Adapter an die Stelle des Simulators.
  */
-export const link: DeviceLink = initialServerUrl
+export let link: DeviceLink = initialServerUrl
   ? new WlanLink({ url: initialServerUrl })
   : new SimLink({ scaleNoiseG: 1, timeScale: storedSettings.timeScale ?? defaultSettings.timeScale });
 
 /** Nur gesetzt, wenn der Simulator im Browser läuft (für Simulator-Hände, Zeitraffer). */
-export const sim: SimLink | null = link instanceof SimLink ? link : null;
+export let sim: SimLink | null = link instanceof SimLink ? link : null;
+
+/** Wie sich eine Ansage anfühlt. Alles andere ist ein normaler Schrittwechsel. */
+const HAPTICS: Partial<Record<AnnounceCode, Haptic>> = {
+  finished: 'finished', lid_open: 'lidOpen', too_much: 'tooMuch', press_start: 'pressStart', hold_turbo: 'pressStart', step_done: 'done',
+};
 
 class Store {
   state: State;
   i18n: I18n;
   session: CookSession | null = null;
   private listeners = new Set<() => void>();
+  private unlisten = () => {};
 
   constructor() {
     const settings = { ...defaultSettings, ...storedSettings };
@@ -147,7 +155,7 @@ class Store {
       this.state.tab = 'ai';
       history.replaceState(null, '', location.pathname); // sonst käme der Text bei jedem Neuladen wieder
     }
-    link.subscribe((status) => this.set({ status }));
+    this.unlisten = link.subscribe((status) => this.set({ status }));
     void link.connect();
     void this.checkAccess();
     document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void this.checkAccess());
@@ -176,6 +184,47 @@ class Store {
     const problem = accessFromError(err);
     if (!problem) return;
     void probeAccess().then((p) => this.set({ access: { problem, platform: p.platform, steps: accessSteps(problem, p) } }));
+  }
+
+  /** Tauscht die Verbindung im laufenden Betrieb, z. B. Simulator gegen echtes Gerät. */
+  private useLink(next: DeviceLink): void {
+    if (this.session) this.endCooking();
+    this.unlisten();
+    void link.disconnect();
+    link = next;
+    sim = next instanceof SimLink ? next : null;
+    this.unlisten = next.subscribe((status) => this.set({ status }));
+  }
+
+  /** Verbindet per Bluetooth mit dem echten Compact. Nur aus einem Tipp heraus aufrufen. */
+  async connectCompact(): Promise<void> {
+    if (!hasBluetooth()) {
+      const probe = await probeAccess();
+      const problem = assessAccess('ble', probe) ?? 'unsupported';
+      this.set({ access: { problem, platform: probe.platform, steps: accessSteps(problem, probe) } });
+      return;
+    }
+    try {
+      const port = await pickCompact();
+      this.toast(this.t('conn.connecting'), 20_000);
+      const ble = new BleLink(port);
+      await ble.connect();
+      this.useLink(ble);
+      this.toast(this.t('conn.ready', { name: port.name }));
+      buzz('done');
+    } catch (e) {
+      if (accessFromError(e)) return this.reportLinkError(e);
+      if ((e as Error).name === 'NotFoundError') return; // Auswahl abgebrochen
+      this.toast(this.t('conn.failed'), 6000);
+      buzz('failed');
+    }
+  }
+
+  /** Zurück zum Simulator. */
+  useSimulator(): void {
+    const next = new SimLink({ scaleNoiseG: 1, timeScale: this.state.settings.timeScale });
+    void next.connect();
+    this.useLink(next);
   }
 
   get current(): LibraryEntry | undefined {
@@ -256,7 +305,14 @@ class Store {
     this.session = s;
     this.set({ screen: 'cook', adapted: null });
     keepAwake(this.state.settings.wakeLock);
-    s.onChange((cook) => this.set({ cook }));
+    s.onChange((cook) => {
+      const was = this.state.cook;
+      if (was?.index === cook.index && was.phase === 'filling') {
+        if (cook.phase === 'settling') buzz('hit');
+        else if (was.progress < 0.85 && cook.progress >= 0.85) buzz('near');
+      }
+      this.set({ cook });
+    });
     await s.start();
   }
 
@@ -267,7 +323,7 @@ class Store {
       if (typeof params.unit === 'string') params.unit = params.unit === 'g' || params.unit === 'ml' ? i.t(`unit.say.${params.unit}`) : i.unit(params.unit as never);
       if (typeof params.kind === 'string') params.kind = i.stepName(params.kind);
       if (this.state.settings.voice) speak(i.t(`say.${e.code}` as MessageKey, params), i.locale.voice, this.state.settings.speechRate);
-      if (this.state.settings.vibrate) navigator.vibrate?.(e.code === 'finished' ? [80, 80, 80, 80, 200] : e.code === 'lid_open' ? [200, 100, 200] : 60);
+      buzz(HAPTICS[e.code] ?? 'next');
     } else if (e.type === 'adapted') {
       const g = this.current?.recipe.ingredients.find((x) => x.id === e.ingredient);
       this.set({ adapted: { factor: e.factor, name: g?.name ?? e.ingredient } });
@@ -275,19 +331,27 @@ class Store {
       this.set({ screen: 'done' });
     } else if (e.type === 'rejected') {
       this.toast(i.t(`reject.${e.reason}`));
+      buzz('failed');
     }
   }
 
   /** Befehl ans Gerät. Eine Ablehnung sieht der Nutzer immer, sie verschwindet nie still. */
   async send(cmd: Command): Promise<boolean> {
     const r = await link.send(cmd);
-    if (!r.ok) this.toast(this.t(`reject.${r.reason}`));
+    if (!r.ok) {
+      this.toast(this.t(`reject.${r.reason}`));
+      buzz('failed');
+    } else if (r.confirm) {
+      this.toast(cmd.kind === 'turbo' ? this.t('cook.holdTurbo', { seconds: cmd.time_s }) : this.t('cook.pressStart'), 8000);
+      buzz('pressStart');
+    }
     return r.ok;
   }
 
   async emergencyStop(): Promise<void> {
     const r = await (this.session?.emergencyStop() ?? link.send({ kind: 'stop' }));
     if (!r.ok) this.toast(this.t('cook.stopFailed'), 10_000);
+    buzz(r.ok ? 'stop' : 'failed');
   }
 
   endCooking(): void {

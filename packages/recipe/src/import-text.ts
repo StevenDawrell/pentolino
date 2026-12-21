@@ -87,7 +87,7 @@ const JUNK = /^(MC (compact|Koch-Team|Smart|Connect|Trend|Plus)|Monsieur Cuisine
 const H_INGREDIENTS = /^(zutaten|zutatenliste|ingredients|du brauchst|einkaufsliste)\s*:?$/i;
 const H_STEPS = /^(anweisung|anweisungen|zubereitung|schritte|anleitung|so geht['’]?s|instructions|method|zubereitungsschritte)\s*:?$/i;
 const H_STOP = /^(nährwerte|nährwertangaben|rezensionen.*|kommentare|passende kollektionen|zur einkaufsliste hinzufügen|registriere.*|kurzbeschreibung|das könnte dir auch gefallen)\s*:?$/i;
-const H_META = /^(vorbereitung|fertig in|gesamtzeit|arbeitszeit|kochzeit|backzeit|schwierigkeit|einfach|mittel|schwer)(\s|:|$)/i;
+const H_META = /^(vorbereitung|fertig in|gesamtzeit|arbeitszeit|kochzeit|backzeit|schwierigkeit|einfach|mittel|schwer)(\s|:|\d|$)/i;
 const VIEW_SWITCH = /^(Text|Schritte)$/i;
 const SERVINGS = /(\d{1,3})\s*(?:Portionen|Portion|Personen|Pers\.|servings)|(?:ergibt|für)\s+(?:ca\.\s*)?(\d{1,3})\s*Stück/i;
 
@@ -445,6 +445,7 @@ export function textToRecipe(raw: string): TextImport | null {
       if (!text) continue;
       const adds = b.weight !== undefined || ADD_VERB.test(text) || placesOutside(text) || AMOUNT_FIRST.test(text);
       const made = adds ? ingredientsFrom(text, b.weight) : [];
+      if (adds && !made.length) place = placeOf(text) ?? place;
       if (made[0] && empties(text)) pushManual(text);
       else if (made[0]) made[0].text = text;
       steps.push(...made);
@@ -463,7 +464,7 @@ export function textToRecipe(raw: string): TextImport | null {
       if (adds && !made.length) {
         const where: Where | 'bowl' = placeOf(head) ?? place;
         made.push(...pending.filter((g) => !g.used).map((g) => weigh(g, where)));
-        if (made.length) place = where;
+        place = where; // auch ohne neue Zutat: „Die restliche Petersilie in die Schüssel geben.“
       }
       pending = adds || sets.length ? [] : [...new Set(mentions(sentence, ings).flatMap((m) => m.hits.find((g) => !g.used) ?? []))];
       if (made[0] && empties(head)) pushManual(sentence);

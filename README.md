@@ -29,7 +29,9 @@ Offline. Ohne Konto. Ohne Cloud. Mit Rezepten von deiner eigenen KI.
 
 **[pentolino.html herunterladen](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.html)** und öffnen. Eine einzige Datei, keine Installation, läuft offline in jedem aktuellen Browser unter Windows, macOS, Linux und Android.
 
-> **Stand heute:** Pentolino kocht mit einem **eingebauten Simulator**. Ein echter Monsieur Cuisine compact lässt sich damit **noch nicht** steuern. Was schon geht und was nicht, steht unter [Aktueller Stand](#aktueller-stand).
+> **Stand heute:** Pentolino verbindet sich per **Bluetooth** direkt mit dem Compact (Chrome oder Edge unter Windows, macOS, Linux, Android). Das ist eine **Testversion**: Die Befehle sind am echten Gerät gemessen, ein ganzes Rezept noch nicht. Zum Ausprobieren gibt es einen eingebauten Simulator. Details unter [Aktueller Stand](#aktueller-stand).
+
+**Verbinden:** Compact einschalten, Menü-Taste etwa 3 Sekunden halten, bis die Kochmützen-Taste blau blinkt, dann in Pentolino „Mit deinem Compact verbinden“ antippen. Den Start jedes Schritts bestätigst du mit der blinkenden Start-Taste am Gerät.
 
 ## Warum Pentolino?
 
@@ -82,10 +84,10 @@ Jedes Rezept läuft durch eine strenge Prüfung: Gerätegrenzen, Füllmenge und 
 </table>
 
 ### 📋 Rezepte aus dem Netz einfach einfügen
-Rezepttext kopieren, einfügen, fertig: Pentolino erkennt Zutaten, Mengen, Zeiten, Temperaturen und Stufen und macht daraus geführte Schritte. Das geht auch mit gespeicherten Webseiten und mit mehreren Rezepten auf einmal. Was die App annehmen musste, sagt sie dazu. [So funktioniert der Import](docs/REZEPT-IMPORT.md)
+Rezepttext kopieren, einfügen, fertig: Pentolino erkennt Zutaten, Mengen, Zeiten, Temperaturen und Stufen und macht daraus geführte Schritte. Für Monsieur-Cuisine-Seiten gibt es ein Lesezeichen, das alles mit einem Klick kopiert. Das geht auch mit gespeicherten Webseiten und mit mehreren Rezepten auf einmal. Was die App annehmen musste, sagt sie dazu. [So funktioniert der Import](docs/REZEPT-IMPORT.md)
 
 ### 🎛️ Volle Kontrolle, ohne zu scrollen
-Temperatur, Zeit, Stufe 1–10, Turbo, Linkslauf und Waage mit Tara. **Am Handy sind die Anzeigen zugleich die Wahltasten:** Tippst du auf „Temperatur“, steht darunter nur, was du dafür brauchst. Start liegt immer unter dem Daumen. Die Sicherheitsregeln des Geräts sind eingebaut: über 60 °C höchstens Stufe 6 und kein Turbo.
+Temperatur, Zeit, Stufe 1–10, Turbo, Linkslauf und Waage mit Tara. **Am Handy sind die Anzeigen zugleich die Wahltasten:** Tippst du auf „Temperatur“, steht darunter nur, was du dafür brauchst. Start liegt immer unter dem Daumen. Die Sicherheitsregeln des Geräts sind eingebaut: mit Temperatur oder Linkslauf höchstens Stufe 3, über 60 °C kein Turbo.
 
 <table>
 <tr>
@@ -171,13 +173,14 @@ Die Koch-Engine kennt nur die Schnittstelle `DeviceLink`. Ob dahinter der Simula
 | Bereich | Stand |
 |---|---|
 | Rezeptformat, Prüfung, Import, KI-Auftrag | ✅ fertig |
-| Geführtes Kochen, manuelle Steuerung, Waage mit Toleranz | ✅ fertig, mit dem Simulator |
+| Geführtes Kochen, manuelle Steuerung, Waage mit Toleranz | ✅ fertig |
 | 5 Sprachen, 4 Designs, PWA, Einzeldatei | ✅ fertig. FR, IT, ES und EN sind maschinell übersetzt |
 | Verbindung App ↔ lokaler Server | ✅ fertig, der Server treibt den Simulator |
-| Statusmeldungen des echten Geräts lesen | 🟡 Dekoder fertig und an Mitschnitten geprüft, noch nicht in der App |
-| Befehle an das echte Gerät | 🟡 Encoder fertig, am Gerät noch nicht ausgelöst |
+| Bluetooth: Status, Waage, Pause, Stopp, Werte übertragen | ✅ am echten Gerät gemessen |
+| Start | ✅ Werte kommen aus der App, gestartet wird mit der Taste am Gerät |
+| Turbo und Änderungen im laufenden Betrieb | nur am Gerät |
 | WLAN des Geräts per Bluetooth ändern | 🟡 Ablauf als Vorschau in der App |
-| Kochen mit dem echten Gerät | ⬜ noch nicht möglich |
+| Ganzes Rezept mit dem echten Gerät | 🟡 eingebaut, noch nicht am Gerät geprüft |
 
 Alle Änderungen stehen im [Changelog](CHANGELOG.md).
 

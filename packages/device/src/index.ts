@@ -7,3 +7,4 @@ export * from './link-wlan';
 export * from './access';
 export * from './mc-protocol';
 export * from './mc-encoder';
+export * from './link-ble';

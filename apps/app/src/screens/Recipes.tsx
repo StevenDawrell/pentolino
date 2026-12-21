@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import good from '../../../../examples/kuerbis-ingwer-suppe.json';
 import sample from '../../../../examples/kartoffel-lauch-suppe.txt?raw';
 import bad from '../../../../examples/fehlerhaft.json';
+import { bookmarklet } from '../bookmarklet';
 import { estimateMinutes } from '../recipeInfo';
 import { paste, shareBrief } from '../share';
 import { store, useStore } from '../store';
@@ -79,6 +80,9 @@ export function Recipes() {
           <button type="button" class="chip" onClick={() => example(JSON.stringify(good, null, 2))}>{t('rec.exampleGood')}</button>
           <button type="button" class="chip" onClick={() => example(JSON.stringify(bad, null, 2))}>{t('rec.exampleBad')}</button>
         </div>
+        <p class="sub" style={{ marginTop: '10px' }}>
+          <a class="chip" href={bookmarklet(t('rec.bookmarkDone'))} onClick={(e) => { e.preventDefault(); store.toast(t('rec.bookmarkSub'), 6000); }}>{t('rec.bookmark')}</a> {t('rec.bookmarkSub')}
+        </p>
         <ImportResult imp={imp} onEdit={setText} />
       </section>
     </div>

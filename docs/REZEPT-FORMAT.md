@@ -54,9 +54,9 @@ Felder der Maschinenschritte:
 
 | Feld | Grenzen |
 |---|---|
-| `time_s` | 1–5400 s (90 min) |
+| `time_s` | 1–5400 s (90 min), **ab Stufe 7 höchstens 600 s** |
 | `temp_c` | 37–130 °C, weglassen = ohne Hitze. Bei `steam` verboten (das Gerät regelt selbst) |
-| `speed` | 1–10. **Über 60 °C höchstens 6** (Spritzschutz) |
+| `speed` | 1–10. **Mit `temp_c` oder `reverse` höchstens 3**: Darüber begrenzt das Gerät, die Prüfung warnt. Über 60 °C ist mehr als 6 ein Fehler |
 | `ramp_to` | Langsam bis zu dieser Stufe hochfahren, größer als `speed` |
 | `reverse` | Linkslauf: rührt, ohne zu schneiden |
 | `cup` | `on` = Messbecher drauf, `off` = weg, damit Dampf entweicht |

@@ -2,6 +2,7 @@ import { LOCALES } from '@pentolino/i18n';
 import { DEFAULT_SERVER_URL } from '@pentolino/device';
 import { weighWindow } from '@pentolino/recipe';
 import { useState } from 'preact/hooks';
+import { buzz } from '../haptics';
 import { link, sim as simLink, store, useStore, type Theme } from '../store';
 import { eggTap } from '../ui/Egg';
 import { Seg } from '../ui/Seg';
@@ -51,7 +52,8 @@ function DevicePage() {
   const sim = s.status.transport === 'sim';
   /** Läuft der Simulator im Browser (nicht über den Server)? Dann Sim-Werkzeuge zeigen. */
   const local = simLink !== null;
-  const onServer = !!st.serverUrl;
+  const onBle = s.status.transport === 'ble';
+  const onServer = !!st.serverUrl && !onBle;
   const rows: [string, string][] = [
     [t('dev.model'), info?.model ?? '–'],
     [t('dev.firmware'), info?.firmware ?? '–'],
@@ -85,8 +87,10 @@ function DevicePage() {
         <div class="sect">
           <span class="lbl">{t('dev.conn')}</span>
           <div class="row">
-            <button type="button" class={`chip${!onServer ? ' on' : ''}`} aria-pressed={!onServer}
-              onClick={() => { if (onServer) store.setConnection(null); }}>{t('dev.connSim')}</button>
+            <button type="button" class={`chip${onBle ? ' on' : ''}`} aria-pressed={onBle}
+              onClick={() => { if (!onBle) void store.connectCompact(); }}>{t('conn.ble')}</button>
+            <button type="button" class={`chip${local ? ' on' : ''}`} aria-pressed={local}
+              onClick={() => { if (st.serverUrl) store.setConnection(null); else if (onBle) store.useSimulator(); }}>{t('dev.connSim')}</button>
             <button type="button" class={`chip${onServer ? ' on' : ''}`} aria-pressed={onServer}
               onClick={() => { if (!onServer) store.setConnection(serverUrl); }}>{t('dev.connServer')}</button>
           </div>
@@ -159,7 +163,7 @@ export function SettingsScreen() {
             </div>
           )}
           <Toggle label={t('set.wake')} on={st.wakeLock} set={(v) => store.settings({ wakeLock: v })} />
-          <Toggle label={t('set.vibrate')} on={st.vibrate} set={(v) => store.settings({ vibrate: v })} />
+          <Toggle label={t('set.vibrate')} on={st.vibrate} set={(v) => { store.settings({ vibrate: v }); buzz('hit'); }} />
           <div class="sect">
             <span class="lbl">{t('set.salt')}</span>
             <div class="row">

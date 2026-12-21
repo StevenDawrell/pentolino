@@ -193,12 +193,20 @@ select{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--
 .egg-card h2{margin:0;font:700 28px/1.1 'Space Grotesk',sans-serif}
 .egg-card p{margin:0;line-height:1.5}
 .egg-means{font-weight:700;font-size:17px}
-.egg-pot{width:120px;margin:0 auto;color:var(--muted)}
+.egg-tap{all:unset;cursor:pointer;margin:0 auto;border-radius:24px}.egg-tap:focus-visible{outline:3px solid var(--blue)}.egg-tap:active .egg-pot{transform:scale(.94) rotate(-3deg)}
+.egg-pot{width:130px;margin:0 auto;color:var(--muted);transition:transform .15s}
+.egg-pot .pot-lid{transform-origin:256px 200px;animation:lid .9s ease-in-out infinite}
+.egg-card{position:relative}
+.egg-brei{position:absolute;inset:auto 0 0;background:linear-gradient(#f6dfae,#e9c581);border-radius:46% 54% 0 0/34px 26px 0 0;transition:height .9s cubic-bezier(.3,1.4,.5,1)}
+.egg-brei i{position:absolute;top:-9px;width:20px;height:20px;border-radius:50%;background:#f9e8c4;animation:blub 2.4s ease-in infinite}
+.egg.bye{opacity:0;transition:opacity .35s .35s}.egg.bye .pot-lid,.egg.bye .steam{animation:none}
+@keyframes blub{0%{transform:translateY(40px) scale(.3);opacity:0}60%{opacity:1}90%{transform:none}100%{transform:scale(1.7);opacity:0}}
+@keyframes lid{0%,100%{transform:none}30%{transform:translateY(-9px) rotate(-3deg)}65%{transform:translateY(-4px) rotate(2deg)}}
 .egg-pot .steam path{animation:steam 1.8s ease-in-out infinite}
 .egg-pot .steam path:nth-child(2){animation-delay:.3s}.egg-pot .steam path:nth-child(3){animation-delay:.6s}
 @keyframes steam{0%,100%{transform:translateY(0);opacity:.35}50%{transform:translateY(-14px);opacity:1}}
 @keyframes egg-in{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){.egg,.egg-pot .steam path{animation:none}}
+@media (prefers-reduced-motion:reduce){.egg,.egg-pot .steam path,.egg-pot .pot-lid,.egg-brei i{animation:none}.egg-brei{transition:none}}
 
 /* Fehlende Freigabe für Bluetooth oder WLAN: deckt alles ab */
 .gate{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:var(--bg);overflow:auto}

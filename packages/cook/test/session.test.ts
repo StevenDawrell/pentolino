@@ -261,3 +261,27 @@ describe('Verbindung weg', () => {
     expect(sent).toEqual(['set', 'start']);
   });
 });
+
+describe('Echtes Gerät: Start per Taste', () => {
+  it('wartet nach „Start“, läuft nach dem Tastendruck und erkennt eine Pause am Gerät', async () => {
+    const link = new SimLink({ autoTick: false });
+    await link.connect();
+    const send = link.send.bind(link);
+    // Wie der Compact: Der Startbefehl überträgt nur, losgehen muss es am Gerät.
+    link.send = async (c: Command) => (c.kind === 'start' ? { ok: true, confirm: true } : send(c));
+    const s = new CookSession({ schema: 'mc-compact-recipe/1', title: 'T', servings: 1, ingredients: [], steps: [{ type: 'cook', time_s: 60, speed: 1 }] }, link);
+    await s.start();
+    await s.confirm();
+    link.tick(5);
+    expect(s).toMatchObject({ index: 0, phase: 'armed' });
+    await send({ kind: 'start' });
+    expect(s.phase).toBe('running');
+    link.tick(10);
+    await send({ kind: 'pause' });
+    expect(s.phase).toBe('paused');
+    await send({ kind: 'start' });
+    link.tick(60);
+    link.tick(2);
+    expect(s.phase).toBe('finished');
+  });
+});

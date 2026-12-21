@@ -19,6 +19,12 @@ export function Home() {
       <section class="card">
         <h2>{t('home.quick')}</h2>
         <div class="list">
+          {s.status.transport !== 'ble' && (
+            <button type="button" class="item" onClick={() => void store.connectCompact()}>
+              <span class="n">⌁</span>
+              <span class="t"><b>{t('home.quick.connect')}</b><br /><span class="sub">{t('home.quick.connectSub')}</span></span>
+            </button>
+          )}
           <button type="button" class="item" onClick={() => store.set({ tab: 'ai' })}>
             <span class="n">✦</span>
             <span class="t"><b>{t('home.quick.ai')}</b><br /><span class="sub">{t('home.quick.aiSub')}</span></span>

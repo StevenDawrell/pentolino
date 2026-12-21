@@ -11,6 +11,11 @@ export const LIMITS = {
   hotThresholdC: 60,
   /** Höchste Stufe, solange der Inhalt heißer als hotThresholdC ist. */
   hotSpeedMax: 6,
+  /** Mit eingestellter Temperatur oder im Linkslauf lässt das Gerät nur Stufe 1–3 zu. */
+  gentleSpeedMax: 3,
+  /** Ab dieser Stufe läuft das Gerät höchstens fastTimeMaxS am Stück. */
+  fastFromSpeed: 7,
+  fastTimeMaxS: 600,
   turboMaxS: 10,
   timeMinS: 1,
   /** Längster Lauf am Stück: 90 Minuten. Längeres verkettet die App. */
@@ -28,5 +33,9 @@ export const LIMITS = {
   servingsMax: 12,
   powerW: 1100,
 } as const;
+
+/** Höchste Stufe, die das Gerät bei diesen Einstellungen annimmt. */
+export const maxSpeed = (tempC: number | null | undefined, reverse = false): number =>
+  tempC || reverse ? LIMITS.gentleSpeedMax : LIMITS.speedMax;
 
 export const SCHEMA_ID = 'mc-compact-recipe/1' as const;

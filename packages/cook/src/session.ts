@@ -10,6 +10,7 @@ export type Phase =
   | 'settling'  // Ziel erreicht, kurz warten bis das Gewicht ruhig ist
   | 'over'      // zu viel auf der Waage: reduzieren oder bestätigen
   | 'ready'     // wartet auf „Start“, „Erledigt“ oder „Weiter“
+  | 'armed'     // Werte übertragen, wartet auf die Start-Taste am Gerät
   | 'running'   // Gerät arbeitet
   | 'paused'    // angehalten (Nutzer oder Deckel offen)
   | 'done'      // Schritt fertig, gleich geht es weiter
@@ -25,7 +26,7 @@ export type CookEvent =
 
 export type AnnounceCode =
   | 'weigh' | 'weigh_count' | 'weigh_taste' | 'season' | 'topup' | 'machine' | 'cup_on' | 'cup_off'
-  | 'manual' | 'step_done' | 'finished' | 'lid_open' | 'adapted' | 'too_much' | 'already_thick';
+  | 'manual' | 'step_done' | 'finished' | 'lid_open' | 'adapted' | 'too_much' | 'press_start' | 'hold_turbo' | 'already_thick';
 
 export interface CookOptions {
   servings?: number;
@@ -142,7 +143,7 @@ export class CookSession {
   /** „Start“, „Erledigt“, „Weiter“ oder „Fortsetzen“, je nach Lage. */
   async confirm(): Promise<void> {
     if (this.phase === 'finished') return;
-    if (this.kind === 'machine' && (this.phase === 'ready' || this.phase === 'paused')) {
+    if (this.kind === 'machine' && (this.phase === 'ready' || this.phase === 'paused' || this.phase === 'armed')) {
       if (this.starting) return;
       this.starting = true;
       try {
@@ -172,7 +173,7 @@ export class CookSession {
    */
   async emergencyStop(): Promise<CommandResult> {
     const r = await this.link.send({ kind: 'stop' });
-    if (r.ok && this.kind === 'machine' && (this.phase === 'running' || this.phase === 'paused' || this.phase === 'done')) {
+    if (r.ok && this.kind === 'machine' && (this.phase === 'armed' || this.phase === 'running' || this.phase === 'paused' || this.phase === 'done')) {
       this.phase = 'ready';
       this.advanceAt = null;
       this.sawRunning = false;
@@ -184,7 +185,7 @@ export class CookSession {
   /** Schritt überspringen, z. B. wenn die Zwiebel schon geschnitten ist. */
   async skip(): Promise<void> {
     if (this.phase === 'finished') return;
-    if (this.phase === 'running' || this.phase === 'paused') {
+    if (this.phase === 'armed' || this.phase === 'running' || this.phase === 'paused') {
       const r = await this.link.send({ kind: 'stop' });
       if (!r.ok) return this.o.onEvent({ type: 'rejected', reason: r.reason });
     }
@@ -311,8 +312,7 @@ export class CookSession {
     if (resume) {
       const r = await this.link.send({ kind: 'start' });
       if (!r.ok) return this.o.onEvent({ type: 'rejected', reason: r.reason });
-      this.phase = 'running';
-      this.emit();
+      this.started(r.confirm);
       return;
     }
     let cmds: Command[];
@@ -334,13 +334,27 @@ export class CookSession {
       if (step.ramp_to) this.rampAt = this.st.clockS + this.rampEvery(step);
     }
     this.startG = this.contentG();
+    let confirm: true | undefined;
     for (const c of cmds) {
       const r = await this.link.send(c);
       if (!r.ok) return this.reject(r.reason);
+      confirm = r.confirm;
       if (r.clamped) this.o.onEvent({ type: 'clamped', ...r.clamped });
     }
-    this.sawRunning = true;
-    this.phase = 'running';
+    this.started(confirm);
+  }
+
+  /** Das echte Gerät läuft erst nach einem Druck auf seine Start-Taste, der Simulator sofort. */
+  private started(confirm?: true): void {
+    if (confirm && !this.st.running) {
+      this.phase = 'armed';
+      const step = this.steps[this.index];
+      if (step?.type === 'turbo') this.say('hold_turbo', { seconds: step.time_s });
+      else this.say('press_start');
+    } else {
+      this.sawRunning = true;
+      this.phase = 'running';
+    }
     this.emit();
   }
 
@@ -396,7 +410,11 @@ export class CookSession {
     const now = s.clockS;
 
     if (this.kind !== 'machine' && this.target > 0) this.weigh(s);
-    else if (this.phase === 'running') {
+    else if ((this.phase === 'armed' || this.phase === 'paused') && s.running) {
+      // Am Gerät gestartet oder fortgesetzt.
+      this.phase = 'running';
+      this.sawRunning = true;
+    } else if (this.phase === 'running') {
       const step = this.steps[this.index] as MachineStep;
       if (s.error === 'lid_open') {
         this.phase = 'paused';
@@ -419,6 +437,8 @@ export class CookSession {
         }
         const ended = this.sawRunning && !s.running && !s.turbo && (s.remainingS === 0 || step.type === 'turbo');
         if (this.phase === 'running' && ended) this.stepDone(now);
+        // Am Gerät angehalten: Es steht, aber es ist noch Zeit übrig.
+        else if (this.phase === 'running' && this.sawRunning && s.connected && !s.running && !s.turbo && s.remainingS > 0) this.phase = 'paused';
       }
     } else if (this.phase === 'done' && this.advanceAt !== null && now >= this.advanceAt) this.enter(this.index + 1);
   }

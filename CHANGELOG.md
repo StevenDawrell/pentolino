@@ -2,6 +2,29 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [0.3.0] - 2026-12-21
+
+Testversion mit direkter Bluetooth-Verbindung zum Monsieur Cuisine compact. Die Befehle sind am echten Gerät gemessen, ein ganzes Rezept noch nicht.
+
+### Neu
+
+- **Mit dem Compact verbinden:** direkt per Bluetooth, ohne Cloud, Konto und Server (Chrome oder Edge). Status, Restzeit, Temperatur, Deckel und Waage kommen vom Gerät. Reißt die Verbindung ab, verbindet sich die App selbst neu.
+- **Start mit Bestätigung:** Die App überträgt die Werte, dann blinkt die Start-Taste am Gerät und wartet auf den Druck. Pause und Stopp wirken sofort.
+- **Störungen im Klartext:** Die Codes E01 bis E05 und HHHH erscheinen mit Erklärung und Abhilfe.
+- **Lesezeichen** zum Kopieren einer Monsieur-Cuisine-Rezeptseite mit einem Klick.
+- Eigene Vibrationsmuster je nach Anlass, zum Beispiel kurz vor dem Zielgewicht, bei zu viel oder wenn die Start-Taste gedrückt werden soll.
+- Das Töpfchen kocht jetzt über.
+
+### Geändert
+
+- Mit Temperatur oder Linkslauf gilt höchstens Stufe 3, ab Stufe 7 höchstens 10 Minuten, wie in der Anleitung des Geräts. Rezepte darüber bekommen einen Hinweis.
+- Turbo hält man am echten Gerät selbst gedrückt, die App sagt wann und wie lange.
+
+### Behoben
+
+- Import: Titel und Orte („in die Schüssel“) werden auf echten Rezeptseiten richtig erkannt.
+- „Manuell“: Linkslauf lässt sich auch vor dem Start an- und ausschalten.
+
 ## [0.2.0] - 2026-12-21
 
 Erste veröffentlichte Version. Läuft mit dem eingebauten Simulator; ein echtes Gerät lässt sich noch nicht steuern.
@@ -29,4 +52,5 @@ Erste veröffentlichte Version. Läuft mit dem eingebauten Simulator; ein echtes
 - Beschädigte Bibliothekseinträge oder voller Speicher bringen die App nicht mehr zum Absturz.
 - Präparierte oder kaputte Eingaben bremsen den Import nicht mehr aus.
 
+[0.3.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.3.0
 [0.2.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.2.0

@@ -1,6 +1,6 @@
 {
   "name": "@pentolino/i18n",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Sprachen, Einheiten und Zahlenformate. Welle 1: DE (inkl. CH), FR, IT, ES, EN.",

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks';
+import { isMachineError } from '@pentolino/device';
 import { isMachineStep, stepIngredient, type MachineStep, type Step } from '@pentolino/recipe';
 import { sim as simLink, store, useStore } from '../store';
 
@@ -53,7 +54,7 @@ export function Cook() {
 
   const goLabel =
     v.kind === 'machine'
-      ? v.phase === 'running' ? t('cook.pause') : v.phase === 'paused' ? t('cook.resume') : v.phase === 'done' ? '✓' : t('cook.start')
+      ? v.phase === 'running' ? t('cook.pause') : v.phase === 'paused' ? t('cook.resume') : v.phase === 'armed' ? t('cook.resend') : v.phase === 'done' ? '✓' : t('cook.start')
       : v.phase === 'over' ? t('cook.overNext')
     : v.kind === 'manual' || !v.measurable ? t('cook.doneBtn') : t('cook.next');
   const onGo = () => (v.phase === 'running' ? void store.session?.pause() : void store.session?.confirm());
@@ -76,6 +77,9 @@ export function Cook() {
         ) : null}
         <span class="sub">{note(v.kind, step, v)}</span>
         {step?.type === 'weigh' && step.where && <div class="hint blue">{t(`cook.where.${step.where}`)}</div>}
+        {!s.status.connected && <div class="hint" role="alert">{t('reject.not_connected')}</div>}
+        {v.phase === 'armed' && <div class="hint blue" role="alert">{step?.type === 'turbo' ? t('cook.holdTurbo', { seconds: step.time_s }) : t('cook.pressStart')}</div>}
+        {isMachineError(s.status.error) && <div class="hint" role="alert">{t(`err.${s.status.error}`)}</div>}
         {v.phase === 'over' && <div class="hint" role="alert">{t('cook.over', { excess: v.excess ?? 0 })}</div>}
         {weighLike && v.measurable && v.phase === 'ready' && <div class="hint blue">{t('cook.weighOk')}</div>}
         {v.cup && <div class="hint blue">{v.cup === 'on' ? t('cook.cupOn') : t('cook.cupOff')}</div>}

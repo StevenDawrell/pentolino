@@ -141,3 +141,13 @@ describe('Import: feindliche und kaputte Eingaben', () => {
     expect(importRecipes(JSON.stringify(r))[0]!.result.errors).toMatchObject([{ code: 'text.type', path: 'notes' }]);
   });
 });
+
+describe('Import: Funde an echten Seiten', () => {
+  it('erkennt den Titel auch, wenn Zeiten ohne Leerzeichen kopiert werden', () => {
+    expect(one('Testbraten\nVorbereitung15Min.\nFertig in3Std. 58Min.\nEinfach\nZutaten\n2 Portionen\n300 g Rind\nZubereitung\nRind in den Mixbehälter geben.').recipe.title).toBe('Testbraten');
+  });
+  it('merkt sich den Ort auch nach einem Handgriff', () => {
+    const { recipe } = one(text('10 g Stärke\n100 g Sahne\n20 g Mehl', 'Die Stärke in eine Schüssel geben. Die angerührte Stärke in den Mixbehälter geben. Die Sahne zugeben. Die Masse in die Schüssel geben. Das Mehl zugeben.'));
+    expect(recipe.steps.flatMap((s) => (s.type === 'weigh' ? [s.where ?? 'bowl'] : []))).toEqual(['aside', 'bowl', 'aside']);
+  });
+});

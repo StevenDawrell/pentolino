@@ -20,7 +20,9 @@ Offline. No account. No cloud. Recipes from your own AI.
 
 **[Download pentolino.html](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.html)** and open it. A single file, no installation, works offline in any current browser on Windows, macOS, Linux and Android.
 
-> **Status:** Pentolino currently cooks with a **built-in simulator**. It **cannot control a real Monsieur Cuisine compact yet**. See [Current status](#current-status).
+> **Status:** Pentolino connects directly to the compact over **Bluetooth** (Chrome or Edge on Windows, macOS, Linux, Android). This is a **test version**: the commands were measured on a real device, a complete recipe has not been cooked yet. A built-in simulator lets you try the app without a machine. See [Current status](#current-status).
+
+**Connect:** switch the compact on, hold the menu button for about 3 seconds until the chef's hat button pulses blue, then tap “Connect to your compact” in Pentolino. Each step is confirmed with the flashing Start button on the machine.
 
 ## What it does
 
@@ -51,13 +53,14 @@ The simulator models heating, evaporation, scale noise and the lid switch.
 | Area | Status |
 |---|---|
 | Recipe format, validation, import, AI brief | ✅ done |
-| Guided cooking, manual control, scale with tolerance | ✅ done, using the simulator |
+| Guided cooking, manual control, scale with tolerance | ✅ done |
 | 5 languages, 4 themes, PWA, single file | ✅ done. FR, IT, ES and EN are machine-translated |
 | App ↔ local server connection | ✅ done, the server drives the simulator |
-| Reading the real device's status | 🟡 decoder done and checked against captures, not in the app yet |
-| Commands to the real device | 🟡 encoder done, not yet triggered on a device |
+| Bluetooth: status, scale, pause, stop, sending settings | ✅ measured on a real device |
+| Start | ✅ settings come from the app, the button on the machine starts it |
+| Turbo and changes while running | on the machine only |
 | Changing the device's Wi-Fi over Bluetooth | 🟡 preview of the flow in the app |
-| Cooking with the real device | ⬜ not possible yet |
+| A complete recipe on the real device | 🟡 built in, not yet verified on the machine |
 
 Pentolino never uses the Lidl cloud or a Lidl account. All changes are listed in the [changelog](CHANGELOG.md) (German).
 

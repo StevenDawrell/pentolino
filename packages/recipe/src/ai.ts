@@ -63,7 +63,7 @@ export function deviceRules(): string[] {
   return [
     `Device: Monsieur Cuisine compact (SMCC 1100 A1), ${L.powerW} W, 2 l bowl, max. ${L.fillMaxG} g/ml total contents, built-in scale up to ${L.scaleMaxG} g. Only accessory: blade, spatula, measuring cup. No steaming basket tower, no spiralizer.`,
     `Temperature: ${L.tempMinC}–${L.tempMaxC} °C or omit temp_c for no heating. Speed: integer ${L.speedMin}–${L.speedMax}. One run lasts ${L.timeMinS}–${L.timeMaxS} s (max. 90 min); split longer cooking into several steps.`,
-    `Safety: above ${L.hotThresholdC} °C the speed must be ≤ ${L.hotSpeedMax} (also ramp_to). "turbo" only for cold contents, max. ${L.turboMaxS} s, no temp_c.`,
+    `Any step with temp_c or "reverse": true runs at speed ≤ ${L.gentleSpeedMax} (also ramp_to). Speed ${L.fastFromSpeed} and above: max. ${L.fastTimeMaxS} s. To purée something hot, use a "blend" step without temp_c. "turbo" only for cold contents, max. ${L.turboMaxS} s, no temp_c.`,
     `"steam" and "knead" have no temp_c; "knead" and "steam" have no speed.`,
     `"reduce" cooks until the scale shows target_g (${L.reduceTargetMinG}–${L.fillMaxG}), needs temp_c ≥ ${L.reduceMinTempC} and cup "off". Use it to reach the exact consistency instead of guessing a time; time_s is the upper limit.`,
     `"season": salt (or another seasoning) as percent (${L.seasonPercentMin}–${L.seasonPercentMax}) of the weighed contents. Typical: soups 0.8–1.0 %, sauces 1.0–1.2 %, doughs 1.8–2.0 % of flour+water.`,

@@ -1,4 +1,5 @@
-import { LIMITS } from '@pentolino/recipe';
+import { isMachineError } from '@pentolino/device';
+import { LIMITS, maxSpeed } from '@pentolino/recipe';
 import { useState } from 'preact/hooks';
 import { sim as simLink, store, useStore } from '../store';
 
@@ -23,8 +24,10 @@ export function Manual() {
   const [temp, setTemp] = useState<number | null>(st.targetTempC);
   const [time, setTime] = useState(st.timerS || 300);
   const [speed, setSpeed] = useState(st.speed || 2);
+  const [reverse, setReverse] = useState(st.reverse);
   const hot = st.tempC > LIMITS.hotThresholdC || (temp ?? 0) > LIMITS.hotThresholdC;
-  const speedMax = hot ? LIMITS.hotSpeedMax : LIMITS.speedMax;
+  const gentle = maxSpeed(temp, reverse) < LIMITS.speedMax;
+  const speedMax = Math.min(hot ? LIMITS.hotSpeedMax : LIMITS.speedMax, maxSpeed(temp, reverse));
   const spd = Math.min(speed, speedMax);
 
   const send = (p: { temp_c?: number | null; time_s?: number; speed?: number; reverse?: boolean }) => void store.send({ kind: 'set', ...p });
@@ -34,7 +37,7 @@ export function Manual() {
   const toggle = async () => {
     if (st.running) return void store.send({ kind: 'pause' });
     // Nur starten, wenn die Werte angekommen sind. Sonst liefe das Gerät mit alten.
-    if (await store.send({ kind: 'set', temp_c: temp, speed: spd, time_s: st.remainingS > 0 ? undefined : time })) await store.send({ kind: 'start' });
+    if (await store.send({ kind: 'set', temp_c: temp, speed: spd, reverse, time_s: st.remainingS > 0 ? undefined : time })) await store.send({ kind: 'start' });
   };
   const chip = (on: boolean, blue = false) => `chip${blue ? ' blue' : ''}${on ? ' on' : ''}`;
   const pct = (v: number, max: number) => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
@@ -65,7 +68,7 @@ export function Manual() {
           <button class={`g spd pick${knob === 'speed' ? ' sel' : ''}`} {...gauge('speed')}>
             <span class="lbl">{t('man.speedShort')}</span>
             <span class="big">{st.turbo ? 'T' : st.running ? st.speed : spd}</span>
-            <span class="sub">{st.reverse ? t('man.reverse') : t('man.forward')}</span>
+            <span class="sub">{(st.running ? st.reverse : reverse) ? t('man.reverse') : t('man.forward')}</span>
             <span class="bar b"><i style={{ width: pct(st.running ? st.speed : spd, 10) }} /></span>
           </button>
           <div class="g">
@@ -109,16 +112,18 @@ export function Manual() {
             <button type="button" class="sq" aria-label="−" onClick={() => chSpeed(spd - 1)}>−</button>
             <span class="val">{spd}</span>
             <button type="button" class="sq" aria-label="+" onClick={() => chSpeed(spd + 1)}>+</button>
-            <button type="button" class={chip(st.reverse, true)} aria-pressed={st.reverse} onClick={() => send({ reverse: !st.reverse })}>⟲ {t('man.reverse')}</button>
+            <button type="button" class={chip(reverse, true)} aria-pressed={reverse} onClick={() => { setReverse(!reverse); send({ reverse: !reverse }); }}>⟲ {t('man.reverse')}</button>
           </div>
           <div class="presets">
             {SPEEDS.map((v) => <button type="button" class={chip(spd === v, true)} disabled={v > speedMax} onClick={() => chSpeed(v)}>{v}</button>)}
             <button type="button" class={chip(st.turbo, true)} disabled={hot} onClick={() => void store.send({ kind: 'turbo', time_s: 2 })}>{t('man.turbo')}</button>
           </div>
-          {hot && <div class="hint">{t('man.hotLimit')}</div>}
+          {gentle ? <div class="hint">{t('man.gentleLimit')}</div> : hot && <div class="hint">{t('man.hotLimit')}</div>}
         </div>
       </section>
 
+      {isMachineError(st.error) && <div class="hint" role="alert">{t(`err.${st.error}`)}</div>}
+      {st.awaitingStart && <div class="hint blue" role="alert">{t('cook.pressStart')}</div>}
       <div class="dock m-run">
         <button type="button" class={`go${st.running ? ' pause' : ''}`} onClick={() => void toggle()}>{st.running ? t('cook.pause') : t('cook.start')}</button>
         <button type="button" class="ghost" onClick={() => void store.send({ kind: 'tare' })}>{t('man.tare')}</button>
