@@ -6,6 +6,7 @@ import './styles.css';
 document.documentElement.lang = store.i18n.locale.code;
 render(<App />, document.getElementById('app')!);
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// Service Worker nur über http(s) – nicht beim Öffnen als Datei (file://).
+if ('serviceWorker' in navigator && import.meta.env.PROD && location.protocol.startsWith('http')) {
   void navigator.serviceWorker.register('./sw.js');
 }

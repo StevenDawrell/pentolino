@@ -122,7 +122,7 @@ export function WlanSetup({ onClose }: { onClose: () => void }) {
         {step === 'found' && (
           <div class="wlan-body">
             <p class="gate-lead">{t('wlan.found.title')}</p>
-            <div class="wlan-dev"><span class="wlan-bt" aria-hidden="true" /><b>{device}</b></div>
+            <div class="wlan-dev"><span class="wlan-bt" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 4V3l5 4L7 17" /></svg></span><b>{device}</b></div>
             <button type="button" class="go" onClick={() => void connect()}>{t('wlan.found.connect')}</button>
           </div>
         )}
