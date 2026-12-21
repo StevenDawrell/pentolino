@@ -4,6 +4,7 @@ import { weighWindow } from '@pentolino/recipe';
 import { useState } from 'preact/hooks';
 import { buzz } from '../haptics';
 import { link, sim as simLink, store, useStore, type Theme } from '../store';
+import { hasProtocol, saveProtocol } from '../protocol';
 import { eggTap } from '../ui/Egg';
 import { Seg } from '../ui/Seg';
 import { WlanSetup } from '../ui/WlanSetup';
@@ -108,6 +109,13 @@ function DevicePage() {
           <p class="sub" style={{ margin: 0 }}>{t('dev.wlanNote')}</p>
         </div>
         {wlanOpen && <WlanSetup onClose={() => setWlanOpen(false)} />}
+        {hasProtocol() && (
+          <div class="sect">
+            <span class="lbl">{t('dev.log')}</span>
+            <div class="row"><button type="button" class="ghost small" onClick={saveProtocol}>{t('dev.logSave')}</button></div>
+            <p class="sub" style={{ margin: 0 }}>{t('dev.logNote')}</p>
+          </div>
+        )}
         <Toggle label={t('set.demo')} on={local} set={(on) => (st.serverUrl && !on ? store.setConnection(st.serverUrl) : store.setDemo(on))} />
         <p class="sub" style={{ margin: 0 }}>{t('set.demoSub')}</p>
         {local && (

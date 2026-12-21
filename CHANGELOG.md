@@ -2,6 +2,17 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [0.4.1] - 2026-12-22
+
+### Neu
+
+- **Protokoll speichern** unter *Einstellungen → Gerät*: hält fest, was App und Gerät ausgetauscht haben. Ohne Gerätenamen und Adresse, nur als Datei auf dem eigenen Rechner.
+
+### Behoben
+
+- „Manuell“: Die Anzeigen links werden nicht mehr abgeschnitten, wenn man die Temperatur ändert.
+- „Manuell“ zeigt ohne Gerät keine Platzhalter mehr, die wie Messwerte aussehen.
+
 ## [0.4.0] - 2026-12-21
 
 ### Geändert
@@ -64,6 +75,7 @@ Erste veröffentlichte Version. Läuft mit dem eingebauten Simulator; ein echtes
 - Beschädigte Bibliothekseinträge oder voller Speicher bringen die App nicht mehr zum Absturz.
 - Präparierte oder kaputte Eingaben bremsen den Import nicht mehr aus.
 
+[0.4.1]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.4.1
 [0.4.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.4.0
 [0.3.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.3.0
 [0.2.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.2.0

@@ -8,6 +8,7 @@ import { createI18n, resolveLocale, type I18n, type MessageKey } from '@pentolin
 import { validateRecipe, WEIGH_TOLERANCE_PCT, type Recipe } from '@pentolino/recipe';
 import example from '../../../examples/kuerbis-ingwer-suppe.json';
 import { speak } from './speech';
+import { record } from './protocol';
 import { keepAwake } from './wakelock';
 
 export type Tab = 'cook' | 'manual' | 'recipes' | 'ai' | 'settings';
@@ -207,7 +208,7 @@ class Store {
     try {
       const port = await pickCompact();
       this.toast(this.t('conn.connecting'), 20_000);
-      const ble = new BleLink(port);
+      const ble = new BleLink(port, { onTraffic: record });
       await ble.connect();
       this.useLink(ble);
       if (this.state.settings.serverUrl) this.settings({ serverUrl: undefined });

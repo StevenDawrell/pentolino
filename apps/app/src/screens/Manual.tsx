@@ -58,9 +58,9 @@ export function Manual() {
         <div class="gauges">
           <button class={`g heat pick${knob === 'temp' ? ' sel' : ''}`} {...gauge('temp')}>
             <span class="lbl">{t('man.temp')}</span>
-            <span class="big">{i.num(st.tempC)}<small>°C</small></span>
+            <span class="big">{st.connected ? i.num(st.tempC) : '–'}<small>°C</small></span>
             <span class="sub">{t('man.target', { v: temp ? `${temp} °C` : t('man.off') })}</span>
-            <span class="bar"><i style={{ width: pct(st.tempC, 130) }} /></span>
+            <span class="bar"><i style={{ width: pct(st.connected ? st.tempC : 0, 130) }} /></span>
           </button>
           <button class={`g pick${knob === 'time' ? ' sel' : ''}`} {...gauge('time')}>
             <span class="lbl">{t('man.remaining')}</span>
@@ -76,8 +76,8 @@ export function Manual() {
           </button>
           <div class="g">
             <span class="lbl">{t('man.scale')}</span>
-            <span class="big">{i.num(st.scaleG)}<small>g</small></span>
-            <span class="sub">{st.lidClosed ? t('man.lidClosed') : t('man.lidOpen')}</span>
+            <span class="big">{st.connected ? i.num(st.scaleG) : '–'}<small>g</small></span>
+            <span class="sub">{!st.connected ? t('conn.off') : st.lidClosed ? t('man.lidClosed') : t('man.lidOpen')}</span>
             <span class="bar b"><i style={{ width: pct(st.scaleG, LIMITS.scaleMaxG) }} /></span>
           </div>
         </div>
