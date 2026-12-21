@@ -20,7 +20,7 @@ export function Home() {
         <h2>{t('home.quick')}</h2>
         <div class="list">
           {(!s.status.connected || s.status.transport === 'sim') && (
-            <button type="button" class="item" onClick={() => void store.connectCompact()}>
+            <button type="button" class="item" onClick={() => store.askConnect()}>
               <span class="n">⌁</span>
               <span class="t"><b>{t('home.quick.connect')}</b><br /><span class="sub">{t('home.quick.connectSub')}</span></span>
             </button>

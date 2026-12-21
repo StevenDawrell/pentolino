@@ -256,3 +256,14 @@ select{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--
 .wlan-ok,.wlan-err{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:30px;font-weight:700}
 .wlan-ok{background:var(--hintbbg);color:var(--oktext)}
 .wlan-err{background:var(--hintbg);color:var(--err)}
+
+/* Verbindungshilfe */
+.cg-steps{list-style:none;margin:0;padding:0;display:grid;gap:8px;text-align:left}
+.cg-steps li{display:flex;align-items:center;gap:14px;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:18px;font-size:16px;line-height:1.35}
+.cg-key{position:relative;flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--sq)}
+.cg-key svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.cg-key i{position:absolute;right:-8px;bottom:-6px;padding:1px 6px;border-radius:9px;background:var(--acc);color:var(--bg);font:700 12px/1.4 Inter,sans-serif}
+.cg-key.blue{color:var(--blue);animation:cg-pulse 1.4s ease-in-out infinite}
+@keyframes cg-pulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--blue) 30%,transparent)}}
+.cg-hat{margin:0;text-align:left;font-size:14px}
+@media (max-height:520px) and (min-width:600px){.gate-card.cg{grid-template-columns:1fr}.cg-steps{grid-template-columns:1fr 1fr}}

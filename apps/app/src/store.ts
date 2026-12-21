@@ -62,6 +62,8 @@ export interface State {
   incoming: string | null;
   /** Das kleine Geheimnis hinter dem Namen ist offen. */
   egg: boolean;
+  /** Verbindungshilfe ist offen. */
+  guide: boolean;
   /** Fehlende Freigabe für Bluetooth oder WLAN. Dann ist die App hier nicht nutzbar. */
   access: { problem: AccessProblem; steps: AccessStep[]; platform: Platform } | null;
 }
@@ -151,6 +153,8 @@ class Store {
       servings: library[0]!.recipe.servings, status: link.status, cook: null, adapted: null, toast: null,
       incoming: new URLSearchParams(location.search).get('text'), egg: false,
       access: null,
+      // Ohne Web Bluetooth (z. B. iPhone) wäre die Frage beim Start nur im Weg.
+      guide: link instanceof NoLink && hasBluetooth() && !query.get('text'),
     };
     if (this.state.incoming) {
       this.state.tab = 'ai';
@@ -197,28 +201,48 @@ class Store {
     this.unlisten = next.subscribe((status) => this.set({ status }));
   }
 
+  private afterConnect: (() => void) | null = null;
+
+  /** Öffnet die Verbindungshilfe. `then` läuft, sobald das Gerät verbunden ist. */
+  askConnect(then?: () => void): void {
+    this.afterConnect = then ?? null;
+    if (hasBluetooth()) this.set({ guide: true });
+    else void this.connectCompact(); // erklärt, was fehlt
+  }
+
+  closeGuide(giveUp = false): void {
+    const then = this.afterConnect;
+    this.afterConnect = null;
+    this.set({ guide: false });
+    if (!giveUp) then?.();
+  }
+
   /** Verbindet per Bluetooth mit dem echten Compact. Nur aus einem Tipp heraus aufrufen. */
-  async connectCompact(): Promise<void> {
+  async connectCompact(): Promise<'idle' | 'cancelled' | 'failed'> {
     if (!hasBluetooth()) {
       const probe = await probeAccess();
       const problem = assessAccess('ble', probe) ?? 'unsupported';
       this.set({ access: { problem, platform: probe.platform, steps: accessSteps(problem, probe) } });
-      return;
+      return 'idle';
     }
     try {
       const port = await pickCompact();
-      this.toast(this.t('conn.connecting'), 20_000);
       const ble = new BleLink(port, { onTraffic: record });
       await ble.connect();
       this.useLink(ble);
       if (this.state.settings.serverUrl) this.settings({ serverUrl: undefined });
       this.toast(this.t('conn.ready', { name: port.name }));
       buzz('done');
+      this.closeGuide();
+      return 'idle';
     } catch (e) {
-      if (accessFromError(e)) return this.reportLinkError(e);
-      if ((e as Error).name === 'NotFoundError') return; // Auswahl abgebrochen
-      this.toast(this.t('conn.failed'), 6000);
+      if (accessFromError(e)) {
+        this.reportLinkError(e);
+        return 'idle';
+      }
+      if ((e as Error).name === 'NotFoundError') return 'cancelled';
       buzz('failed');
+      return 'failed';
     }
   }
 
@@ -296,8 +320,8 @@ class Store {
     const entry = this.current;
     if (!entry) return;
     if (link instanceof NoLink) {
-      await this.connectCompact();
-      if (link instanceof NoLink) return; // abgebrochen oder fehlgeschlagen, steht schon da
+      this.askConnect(() => void this.startCooking());
+      return;
     }
     this.session?.dispose();
     // Läuft noch etwas (z. B. aus „Manuell“), erst anhalten. Neues Rezept, sauberer Anfang.

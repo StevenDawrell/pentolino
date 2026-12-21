@@ -1,6 +1,6 @@
 {
   "name": "@pentolino/device",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "description": "Schnittstelle zum Gerät: Befehle, Status und ein Simulator mit den echten Grenzen. Bluetooth und WLAN folgen in Phase 3 und 4.",

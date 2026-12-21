@@ -22,7 +22,7 @@ Offline. No account. No cloud. Recipes from your own AI.
 
 > **Status:** Pentolino connects directly to the compact over **Bluetooth** (Chrome or Edge on Windows, macOS, Linux, Android). This is a **test version**: the commands were measured on a real device, a complete recipe has not been cooked yet. Without a machine, use the demo mode under *Settings → Device*. See [Current status](#current-status).
 
-**Connect:** switch the compact on, hold the menu button for about 3 seconds until the chef's hat button pulses blue, then tap “Connect to your compact” in Pentolino. Each step is confirmed with the flashing Start button on the machine.
+**Connect:** Pentolino asks for the machine at startup and shows the steps: switch the compact on, hold the button with the three lines for about 3 seconds until the chef's hat pulses blue, then search for the device. Each step is confirmed with the flashing Start button on the machine.
 
 ## What it does
 

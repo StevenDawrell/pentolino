@@ -31,7 +31,7 @@ Offline. Ohne Konto. Ohne Cloud. Mit Rezepten von deiner eigenen KI.
 
 > **Stand heute:** Pentolino verbindet sich per **Bluetooth** direkt mit dem Compact (Chrome oder Edge unter Windows, macOS, Linux, Android). Das ist eine **Testversion**: Die Befehle sind am echten Gerät gemessen, ein ganzes Rezept noch nicht. Ohne Gerät hilft der Demo-Modus unter *Einstellungen → Gerät*. Details unter [Aktueller Stand](#aktueller-stand).
 
-**Verbinden:** Compact einschalten, Menü-Taste etwa 3 Sekunden halten, bis die Kochmützen-Taste blau blinkt, dann in Pentolino „Mit deinem Compact verbinden“ antippen. Den Start jedes Schritts bestätigst du mit der blinkenden Start-Taste am Gerät.
+**Verbinden:** Pentolino fragt beim Start nach dem Gerät und zeigt die Schritte: Compact einschalten, die Taste mit den drei Linien etwa 3 Sekunden halten, bis die Kochmütze blau blinkt, dann „Gerät suchen“. Den Start jedes Schritts bestätigst du mit der blinkenden Start-Taste am Gerät.
 
 ## Warum Pentolino?
 

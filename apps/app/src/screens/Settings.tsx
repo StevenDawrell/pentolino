@@ -89,7 +89,7 @@ function DevicePage() {
           <span class="lbl">{t('dev.conn')}</span>
           <div class="row">
             <button type="button" class={`chip${onBle ? ' on' : ''}`} aria-pressed={onBle}
-              onClick={() => { if (!onBle) void store.connectCompact(); }}>{t('conn.ble')}</button>
+              onClick={() => { if (!onBle) store.askConnect(); }}>{t('conn.ble')}</button>
             <button type="button" class={`chip${onServer ? ' on' : ''}`} aria-pressed={onServer}
               onClick={() => store.setConnection(onServer ? null : serverUrl)}>{t('dev.connServer')}</button>
           </div>

@@ -130,7 +130,7 @@ export function Manual() {
       <div class="dock m-run">
         {st.connected
           ? <button type="button" class={`go${st.running ? ' pause' : ''}`} onClick={() => void toggle()}>{st.running ? t('cook.pause') : t('cook.start')}</button>
-          : <button type="button" class="go" onClick={() => void store.connectCompact()}>{t('home.quick.connect')}</button>}
+          : <button type="button" class="go" onClick={() => store.askConnect()}>{t('home.quick.connect')}</button>}
         <button type="button" class="ghost" disabled={!st.connected} onClick={() => void store.send({ kind: 'tare' })}>{t('man.tare')}</button>
       </div>
     </div>

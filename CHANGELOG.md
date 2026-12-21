@@ -2,6 +2,12 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [0.5.0] - 2026-12-22
+
+### Neu
+
+- **Verbindungshilfe:** Pentolino fragt beim Start nach dem Compact und zeigt Schritt für Schritt, welche Taste wie lange zu drücken ist und was die Kochmütze bewirkt. „Ohne Gerät weiter“ überspringt sie.
+
 ## [0.4.1] - 2026-12-22
 
 ### Neu
@@ -75,6 +81,7 @@ Erste veröffentlichte Version. Läuft mit dem eingebauten Simulator; ein echtes
 - Beschädigte Bibliothekseinträge oder voller Speicher bringen die App nicht mehr zum Absturz.
 - Präparierte oder kaputte Eingaben bremsen den Import nicht mehr aus.
 
+[0.5.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.5.0
 [0.4.1]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.4.1
 [0.4.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.4.0
 [0.3.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.3.0
