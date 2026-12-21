@@ -103,8 +103,7 @@ function DevicePage() {
         <div class="sect">
           <span class="lbl">{t('dev.wlanTitle')}</span>
           <div class="row">
-            <button type="button" class="go small" onClick={() => setWlanOpen(true)}>{t('dev.wifi')}</button>
-            <button type="button" class="ghost small" disabled title={t('dev.later')}>{t('dev.forget')}</button>
+            <button type="button" class="go small" onClick={() => (onBle || local ? setWlanOpen(true) : store.askConnect(() => setWlanOpen(true)))}>{t('dev.wifi')}</button>
           </div>
           <p class="sub" style={{ margin: 0 }}>{t('dev.wlanNote')}</p>
         </div>

@@ -1,4 +1,4 @@
-import { MC_BLE, type BlePort } from '@pentolino/device';
+import { BLUFI, MC_BLE, type BlePort, type BlufiChannel } from '@pentolino/device';
 
 // Web Bluetooth fehlt in den TypeScript-Bibliotheken; hier nur, was wir brauchen.
 interface Characteristic extends EventTarget {
@@ -19,7 +19,7 @@ export const hasBluetooth = (): boolean => 'bluetooth' in navigator;
 /** Öffnet die Geräteauswahl des Browsers. Muss direkt aus einem Tipp heraus aufgerufen werden. */
 export async function pickCompact(): Promise<BlePort> {
   const { bluetooth } = navigator as unknown as { bluetooth: Bluetooth };
-  const device = await bluetooth.requestDevice({ filters: [{ namePrefix: MC_BLE.namePrefix }], optionalServices: [MC_BLE.service, INFO.service] });
+  const device = await bluetooth.requestDevice({ filters: [{ namePrefix: MC_BLE.namePrefix }], optionalServices: [MC_BLE.service, BLUFI.service, INFO.service] });
   let tx: Characteristic | null = null;
 
   const port: BlePort = {
@@ -36,6 +36,17 @@ export async function pickCompact(): Promise<BlePort> {
     async write(data) {
       if (!tx) throw new Error('not connected');
       await tx.writeValueWithResponse(data as BufferSource);
+    },
+    async blufi() {
+      const service = await device.gatt.getPrimaryService(BLUFI.service);
+      const [out, rx] = [await service.getCharacteristic(BLUFI.write), await service.getCharacteristic(BLUFI.notify)];
+      const ch: BlufiChannel = { write: (d) => out.writeValueWithResponse(d as BufferSource) };
+      rx.addEventListener('characteristicvaluechanged', () => {
+        const v = rx.value;
+        if (v) ch.onData?.(new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)));
+      });
+      await rx.startNotifications();
+      return ch;
     },
     close() {
       tx = null;

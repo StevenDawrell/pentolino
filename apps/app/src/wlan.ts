@@ -1,100 +1,50 @@
-/**
- * WLAN-Kopplung („WLAN am Compact ändern“) – Logik-Schicht.
- *
- * Der Compact wird per Bluetooth (Espressif BluFi) auf ein neues WLAN
- * provisioniert, genau wie in der Original-App: Gerät in den Kopplungsmodus
- * bringen (blau blinkend), suchen, verbinden, WLAN wählen, Daten senden.
- *
- * Diese Datei kapselt NUR den Ablauf. Die eigentliche Bluetooth-Umsetzung tritt
- * später über `createProvisioner()` an die Stelle der Vorschau – die
- * Benutzerführung (WlanSetup.tsx) bleibt gleich.
- */
+import { BleLink, BlufiClient, type WifiNetwork, type WifiSecurity } from '@pentolino/device';
+import { link } from './store';
 
-/** Verschlüsselung eines gefundenen Netzes (aus BluFi `auth`-Code abgeleitet). */
-export type WifiSecurity = 'open' | 'wpa' | 'wpa2' | 'wpa3';
+export type { WifiNetwork, WifiSecurity };
+export interface ProvisionInput { ssid: string; password: string; security: WifiSecurity; /** Rohwert aus der Netzsuche. */ auth?: number }
 
-export interface WifiNetwork {
-  ssid: string;
-  /** Signalstärke in dBm (−30 stark … −90 schwach). */
-  rssi: number;
-  security: WifiSecurity;
-}
-
-export interface FoundDevice {
-  /** Anzeigename, wie er beim Koppeln erscheint, z. B. „MCCompact-…“. */
-  name: string;
-}
-
-export interface ProvisionInput {
-  ssid: string;
-  password: string;
-  security: WifiSecurity;
-}
-
-/**
- * Ein Provisioner führt den Kopplungsablauf aus. Jede Methode ist ein Schritt,
- * den die Benutzerführung nacheinander aufruft.
- */
+/** Die Schritte hinter „WLAN ändern“. */
 export interface WlanProvisioner {
-  /** `true`, solange es noch eine Vorschau ohne echtes Gerät ist. */
+  /** `true` im Demo-Modus: Es wird kein Gerät angesprochen. */
   readonly preview: boolean;
-  /** Nach dem Kopplungsmodus: Gerät in der Nähe suchen und verbinden. */
-  findDevice(): Promise<FoundDevice>;
-  /** Vom verbundenen Gerät die sichtbaren WLANs holen. */
   scanNetworks(): Promise<WifiNetwork[]>;
-  /** Neue WLAN-Daten an das Gerät senden. */
+  /** Fertig, wenn das Gerät im neuen Netz ist. Wirft sonst `WifiError`. */
   provision(input: ProvisionInput): Promise<void>;
-  /** Verbindung wieder trennen (Abbruch oder Ende). */
-  close(): void;
+}
+
+class BluetoothProvisioner implements WlanProvisioner {
+  readonly preview = false;
+  private client: Promise<BlufiClient> | null = null;
+  constructor(private readonly ble: BleLink) {}
+  private open(): Promise<BlufiClient> {
+    this.client ??= this.ble.blufi().then((ch) => new BlufiClient(ch));
+    this.client.catch(() => { this.client = null; });
+    return this.client;
+  }
+  async scanNetworks(): Promise<WifiNetwork[]> { return (await this.open()).scan(); }
+  async provision(n: ProvisionInput): Promise<void> { return (await this.open()).join(n); }
 }
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-/**
- * Vorschau-Provisioner: spielt den Ablauf realistisch durch, ohne ein echtes
- * Gerät zu berühren. So lässt sich die Benutzerführung schon heute testen.
- */
-export class PreviewProvisioner implements WlanProvisioner {
+class DemoProvisioner implements WlanProvisioner {
   readonly preview = true;
-
-  async findDevice(): Promise<FoundDevice> {
-    await wait(1600);
-    return { name: 'MCCompact-0000' };
-  }
-
   async scanNetworks(): Promise<WifiNetwork[]> {
     await wait(1200);
-    // Beispielnetze – im echten Betrieb liefert das Gerät diese Liste.
     return [
-      { ssid: 'FRITZ!Box 7590', rssi: -48, security: 'wpa2' },
-      { ssid: 'Kuechen-WLAN', rssi: -61, security: 'wpa3' },
-      { ssid: 'Gaeste', rssi: -72, security: 'wpa2' },
-      { ssid: 'Nachbar offen', rssi: -80, security: 'open' },
+      { ssid: 'Küche', rssi: -48, security: 'wpa2', auth: 3 },
+      { ssid: 'Wohnzimmer', rssi: -61, security: 'wpa3', auth: 6 },
+      { ssid: 'Gäste', rssi: -80, security: 'open', auth: 0 },
     ];
   }
-
-  async provision(input: ProvisionInput): Promise<void> {
-    await wait(1800);
-    if (!input.ssid.trim()) throw new Error('empty-ssid');
-    // Vorschau: immer erfolgreich.
-  }
-
-  close(): void {
-    /* nichts zu tun */
-  }
+  async provision(): Promise<void> { await wait(1800); }
 }
 
-/**
- * Wählt den passenden Provisioner. Heute immer die Vorschau; sobald die
- * Bluetooth-Brücke steht, wird hier der echte BluFi-Provisioner eingesetzt
- * (Web Bluetooth: Dienst ffff, schreiben ff01, melden ff02).
- */
-export function createProvisioner(): WlanProvisioner {
-  // TODO (Verbindung): Web-Bluetooth-Provisioner, wenn verfügbar.
-  return new PreviewProvisioner();
-}
+/** Setzt eine Bluetooth-Verbindung voraus, sonst Demo. */
+export const createProvisioner = (): WlanProvisioner => (link instanceof BleLink ? new BluetoothProvisioner(link) : new DemoProvisioner());
 
-/** Balkenanzahl (0–3) für die Signalstärke, für die Anzeige. */
+/** Balkenanzahl (0–3) für die Signalstärke. */
 export function signalBars(rssi: number): 0 | 1 | 2 | 3 {
   if (rssi >= -55) return 3;
   if (rssi >= -68) return 2;

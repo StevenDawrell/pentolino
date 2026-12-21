@@ -1,5 +1,5 @@
 import { BleClient, numberToUUID } from '@capacitor-community/bluetooth-le';
-import { MC_BLE, type BlePort } from '@pentolino/device';
+import { BLUFI, MC_BLE, type BlePort, type BlufiChannel } from '@pentolino/device';
 
 // Dieselben Funktionen wie ../bluetooth.ts, für die Android-App. Vite tauscht sie beim Bauen aus.
 const SERVICE = numberToUUID(MC_BLE.service);
@@ -43,6 +43,14 @@ export async function pickCompact(): Promise<BlePort> {
     async write(data) {
       if (!open) throw new Error('not connected');
       await BleClient.write(id, SERVICE, WRITE, new DataView(data.buffer, data.byteOffset, data.byteLength));
+    },
+    async blufi() {
+      const service = numberToUUID(BLUFI.service);
+      const ch: BlufiChannel = {
+        write: (d) => BleClient.write(id, service, numberToUUID(BLUFI.write), new DataView(d.buffer, d.byteOffset, d.byteLength)),
+      };
+      await BleClient.startNotifications(id, service, numberToUUID(BLUFI.notify), (v) => ch.onData?.(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)));
+      return ch;
     },
     close() {
       open = false;
