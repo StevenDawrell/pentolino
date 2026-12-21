@@ -275,3 +275,6 @@ select{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--
 .how ol{margin:6px 0 0;padding-left:20px;display:grid;gap:6px}
 .how .chip{display:inline-flex;min-height:32px;padding:4px 12px;align-items:center;cursor:grab}
 @media (max-width:760px){.how-pc{display:none}}
+.pill.voice{display:inline-flex;align-items:center;gap:10px;cursor:pointer}
+.pill.voice .switch{flex:none;zoom:.72}
+@media (max-width:760px){.top .pill.voice{display:none}}

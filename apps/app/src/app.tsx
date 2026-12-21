@@ -46,9 +46,14 @@ export function App() {
         <header class="top">
           <h1>{title}</h1>
           <span class="pill"><span class="dot" style={s.status.connected ? undefined : { background: 'var(--err)' }} />Compact · {conn}</span>
-          <button type="button" class="pill" aria-pressed={s.settings.voice} onClick={() => store.settings({ voice: !s.settings.voice })}>
-            {s.settings.voice ? t('top.voiceOn') : t('top.voiceOff')}
-          </button>
+          <label class="pill voice">
+            {t('top.voice')}
+            <input type="checkbox" role="switch" class="switch" checked={s.settings.voice} onChange={(e) => {
+              const voice = (e.target as HTMLInputElement).checked;
+              store.settings({ voice });
+              store.toast(t(voice ? 'top.voiceOn' : 'top.voiceOff'));
+            }} />
+          </label>
           <button type="button" class="stop" onClick={() => void store.emergencyStop()}>{t('top.stop')}</button>
         </header>
         {s.tab === 'cook' && s.screen === 'home' && <Home />}
