@@ -4,9 +4,9 @@ import pkg from '../../package.json' with { type: 'json' };
 import { offline } from './offline.ts';
 import { standalone } from './standalone.ts';
 
-/** In der Android-App ersetzen native Bausteine, was ein WebView nicht kann: Bluetooth, Ansagen, Zwischenablage, Teilen. */
+/** In der Android-App ersetzen native Bausteine, was ein WebView nicht kann: Bluetooth, Ansagen, Zwischenablage, Teilen, Rezeptseiten. */
 const native = {
-  find: /^\.{1,2}\/(bluetooth|speech|wakelock|share)$/,
+  find: /^\.{1,2}\/(bluetooth|speech|wakelock|share|incoming)$/,
   replacement: `${fileURLToPath(new URL('./src/native', import.meta.url)).replaceAll('\\', '/')}/$1.ts`,
 };
 

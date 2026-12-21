@@ -20,6 +20,21 @@ adb shell input keyevent KEYCODE_DPAD_RIGHT
 adb shell input keyevent KEYCODE_DPAD_DOWN
 sleep 1
 shot "$1" 4-weiter
+if [ "$1" = handy ]; then
+  # Ein geteiltes Rezept muss ohne weiteres Zutun in der Prüfung landen (selbst erfundener Text).
+  adb shell "am start -a android.intent.action.SEND -t text/plain -n $app/.MainActivity --es android.intent.extra.TEXT 'Testsuppe
+Zutaten
+2 Portionen
+300 g Kartoffeln
+Zubereitung
+300 g Kartoffeln in den Mixbehälter geben und 100 °C/5 Minuten/Stufe 1 garen.'"
+  sleep 4
+  shot "$1" 5-geteilt
+  # Ein Link öffnet die Seite in der App.
+  adb shell "am start -a android.intent.action.SEND -t text/plain -n $app/.MainActivity --es android.intent.extra.TEXT 'Beispiel https://example.com/'"
+  sleep 8
+  shot "$1" 6-seite
+fi
 adb logcat -d > "shots/$1-log.txt"
 adb shell pidof "$app"
 if grep -E "FATAL EXCEPTION|Uncaught|Refused to" "shots/$1-log.txt" | grep -iE "pentolino|capacitor|chromium|FATAL"; then exit 1; fi

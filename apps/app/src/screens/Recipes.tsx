@@ -1,9 +1,10 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import good from '../../../../examples/kuerbis-ingwer-suppe.json';
 import sample from '../../../../examples/kartoffel-lauch-suppe.txt?raw';
 import bad from '../../../../examples/fehlerhaft.json';
 import { bookmarklet } from '../bookmarklet';
 import { estimateMinutes } from '../recipeInfo';
+import { resolveText } from '../incoming';
 import { paste, shareBrief } from '../share';
 import { store, useStore } from '../store';
 import { IssueList } from '../ui/IssueList';
@@ -23,6 +24,21 @@ export function Recipes() {
   const [page, setPageState] = useState<Page>(lastPage);
   const setPage = (p: Page) => { lastPage = p; setPageState(p); };
 
+  /** Ein Link wird in der Android-App erst zur Seite, sonst wird der Text direkt geprüft. */
+  const read = async (input: string) => {
+    const txt = await resolveText(input);
+    if (!txt) return;
+    setText(txt);
+    imp.check(txt);
+  };
+  useEffect(() => {
+    if (!s.incoming) return;
+    setPage('import');
+    setText(s.incoming);
+    imp.check(s.incoming);
+    store.set({ incoming: null });
+  }, [s.incoming]);
+
   const onFile = async (e: Event) => {
     const f = (e.target as HTMLInputElement).files?.[0];
     if (!f) return;
@@ -33,8 +49,7 @@ export function Recipes() {
   const fromClipboard = async () => {
     const txt = await paste();
     if (!txt?.trim()) return store.toast(t('rec.pasteFail'), 6000);
-    setText(txt);
-    imp.check(txt);
+    await read(txt);
   };
   const example = (txt: string) => {
     setText(txt);
@@ -77,11 +92,17 @@ export function Recipes() {
         <details class="how" open={!imp.items}>
           <summary>{t('rec.how')}</summary>
           <div class="how-ways">
+            {import.meta.env.MODE === 'android' && (
+              <div>
+                <b>{t('rec.how.share')}</b>
+                <ol><li>{t('rec.how.c1')}</li><li>{t('rec.how.s2')}</li><li>{t('rec.how.s3')}</li><li>{t('rec.how.last')}</li></ol>
+              </div>
+            )}
             <div>
               <b>{t('rec.how.copy')}</b>
               <ol><li>{t('rec.how.c1')}</li><li>{t('rec.how.c2')}</li><li>{t('rec.how.c3')}</li><li>{t('rec.how.last')}</li></ol>
             </div>
-            <div class="how-pc">
+            <div class="how-pc" hidden={import.meta.env.MODE === 'android'}>
               <b>{t('rec.how.mark')}</b>
               <ol>
                 <li>{t('rec.how.m1')}</li>
@@ -95,7 +116,7 @@ export function Recipes() {
         <textarea class="json" rows={6} value={text} spellcheck={false} aria-label={t('rec.import')}
           onInput={(e) => setText((e.target as HTMLTextAreaElement).value)} />
         <div class="row" style={{ marginTop: '10px' }}>
-          <button type="button" class="ghost small" disabled={!text.trim()} onClick={() => imp.check(text)}>{t('rec.check')}</button>
+          <button type="button" class="ghost small" disabled={!text.trim()} onClick={() => void read(text)}>{t('rec.check')}</button>
         </div>
         <div class="row" style={{ marginTop: '8px' }}>
           <button type="button" class="chip" onClick={() => example(sample)}>{t('rec.exampleText')}</button>

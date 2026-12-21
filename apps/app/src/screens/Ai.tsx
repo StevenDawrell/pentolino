@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { buildAiBrief } from '@pentolino/recipe';
 import { copy, download, paste, shareBrief } from '../share';
 import { store, useStore } from '../store';
@@ -22,6 +22,7 @@ export function Ai() {
   const [answer, setAnswer] = useState(s.incoming ?? '');
   const imp = useImport();
   const [step, setStep] = useState<'wish' | 'reply'>(s.incoming ? 'reply' : 'wish');
+  useEffect(() => { if (store.state.incoming) store.set({ incoming: null }); }, []); // ist übernommen
   const PANTRY = t('ai.pantryList').split(',').map((x) => x.trim()).filter(Boolean);
 
   const brief = () => buildAiBrief({
