@@ -29,7 +29,7 @@ Offline. Ohne Konto. Ohne Cloud. Mit Rezepten von deiner eigenen KI.
 
 **[pentolino.html herunterladen](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.html)** und öffnen. Eine einzige Datei, keine Installation, läuft offline in jedem aktuellen Browser unter Windows, macOS, Linux und Android.
 
-> **Stand heute:** Pentolino verbindet sich per **Bluetooth** direkt mit dem Compact (Chrome oder Edge unter Windows, macOS, Linux, Android). Das ist eine **Testversion**: Die Befehle sind am echten Gerät gemessen, ein ganzes Rezept noch nicht. Zum Ausprobieren gibt es einen eingebauten Simulator. Details unter [Aktueller Stand](#aktueller-stand).
+> **Stand heute:** Pentolino verbindet sich per **Bluetooth** direkt mit dem Compact (Chrome oder Edge unter Windows, macOS, Linux, Android). Das ist eine **Testversion**: Die Befehle sind am echten Gerät gemessen, ein ganzes Rezept noch nicht. Ohne Gerät hilft der Demo-Modus unter *Einstellungen → Gerät*. Details unter [Aktueller Stand](#aktueller-stand).
 
 **Verbinden:** Compact einschalten, Menü-Taste etwa 3 Sekunden halten, bis die Kochmützen-Taste blau blinkt, dann in Pentolino „Mit deinem Compact verbinden“ antippen. Den Start jedes Schritts bestätigst du mit der blinkenden Start-Taste am Gerät.
 
@@ -145,12 +145,12 @@ Du brauchst [Node.js](https://nodejs.org) ab Version 20.
 
 ```bash
 npm install
-npm run dev      # öffnet die App mit dem eingebauten Simulator
+npm run dev      # öffnet die App, mit ?demo in der Adresse im Demo-Modus
 npm run check    # Typprüfung und alle Tests
 npm run build    # PWA und pentolino.html in apps/app/dist
 ```
 
-Der Simulator ist ein **virtueller Compact**, physikalisch simuliert mit Heizleistung, Verdampfung, Waagenrauschen und Deckelschalter. Im Zeitraffer bis ×60 ist die Kürbissuppe in einer Minute fertig.
+Der Demo-Modus nutzt einen **virtuellen Compact**, physikalisch simuliert mit Heizleistung, Verdampfung, Waagenrauschen und Deckelschalter. Im Zeitraffer bis ×60 ist die Kürbissuppe in einer Minute fertig.
 
 ---
 

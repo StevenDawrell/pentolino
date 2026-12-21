@@ -50,10 +50,10 @@ function DevicePage() {
   const name = st.deviceAlias || info?.name || 'Monsieur Cuisine compact';
   const saveAlias = () => { store.settings({ deviceAlias: alias.trim() || undefined }); setEditing(false); };
   const sim = s.status.transport === 'sim';
-  /** Läuft der Simulator im Browser (nicht über den Server)? Dann Sim-Werkzeuge zeigen. */
+  /** Demo-Modus: Der Simulator läuft im Browser. */
   const local = simLink !== null;
-  const onBle = s.status.transport === 'ble';
-  const onServer = !!st.serverUrl && !onBle;
+  const onBle = s.status.transport === 'ble' && s.status.connected;
+  const onServer = s.status.transport === 'wlan';
   const rows: [string, string][] = [
     [t('dev.model'), info?.model ?? '–'],
     [t('dev.firmware'), info?.firmware ?? '–'],
@@ -89,10 +89,8 @@ function DevicePage() {
           <div class="row">
             <button type="button" class={`chip${onBle ? ' on' : ''}`} aria-pressed={onBle}
               onClick={() => { if (!onBle) void store.connectCompact(); }}>{t('conn.ble')}</button>
-            <button type="button" class={`chip${local ? ' on' : ''}`} aria-pressed={local}
-              onClick={() => { if (st.serverUrl) store.setConnection(null); else if (onBle) store.useSimulator(); }}>{t('dev.connSim')}</button>
             <button type="button" class={`chip${onServer ? ' on' : ''}`} aria-pressed={onServer}
-              onClick={() => { if (!onServer) store.setConnection(serverUrl); }}>{t('dev.connServer')}</button>
+              onClick={() => store.setConnection(onServer ? null : serverUrl)}>{t('dev.connServer')}</button>
           </div>
           <div class="row">
             <input class="field" value={serverUrl} aria-label={t('dev.serverUrl')} placeholder={`${DEFAULT_SERVER_URL}/?key=…`}
@@ -110,10 +108,10 @@ function DevicePage() {
           <p class="sub" style={{ margin: 0 }}>{t('dev.wlanNote')}</p>
         </div>
         {wlanOpen && <WlanSetup onClose={() => setWlanOpen(false)} />}
-        {/* SIM-ENTFERNEN: Zeitraffer des Simulators */}
+        <Toggle label={t('set.demo')} on={local} set={(on) => (st.serverUrl && !on ? store.setConnection(st.serverUrl) : store.setDemo(on))} />
+        <p class="sub" style={{ margin: 0 }}>{t('set.demoSub')}</p>
         {local && (
           <div class="sect">
-            <span class="lbl">{t('set.sim')}</span>
             <div class="row">
               {SPEEDS.map((n) => <button type="button" class={`chip${st.timeScale === n ? ' on' : ''}`} onClick={() => store.settings({ timeScale: n })}>{t('man.timeLapse', { n: String(n) })}</button>)}
             </div>

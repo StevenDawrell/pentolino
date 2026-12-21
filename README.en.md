@@ -20,7 +20,7 @@ Offline. No account. No cloud. Recipes from your own AI.
 
 **[Download pentolino.html](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.html)** and open it. A single file, no installation, works offline in any current browser on Windows, macOS, Linux and Android.
 
-> **Status:** Pentolino connects directly to the compact over **Bluetooth** (Chrome or Edge on Windows, macOS, Linux, Android). This is a **test version**: the commands were measured on a real device, a complete recipe has not been cooked yet. A built-in simulator lets you try the app without a machine. See [Current status](#current-status).
+> **Status:** Pentolino connects directly to the compact over **Bluetooth** (Chrome or Edge on Windows, macOS, Linux, Android). This is a **test version**: the commands were measured on a real device, a complete recipe has not been cooked yet. Without a machine, use the demo mode under *Settings → Device*. See [Current status](#current-status).
 
 **Connect:** switch the compact on, hold the menu button for about 3 seconds until the chef's hat button pulses blue, then tap “Connect to your compact” in Pentolino. Each step is confirmed with the flashing Start button on the machine.
 
@@ -42,7 +42,7 @@ The Monsieur Cuisine compact is a capable 1100 W kitchen machine with a scale, h
 
 ```bash
 npm install
-npm run dev     # app with the built-in physics simulator
+npm run dev     # opens the app, add ?demo to the address for demo mode
 npm run check   # typecheck and all tests
 ```
 

@@ -440,6 +440,9 @@ export class CookSession {
         // Am Gerät angehalten: Es steht, aber es ist noch Zeit übrig.
         else if (this.phase === 'running' && this.sawRunning && s.connected && !s.running && !s.turbo && s.remainingS > 0) this.phase = 'paused';
       }
+    } else if (this.phase === 'paused' && s.connected && !s.running && s.remainingS === 0) {
+      // Meldet das Gerät „steht“ einen Moment vor „Zeit abgelaufen“, sah das Ende kurz wie eine Pause aus.
+      this.stepDone(now);
     } else if (this.phase === 'done' && this.advanceAt !== null && now >= this.advanceAt) this.enter(this.index + 1);
   }
 

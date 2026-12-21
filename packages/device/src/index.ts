@@ -2,6 +2,7 @@ export * from './types';
 export * from './command';
 export * from './sim';
 export * from './link-sim';
+export * from './link-none';
 export * from './wire';
 export * from './link-wlan';
 export * from './access';

@@ -93,7 +93,7 @@ export function Cook() {
           <button type="button" class={`go${v.phase === 'running' ? ' pause' : ''}`} disabled={v.phase === 'done' && v.kind === 'machine'} onClick={onGo}>{goLabel}</button>
           <button type="button" class="ghost" onClick={() => void store.session?.skip()}>{t('cook.skip')}</button>
         </div>
-        {/* SIM-ENTFERNEN: Simulator-Hände (Einfüllen, Deckel) */}
+        {/* Demo-Modus: Simulator-Hände (Einfüllen, Deckel) */}
         {canHands && (
           <div class="row sim" style={{ justifyContent: 'center', padding: '8px', borderRadius: '14px' }}>
             {weighLike && v.measurable && (

@@ -284,4 +284,19 @@ describe('Echtes Gerät: Start per Taste', () => {
     link.tick(2);
     expect(s.phase).toBe('finished');
   });
+
+  it('erkennt das Ende auch, wenn „steht“ vor „Zeit abgelaufen“ gemeldet wird', async () => {
+    const link = new SimLink({ autoTick: false });
+    await link.connect();
+    const s = new CookSession({ schema: 'mc-compact-recipe/1', title: 'T', servings: 1, ingredients: [], steps: [{ type: 'cook', time_s: 60, speed: 1 }] }, link);
+    await s.start();
+    await s.confirm();
+    link.tick(59);
+    await link.send({ kind: 'pause' });
+    expect(s.phase).toBe('paused');
+    await link.send({ kind: 'set', time_s: 0 });
+    expect(s.phase).toBe('done');
+    link.tick(3);
+    expect(s.phase).toBe('finished');
+  });
 });

@@ -65,7 +65,7 @@ select{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--
 .brand b{font:inherit}
 .t-salbei .hero .sub,.t-markt .hero .sub,.t-apri .hero .sub{color:var(--herosub)}
 .hero .sub{color:var(--herosub)}
-/* SIM-ENTFERNEN */ .sim{border:1px dashed var(--bd)}
+/* Demo-Modus */ .sim{border:1px dashed var(--bd)}
 
 /* Bibliothek, Import, Formulare */
 .item .txt{flex:1;min-width:0;min-height:0;padding:0;border:0;background:none;display:flex;flex-direction:column;gap:2px}.item .txt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item .txt span{font-size:14px;color:var(--muted)}

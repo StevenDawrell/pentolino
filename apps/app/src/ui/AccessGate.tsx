@@ -66,6 +66,7 @@ export function AccessGate({ access }: { access: NonNullable<State['access']> })
             {t('acc.retry')}
           </button>
         )}
+        <button type="button" class="ghost" onClick={() => store.set({ access: null })}>{t('acc.later')}</button>
       </div>
     </div>
   );

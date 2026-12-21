@@ -2,6 +2,18 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [0.4.0] - 2026-12-21
+
+### Geändert
+
+- **Das echte Gerät ist jetzt der Normalfall.** Die App startet ohne Simulator. „Los geht’s“ und „Manuell“ verbinden bei Bedarf direkt mit dem Compact.
+- Den Simulator gibt es als **Demo ohne Gerät** unter *Einstellungen → Gerät*. Nach einem Neustart ist er wieder aus.
+- Der Hinweis auf fehlendes Bluetooth lässt sich schließen. Rezepte sind immer erreichbar.
+
+### Behoben
+
+- Das Ende eines Schritts wird auch erkannt, wenn das Gerät kurz vorher schon „steht“ meldet.
+
 ## [0.3.0] - 2026-12-21
 
 Testversion mit direkter Bluetooth-Verbindung zum Monsieur Cuisine compact. Die Befehle sind am echten Gerät gemessen, ein ganzes Rezept noch nicht.
@@ -52,5 +64,6 @@ Erste veröffentlichte Version. Läuft mit dem eingebauten Simulator; ein echtes
 - Beschädigte Bibliothekseinträge oder voller Speicher bringen die App nicht mehr zum Absturz.
 - Präparierte oder kaputte Eingaben bremsen den Import nicht mehr aus.
 
+[0.4.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.4.0
 [0.3.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.3.0
 [0.2.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.2.0

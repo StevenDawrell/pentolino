@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { CookSession, type AnnounceCode, type CookEvent, type CookView } from '@pentolino/cook';
-import { BleLink, SimLink, WlanLink, accessFromError, accessSteps, assessAccess, normalizeServerUrl, type AccessProblem, type AccessStep, type Command, type DeviceLink, type DeviceStatus, type LinkKind, type Platform } from '@pentolino/device';
+import { BleLink, NoLink, SimLink, WlanLink, accessFromError, accessSteps, assessAccess, normalizeServerUrl, type AccessProblem, type AccessStep, type Command, type DeviceLink, type DeviceStatus, type LinkKind, type Platform } from '@pentolino/device';
 import { hasBluetooth, pickCompact } from './bluetooth';
 import { buzz, type Haptic } from './haptics';
 import { devPreview, onBluetoothChange, probeAccess } from './access';
@@ -24,7 +24,7 @@ export interface Settings {
   weighAuto: boolean;
   /** Erlaubte Übermenge beim Wiegen in Prozent. */
   weighTolerancePct: number;
-  /** SIM-ENTFERNEN: Zeitraffer gibt es nur im Simulator. */
+  /** Zeitraffer im Demo-Modus. */
   timeScale: number;
   /** Bildschirm beim Kochen anlassen (Screen Wake Lock). */
   wakeLock: boolean;
@@ -34,7 +34,7 @@ export interface Settings {
   speechRate: number;
   /** Eigener Name für das Gerät, nur in Pentolino. */
   deviceAlias?: string;
-  /** Adresse des lokalen Servers (ws://…). Leer = Simulator im Browser. */
+  /** Adresse des lokalen Servers (ws://…). Leer = Bluetooth. */
   serverUrl?: string;
 }
 
@@ -111,19 +111,19 @@ const defaultSettings: Settings = {
 
 const storedSettings = load<Partial<Settings>>(LS_SETTINGS, {});
 /** `?server=ws://…` in der Adresse hat Vorrang (schnelles Testen). */
-const serverParam = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('server');
+const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+const serverParam = query.get('server');
 const initialServerUrl = normalizeServerUrl(serverParam ?? storedSettings.serverUrl ?? '');
 
 /**
- * Die aktive Verbindung. Ist eine Server-Adresse gesetzt, geht es über WLAN zum
- * lokalen Server, sonst über den eingebauten Simulator.
- * SIM-ENTFERNEN: Später tritt hier der echte Geräte-Adapter an die Stelle des Simulators.
+ * Die aktive Verbindung. Ohne Server-Adresse wartet die App auf Bluetooth, denn das darf nur
+ * nach einem Tipp verbinden. Den Simulator gibt es nur im Demo-Modus (Einstellungen oder `?demo`).
  */
 export let link: DeviceLink = initialServerUrl
   ? new WlanLink({ url: initialServerUrl })
-  : new SimLink({ scaleNoiseG: 1, timeScale: storedSettings.timeScale ?? defaultSettings.timeScale });
+  : query.has('demo') ? new SimLink({ scaleNoiseG: 1, timeScale: storedSettings.timeScale ?? defaultSettings.timeScale }) : new NoLink();
 
-/** Nur gesetzt, wenn der Simulator im Browser läuft (für Simulator-Hände, Zeitraffer). */
+/** Nur im Demo-Modus gesetzt (für Simulator-Hände, Zeitraffer). */
 export let sim: SimLink | null = link instanceof SimLink ? link : null;
 
 /** Wie sich eine Ansage anfühlt. Alles andere ist ein normaler Schrittwechsel. */
@@ -164,12 +164,12 @@ class Store {
 
   /**
    * Prüft die Freigaben, aber nur die, die die Verbindung wirklich braucht.
-   * Der Simulator braucht keine, dann wird gar nicht erst gefragt.
+   * Ohne Gerät und im Demo-Modus wird gar nicht erst gefragt: Rezepte gehen immer.
    */
   async checkAccess(): Promise<void> {
     const dev = devPreview();
     const need: LinkKind = link.status.transport;
-    if (!dev && need === 'sim') {
+    if (!dev && (need === 'sim' || link instanceof NoLink)) {
       if (this.state.access) this.set({ access: null });
       return;
     }
@@ -186,7 +186,7 @@ class Store {
     void probeAccess().then((p) => this.set({ access: { problem, platform: p.platform, steps: accessSteps(problem, p) } }));
   }
 
-  /** Tauscht die Verbindung im laufenden Betrieb, z. B. Simulator gegen echtes Gerät. */
+  /** Tauscht die Verbindung im laufenden Betrieb, z. B. Demo gegen echtes Gerät. */
   private useLink(next: DeviceLink): void {
     if (this.session) this.endCooking();
     this.unlisten();
@@ -210,6 +210,7 @@ class Store {
       const ble = new BleLink(port);
       await ble.connect();
       this.useLink(ble);
+      if (this.state.settings.serverUrl) this.settings({ serverUrl: undefined });
       this.toast(this.t('conn.ready', { name: port.name }));
       buzz('done');
     } catch (e) {
@@ -220,9 +221,10 @@ class Store {
     }
   }
 
-  /** Zurück zum Simulator. */
-  useSimulator(): void {
-    const next = new SimLink({ scaleNoiseG: 1, timeScale: this.state.settings.timeScale });
+  /** Demo-Modus an oder aus. Bewusst nicht gespeichert: Beim nächsten Start geht es wieder ums echte Gerät. */
+  setDemo(on: boolean): void {
+    if (on === (sim !== null)) return;
+    const next = on ? new SimLink({ scaleNoiseG: 1, timeScale: this.state.settings.timeScale }) : new NoLink();
     void next.connect();
     this.useLink(next);
   }
@@ -255,7 +257,7 @@ class Store {
   }
 
   /**
-   * Verbindung umschalten: `null` = Simulator, sonst Adresse des lokalen Servers.
+   * Verbindung umschalten: `null` = Bluetooth, sonst Adresse des lokalen Servers.
    * Die Verbindung wird beim Start gewählt, darum lädt die App einmal neu.
    */
   setConnection(url: string | null): void {
@@ -292,6 +294,10 @@ class Store {
   async startCooking(): Promise<void> {
     const entry = this.current;
     if (!entry) return;
+    if (link instanceof NoLink) {
+      await this.connectCompact();
+      if (link instanceof NoLink) return; // abgebrochen oder fehlgeschlagen, steht schon da
+    }
     this.session?.dispose();
     // Läuft noch etwas (z. B. aus „Manuell“), erst anhalten. Neues Rezept, sauberer Anfang.
     if (link.status.running && !(await this.send({ kind: 'stop' }))) return;

@@ -30,7 +30,10 @@ export function Manual() {
   const speedMax = Math.min(hot ? LIMITS.hotSpeedMax : LIMITS.speedMax, maxSpeed(temp, reverse));
   const spd = Math.min(speed, speedMax);
 
-  const send = (p: { temp_c?: number | null; time_s?: number; speed?: number; reverse?: boolean }) => void store.send({ kind: 'set', ...p });
+  const send = (p: { temp_c?: number | null; time_s?: number; speed?: number; reverse?: boolean }) => {
+    // Ohne Gerät darf man die Regler bewegen, gesendet wird dann erst beim Start.
+    if (st.connected) void store.send({ kind: 'set', ...p });
+  };
   const chT = (v: number | null) => { setTemp(v); send({ temp_c: v }); };
   const chTime = (v: number) => { const x = Math.max(0, Math.min(LIMITS.timeMaxS, v)); setTime(x); send({ time_s: x }); };
   const chSpeed = (v: number) => { const x = Math.max(1, Math.min(speedMax, v)); setSpeed(x); send({ speed: x }); };
@@ -78,7 +81,7 @@ export function Manual() {
             <span class="bar b"><i style={{ width: pct(st.scaleG, LIMITS.scaleMaxG) }} /></span>
           </div>
         </div>
-        {/* SIM-ENTFERNEN: Simulator-Hände (+100 g, Deckel) */}
+        {/* Demo-Modus: Simulator-Hände (+100 g, Deckel) */}
         {simLink && (
           <div class="row sim m-sim">
             <button type="button" class="ghost small" onClick={() => simLink?.hands((x) => x.addContent(100))}>{t('man.simAdd')}</button>
@@ -125,8 +128,10 @@ export function Manual() {
       {isMachineError(st.error) && <div class="hint" role="alert">{t(`err.${st.error}`)}</div>}
       {st.awaitingStart && <div class="hint blue" role="alert">{t('cook.pressStart')}</div>}
       <div class="dock m-run">
-        <button type="button" class={`go${st.running ? ' pause' : ''}`} onClick={() => void toggle()}>{st.running ? t('cook.pause') : t('cook.start')}</button>
-        <button type="button" class="ghost" onClick={() => void store.send({ kind: 'tare' })}>{t('man.tare')}</button>
+        {st.connected
+          ? <button type="button" class={`go${st.running ? ' pause' : ''}`} onClick={() => void toggle()}>{st.running ? t('cook.pause') : t('cook.start')}</button>
+          : <button type="button" class="go" onClick={() => void store.connectCompact()}>{t('home.quick.connect')}</button>}
+        <button type="button" class="ghost" disabled={!st.connected} onClick={() => void store.send({ kind: 'tare' })}>{t('man.tare')}</button>
       </div>
     </div>
   );
