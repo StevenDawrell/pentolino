@@ -373,7 +373,8 @@ class Store {
       this.toast(this.t(`reject.${r.reason}`));
       buzz('failed');
     } else if (r.confirm) {
-      this.toast(cmd.kind === 'turbo' ? this.t('cook.holdTurbo', { seconds: cmd.time_s }) : this.t('cook.pressStart'), 8000);
+      // Beim Start zeigt der Bildschirm den Hinweis selbst, solange das Gerät wartet.
+      if (cmd.kind === 'turbo') this.toast(this.t('cook.holdTurbo', { seconds: cmd.time_s }), 8000);
       buzz('pressStart');
     }
     return r.ok;
