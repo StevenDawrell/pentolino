@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { CookSession, type CookEvent, type CookView } from '@pentolino/cook';
-import { SimLink, WlanLink, accessFromError, accessSteps, assessAccess, type AccessProblem, type AccessStep, type DeviceLink, type DeviceStatus, type LinkKind, type Platform } from '@pentolino/device';
+import { SimLink, WlanLink, accessFromError, accessSteps, assessAccess, normalizeServerUrl, type AccessProblem, type AccessStep, type Command, type DeviceLink, type DeviceStatus, type LinkKind, type Platform } from '@pentolino/device';
 import { devPreview, onBluetoothChange, probeAccess } from './access';
 import { createI18n, resolveLocale, type I18n, type MessageKey } from '@pentolino/i18n';
-import { validateRecipe, type Recipe } from '@pentolino/recipe';
+import { validateRecipe, WEIGH_TOLERANCE_PCT, type Recipe } from '@pentolino/recipe';
 import example from '../../../examples/kuerbis-ingwer-suppe.json';
 import { speak } from './speech';
 import { keepAwake } from './wakelock';
@@ -18,6 +18,10 @@ export interface Settings {
   voice: boolean;
   /** −0,3 … +0,3 */
   saltAdj: number;
+  /** Nach dem Wiegen von selbst weiterschalten. */
+  weighAuto: boolean;
+  /** Erlaubte Übermenge beim Wiegen in Prozent. */
+  weighTolerancePct: number;
   /** SIM-ENTFERNEN: Zeitraffer gibt es nur im Simulator. */
   timeScale: number;
   /** Bildschirm beim Kochen anlassen (Screen Wake Lock). */
@@ -71,6 +75,20 @@ function load<T>(key: string, fallback: T): T {
   }
 }
 
+/** `false`, wenn der Browser nichts speichern lässt (voll oder privater Modus). */
+function persist(key: string, value: unknown): boolean {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Beschädigte Einträge überspringen, statt die App beim Start abstürzen zu lassen. */
+const isEntry = (e: LibraryEntry | null | undefined): e is LibraryEntry =>
+  typeof e?.id === 'string' && typeof e.recipe?.title === 'string' && Array.isArray(e.recipe.ingredients) && Array.isArray(e.recipe.steps);
+
 const exampleEntry = (): LibraryEntry => {
   const r = validateRecipe(example);
   return { id: 'example-kuerbis', recipe: r.recipe!, addedAt: 0 };
@@ -81,6 +99,8 @@ const defaultSettings: Settings = {
   theme: typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: light)').matches ? 'apri' : 'dark',
   voice: true,
   saltAdj: 0,
+  weighAuto: true,
+  weighTolerancePct: WEIGH_TOLERANCE_PCT,
   timeScale: 10,
   wakeLock: true,
   vibrate: true,
@@ -90,7 +110,7 @@ const defaultSettings: Settings = {
 const storedSettings = load<Partial<Settings>>(LS_SETTINGS, {});
 /** `?server=ws://…` in der Adresse hat Vorrang (schnelles Testen). */
 const serverParam = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('server');
-const initialServerUrl = serverParam ?? storedSettings.serverUrl;
+const initialServerUrl = normalizeServerUrl(serverParam ?? storedSettings.serverUrl ?? '');
 
 /**
  * Die aktive Verbindung. Ist eine Server-Adresse gesetzt, geht es über WLAN zum
@@ -112,7 +132,8 @@ class Store {
 
   constructor() {
     const settings = { ...defaultSettings, ...storedSettings };
-    const library = load<LibraryEntry[]>(LS_LIBRARY, []);
+    const stored = load<LibraryEntry[]>(LS_LIBRARY, []);
+    const library = Array.isArray(stored) ? stored.filter(isEntry) : [];
     if (!library.length) library.push(exampleEntry());
     this.i18n = createI18n(settings.locale);
     if (sim) sim.timeScale = settings.timeScale;
@@ -122,7 +143,10 @@ class Store {
       incoming: new URLSearchParams(location.search).get('text'), egg: false,
       access: null,
     };
-    if (this.state.incoming) this.state.tab = 'ai';
+    if (this.state.incoming) {
+      this.state.tab = 'ai';
+      history.replaceState(null, '', location.pathname); // sonst käme der Text bei jedem Neuladen wieder
+    }
     link.subscribe((status) => this.set({ status }));
     void link.connect();
     void this.checkAccess();
@@ -172,7 +196,8 @@ class Store {
 
   settings(p: Partial<Settings>): void {
     const settings = { ...this.state.settings, ...p };
-    localStorage.setItem(LS_SETTINGS, JSON.stringify(settings));
+    if (!persist(LS_SETTINGS, settings)) this.toast(this.t('app.storageFull'));
+    this.session?.configure({ saltAdj: settings.saltAdj, weighTolerancePct: settings.weighTolerancePct, autoAdvance: settings.weighAuto });
     if (p.locale) this.i18n = createI18n(settings.locale);
     if (p.timeScale && sim) sim.timeScale = settings.timeScale;
     if (p.wakeLock !== undefined && this.session) keepAwake(p.wakeLock);
@@ -185,14 +210,15 @@ class Store {
    * Die Verbindung wird beim Start gewählt, darum lädt die App einmal neu.
    */
   setConnection(url: string | null): void {
-    const serverUrl = url?.trim() || undefined;
-    const settings = { ...this.state.settings, serverUrl };
-    localStorage.setItem(LS_SETTINGS, JSON.stringify(settings));
-    location.reload();
+    const serverUrl = url === null ? undefined : normalizeServerUrl(url);
+    if (serverUrl === null) return this.toast(this.t('dev.badUrl'));
+    if (!persist(LS_SETTINGS, { ...this.state.settings, serverUrl })) return this.toast(this.t('app.storageFull'));
+    // `?server=` in der Adresse hätte sonst weiter Vorrang.
+    location.replace(location.pathname);
   }
 
   saveLibrary(library: LibraryEntry[]): void {
-    localStorage.setItem(LS_LIBRARY, JSON.stringify(library));
+    if (!persist(LS_LIBRARY, library)) this.toast(this.t('app.storageFull'));
     this.set({ library });
   }
 
@@ -203,9 +229,9 @@ class Store {
     return entries;
   }
 
-  toast(msg: string): void {
+  toast(msg: string, ms = 3500): void {
     this.set({ toast: msg });
-    setTimeout(() => this.state.toast === msg && this.set({ toast: null }), 3500);
+    setTimeout(() => this.state.toast === msg && this.set({ toast: null }), ms);
   }
 
   openRecipe(id: string): void {
@@ -218,9 +244,13 @@ class Store {
     const entry = this.current;
     if (!entry) return;
     this.session?.dispose();
+    // Läuft noch etwas (z. B. aus „Manuell“), erst anhalten. Neues Rezept, sauberer Anfang.
+    if (link.status.running && !(await this.send({ kind: 'stop' }))) return;
     const s = new CookSession(entry.recipe, link, {
       servings: this.state.servings,
       saltAdj: this.state.settings.saltAdj,
+      weighTolerancePct: this.state.settings.weighTolerancePct,
+      autoAdvance: this.state.settings.weighAuto,
       onEvent: (e) => this.onCookEvent(e),
     });
     this.session = s;
@@ -244,13 +274,20 @@ class Store {
     } else if (e.type === 'finished') {
       this.set({ screen: 'done' });
     } else if (e.type === 'rejected') {
-      this.toast(e.reason === 'lid_open' ? i.t('cook.lidOpen') : e.reason);
+      this.toast(i.t(`reject.${e.reason}`));
     }
   }
 
+  /** Befehl ans Gerät. Eine Ablehnung sieht der Nutzer immer, sie verschwindet nie still. */
+  async send(cmd: Command): Promise<boolean> {
+    const r = await link.send(cmd);
+    if (!r.ok) this.toast(this.t(`reject.${r.reason}`));
+    return r.ok;
+  }
+
   async emergencyStop(): Promise<void> {
-    if (this.session) await this.session.emergencyStop();
-    else await link.send({ kind: 'stop' });
+    const r = await (this.session?.emergencyStop() ?? link.send({ kind: 'stop' }));
+    if (!r.ok) this.toast(this.t('cook.stopFailed'), 10_000);
   }
 
   endCooking(): void {

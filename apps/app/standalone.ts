@@ -1,4 +1,7 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
+import { cspMeta } from './offline.ts';
 
 /**
  * Erzeugt zusätzlich `dist/pentolino.html`: eine einzelne Datei mit eingebettetem
@@ -41,17 +44,22 @@ export function standalone(fileName = 'pentolino.html'): Plugin {
       // Modul-Skripte aus dem <head> entfernen und eingebettet ans Body-Ende setzen.
       out = out.replace(/<script type="module"[^>]*src="\.\/assets\/[^"]+\.js"[^>]*><\/script>/g, '');
       const scripts: string[] = [];
+      const hashes: string[] = [];
       for (const m of String(html.source).matchAll(/<script type="module"[^>]*src="\.\/(assets\/[^"]+\.js)"/g)) {
         const chunk = m[1] ? bundle[m[1]] : undefined;
         if (chunk && chunk.type === 'chunk') {
           const code = chunk.code.replace(/\/\/# sourceMappingURL=.*$/m, '').replace(/<\/script/gi, '<\\/script');
+          hashes.push(`'sha256-${createHash('sha256').update(code).digest('base64')}'`);
           scripts.push(`<script type="module">${code}</script>`);
         }
       }
       out = out
         .replace(/<link rel="modulepreload"[^>]*>/g, '')
-        .replace(/<link rel="manifest"[^>]*>/g, '')
-        .replace('</body>', `${scripts.join('\n')}\n</body>`);
+        .replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>/g, '')
+        .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, () => cspMeta(hashes.join(' ')))
+        .replace('href="icon.svg"', () => `href="data:image/svg+xml;base64,${readFileSync(new URL('public/icon.svg', import.meta.url)).toString('base64')}"`)
+        // Als Funktion: Im Programmtext vorkommende `$&` oder `$'` würden sonst ersetzt.
+        .replace('</body>', () => `${scripts.join('\n')}\n</body>`);
 
       this.emitFile({ type: 'asset', fileName, source: out });
     },

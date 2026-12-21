@@ -9,6 +9,7 @@
  * Richtung Server → App: `info`, `status`, `result`.
  * Richtung App → Server: `cmd`.
  */
+import { checkCommand } from './command';
 import type { Command, CommandResult, DeviceInfo, DeviceStatus } from './types';
 
 export type ServerMessage =
@@ -56,35 +57,71 @@ export function offlineStatus(): DeviceStatus {
   };
 }
 
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+function parse(data: string): Obj | null {
+  try {
+    const v: unknown = JSON.parse(data);
+    return isObj(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+const NUMBERS = ['scaleG', 'tempC', 'speed', 'timerS', 'remainingS', 'clockS'] as const satisfies readonly (keyof DeviceStatus)[];
+const FLAGS = ['connected', 'lidClosed', 'turbo', 'reverse', 'running'] as const satisfies readonly (keyof DeviceStatus)[];
+const isStatus = (v: unknown): boolean => isObj(v)
+  && NUMBERS.every((k) => Number.isFinite(v[k]))
+  && FLAGS.every((k) => typeof v[k] === 'boolean')
+  && (v.targetTempC === null || Number.isFinite(v.targetTempC));
+
+/** Prüft eine Nachricht vom Server. `null` = unbrauchbar, wird übergangen. */
+export function parseServerMessage(data: string): ServerMessage | null {
+  const m = parse(data);
+  if (!m) return null;
+  const ok = m.t === 'status' ? isStatus(m.status)
+    : m.t === 'info' ? m.info === null || isObj(m.info)
+    : m.t === 'result' && Number.isInteger(m.id) && isObj(m.result) && typeof m.result.ok === 'boolean';
+  return ok ? (m as unknown as ServerMessage) : null;
+}
+
+/** Das Minimum, das ein Gerät zum Bedienen über einen Kanal braucht. */
+export interface ServableLink {
+  readonly info: DeviceInfo | null;
+  readonly status: DeviceStatus;
+  send(cmd: Command): Promise<CommandResult>;
+  subscribe(fn: (s: DeviceStatus) => void): () => void;
+}
+
 /**
- * Serverseitige Brücke: hängt einen beliebigen `DeviceLink` (z. B. den
- * Simulator, später den echten Geräte-Adapter) an einen Kanal und spricht den
- * Draht-Vertrag. Damit ist der lokale Server nur noch wenige Zeilen.
+ * Serverseitige Brücke: hängt ein Gerät (Simulator, später der echte Adapter) an einen
+ * Kanal. Befehle werden geprüft, bevor sie das Gerät erreichen. Der Status geht auch
+ * ohne Änderung alle `keepAliveMs` hinaus, daran erkennt die App eine tote Leitung.
  */
-export function serveLink(
-  link: {
-    readonly info: DeviceInfo | null;
-    readonly status: DeviceStatus;
-    send(cmd: Command): Promise<CommandResult>;
-    subscribe(fn: (s: DeviceStatus) => void): () => void;
-  },
-  channel: Channel,
-): () => void {
-  const push = (m: ServerMessage) => channel.send(JSON.stringify(m));
-  push({ t: 'info', info: link.info });
-  const unsub = link.subscribe((status) => push({ t: 'status', status }));
-  const prev = channel.onmessage;
-  channel.onmessage = (data) => {
-    prev?.(data);
-    let msg: ClientMessage;
+export function serveLink(link: ServableLink, channel: Channel, { keepAliveMs = 5000 } = {}): () => void {
+  let closed = false;
+  const push = (m: ServerMessage) => { if (!closed) channel.send(JSON.stringify(m)); };
+  const answer = async (id: number, cmd: unknown) => {
+    const refused = checkCommand(cmd);
+    let result: CommandResult;
     try {
-      msg = JSON.parse(data) as ClientMessage;
+      result = refused ? { ok: false, reason: refused } : await link.send(cmd as Command);
     } catch {
-      return;
+      result = { ok: false, reason: 'not_connected' };
     }
-    if (msg.t === 'cmd') {
-      void link.send(msg.cmd).then((result) => push({ t: 'result', id: msg.id, result }));
-    }
+    push({ t: 'result', id, result });
   };
-  return unsub;
+  channel.onmessage = (data) => {
+    const m = parse(data);
+    if (m?.t === 'cmd' && Number.isInteger(m.id)) void answer(m.id as number, m.cmd);
+  };
+  push({ t: 'info', info: link.info });
+  const unsubscribe = link.subscribe((status) => push({ t: 'status', status }));
+  const timer = setInterval(() => push({ t: 'status', status: link.status }), keepAliveMs);
+  return () => {
+    closed = true;
+    clearInterval(timer);
+    unsubscribe();
+  };
 }

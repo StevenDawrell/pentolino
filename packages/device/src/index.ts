@@ -1,4 +1,5 @@
 export * from './types';
+export * from './command';
 export * from './sim';
 export * from './link-sim';
 export * from './wire';

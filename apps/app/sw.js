@@ -1,11 +1,13 @@
 // Offline zuerst: einmal geladen, läuft Pentolino ohne Netz. Neue Versionen werden im Hintergrund geholt.
-const CACHE = 'pentolino-v1';
+// __VERSION__ und __FILES__ füllt der Build (offline.ts): Jede Version bringt ihre Dateiliste und einen eigenen Speicher mit.
+const CACHE = 'pentolino-__VERSION__';
+const FILES = __FILES__;
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg'])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('pentolino-') && k !== CACHE).map((k) => caches.delete(k)))));
   self.clients.claim();
 });
 self.addEventListener('fetch', (e) => {
@@ -19,7 +21,7 @@ self.addEventListener('fetch', (e) => {
           if (res.ok) cache.put(req, res.clone());
           return res;
         })
-        .catch(() => hit);
+        .catch(() => hit ?? Response.error());
       return hit ?? net;
     }),
   );

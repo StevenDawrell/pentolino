@@ -22,7 +22,8 @@ type DraftStep = DraftWeigh | Exclude<Step, { type: 'weigh' }>;
 // ---------- Mengen und Einheiten ----------
 
 const FRACTIONS: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125 };
-const NUM = '(?:\\d+\\/\\d+|\\d+(?:[.,]\\d+)?(?:\\s+\\d+\\/\\d+)?|\\d*\\s?[½¼¾⅓⅔⅛])';
+/** Stellenzahl begrenzt, damit endlose Ziffernfolgen den Leser nicht ausbremsen. */
+const NUM = '(?:\\d{1,3}\\/\\d{1,3}|\\d{1,6}(?:[.,]\\d{1,3})?(?:\\s+\\d{1,3}\\/\\d{1,3})?|\\d{0,6}\\s?[½¼¾⅓⅔⅛])';
 const UNIT_WORDS: [RegExp, Unit, number][] = [
   [/^(g|gr\.?|gramm)$/i, 'g', 1], [/^kg$/i, 'g', 1000],
   [/^(ml|milliliter)$/i, 'ml', 1], [/^cl$/i, 'ml', 10], [/^(l|liter)$/i, 'ml', 1000],
@@ -141,8 +142,8 @@ function readIngredients(lines: string[], equipment: string[]): DraftIngredient[
 // ---------- Maschinen-Einstellungen ----------
 
 interface Settings { program?: string; temp?: number; time?: number; speed?: number; ramp?: number; reverse: boolean }
-const DURATION = '(\\d+(?:[.,]\\d+)?)\\s*(Sekunden?|Sek|Minuten?|Min|Stunden?|Std)\\.?';
-const TOKEN = '(?:Linkslauf|Rechtslauf|[A-ZÄÖÜ][a-zäöü]+-Taste|\\d{2,3}\\s*(?:°\\s*C|℃)|\\d+(?:[.,]\\d+)?\\s*(?:Sekunden?|Sek\\.?|Minuten?|Min\\.?|Stunden?|Std\\.?)|Stufe\\s*\\d{1,2}(?:\\s*[-–→]\\s*\\d{1,2})?)';
+const DURATION = '(\\d{1,5}(?:[.,]\\d{1,3})?)\\s*(Sekunden?|Sek|Minuten?|Min|Stunden?|Std)\\.?';
+const TOKEN = '(?:Linkslauf|Rechtslauf|[A-ZÄÖÜ][a-zäöü]+-Taste|\\d{2,3}\\s*(?:°\\s*C|℃)|\\d{1,5}(?:[.,]\\d{1,3})?\\s*(?:Sekunden?|Sek\\.?|Minuten?|Min\\.?|Stunden?|Std\\.?)|Stufe\\s*\\d{1,2}(?:\\s*[-–→]\\s*\\d{1,2})?)';
 const SETTINGS = new RegExp(`${TOKEN}(?:\\s*\\/\\s*${TOKEN})*`, 'g');
 
 function seconds(n: string, unit: string): number {
@@ -229,12 +230,16 @@ const stem = (word: string): string => {
 };
 const FORM_SUFFIX = /(streifen|stückchen|stücken|stücke|würfeln|würfel|scheiben|ringen|ringe|hälften|viertel|blättchen|blätter|-)$/;
 
+const stemCache = new WeakMap<DraftIngredient, string[]>();
 function stemsOf(g: DraftIngredient): string[] {
+  const cached = stemCache.get(g);
+  if (cached) return cached;
   const words = g.name.split(/[,(]/)[0]!.trim().split(/\s+/);
   const first = words[0]!;
   const last = words.at(-1)!;
   const out = [stem(first), ...first.split('-').filter((h) => h.length >= 4).map(stem)];
   if (words.length > 1 && last.length >= 4 && /^[A-ZÄÖÜ]/.test(last)) out.push(stem(last));
+  stemCache.set(g, out);
   return out;
 }
 
@@ -477,8 +482,8 @@ export function textToRecipe(raw: string): TextImport | null {
   const title = findTitle(lines).slice(0, 120);
   if (!title) note('no_title');
 
-  const ids = new Map<DraftIngredient, string>();
-  for (const g of ings) ids.set(g, uniqueId(g.name, new Set(ids.values())));
+  const taken = new Set<string>();
+  const ids = new Map(ings.map((g) => [g, uniqueId(g.name, taken)]));
   const ingredients = ings.map((g): Ingredient => ({ id: ids.get(g)!, name: g.name, amount: g.amount, unit: g.unit, ...(g.note && { note: g.note }) }));
   const info = [...new Set(equipment.map((e) => e.trim()).filter(Boolean))].filter((e, _, all) => !all.some((o) => o !== e && o.toLowerCase().includes(e.toLowerCase())));
   const recipeNotes = [...(info.length ? [`Zubehör: ${info.join(', ')}`] : []), ...tips].join('\n');
@@ -508,6 +513,7 @@ function uniqueId(name: string, taken: Set<string>): string {
     .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'zutat';
   let id = base;
   for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  taken.add(id);
   return id;
 }
 

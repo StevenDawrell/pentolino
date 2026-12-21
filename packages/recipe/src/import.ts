@@ -74,7 +74,7 @@ function findSchemaOrg(v: unknown): Obj[] {
 
 /** Schreibt die Daten als Rezepttext, damit derselbe Leser Einstellungen und Zutaten erkennt. */
 function fromSchemaOrg(r: Obj): ImportItem[] {
-  const plain = (v: unknown) => decodeEntities(String(v).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+  const plain = (v: unknown) => decodeEntities(String(v).replace(/<[^<>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
   const instructions = (v: unknown): string[] => list(v).flatMap((x) => {
     if (typeof x === 'string') return [plain(x)];
     if (!isObj(x)) return [];
@@ -93,18 +93,40 @@ function fromSchemaOrg(r: Obj): ImportItem[] {
 }
 
 function fromHtml(html: string): ImportItem[] {
-  const linked = [...html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].flatMap((m) => {
+  const { rest, scripts } = cutElements(html);
+  const linked = scripts.flatMap((json) => {
     try {
-      return findSchemaOrg(JSON.parse(m[1]!));
+      return findSchemaOrg(JSON.parse(json));
     } catch {
       return [];
     }
   });
   if (linked.length) return linked.flatMap(fromSchemaOrg);
-  return fromText(decodeEntities(html
-    .replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<\/?(br|p|div|li|h\d|tr)(\s[^>]*)?\/?>/gi, '\n')
-    .replace(/<[^>]+>/g, ' ')));
+  return fromText(decodeEntities(rest
+    .replace(/<\/?(br|p|div|li|h\d|tr)(\s[^<>]*)?\/?>/gi, '\n')
+    .replace(/<[^<>]+>/g, ' ')));
+}
+
+/**
+ * Schneidet Elemente ohne lesbaren Text heraus und sammelt dabei die JSON-LD-Blöcke.
+ * Ein einziger Durchlauf: Auch kaputte oder riesige Seiten bleiben schnell.
+ */
+function cutElements(html: string): { rest: string; scripts: string[] } {
+  const low = html.toLowerCase();
+  const scripts: string[] = [];
+  let rest = '';
+  let at = 0;
+  for (const m of html.matchAll(/<(script|style|noscript|svg)(?=[\s>])/gi)) {
+    if (m.index < at) continue;
+    const tag = m[1]!.toLowerCase();
+    const body = html.indexOf('>', m.index) + 1;
+    const end = body ? low.indexOf(`</${tag}`, body) : -1;
+    rest += `${html.slice(at, m.index)} `;
+    if (end < 0) return { rest, scripts }; // nie geschlossen: Der Rest ist kein lesbarer Text
+    if (tag === 'script' && low.slice(m.index, body).includes('application/ld+json')) scripts.push(html.slice(body, end));
+    at = end + tag.length + 2;
+  }
+  return { rest: rest + html.slice(at), scripts };
 }
 
 const ENTITIES: Record<string, string> = {

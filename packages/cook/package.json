@@ -1,10 +1,15 @@
 {
   "name": "@pentolino/cook",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Zauberkochen: führt ein geprüftes Rezept Schritt für Schritt am Gerät aus.",
-  "exports": { ".": "./src/index.ts" },
-  "dependencies": { "@pentolino/device": "*", "@pentolino/recipe": "*" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@pentolino/device": "*",
+    "@pentolino/recipe": "*"
+  },
   "license": "MIT"
 }

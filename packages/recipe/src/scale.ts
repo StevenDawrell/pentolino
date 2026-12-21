@@ -62,6 +62,22 @@ export function adaptFactor(planned: number, got: number, tolerance = ADAPT_TOLE
   return Math.abs(f - 1) > tolerance ? f : 1;
 }
 
+/** Erlaubte Übermenge beim Wiegen, wenn nichts eingestellt ist: 5 g bei 50 g. */
+export const WEIGH_TOLERANCE_PCT = 10;
+/** Feiner misst die Waage nicht zuverlässig. */
+const SCALE_STEP_G = 2;
+
+/**
+ * Bereich, in dem eine Menge als getroffen gilt. Nach oben zählt die eingestellte Toleranz
+ * in Prozent, nach unten fest 2 %. Bei winzigen Mengen muss trotzdem etwas in den Topf.
+ */
+export function weighWindow(targetG: number, tolerancePct = WEIGH_TOLERANCE_PCT): { min: number; max: number } {
+  return {
+    min: targetG - Math.max(Math.min(SCALE_STEP_G, targetG / 4), targetG * 0.02),
+    max: targetG + Math.max(SCALE_STEP_G, (targetG * tolerancePct) / 100),
+  };
+}
+
 /**
  * Würzen nach Gewicht. `contentG` ist der gewogene Inhalt im Topf,
  * `profileAdj` die persönliche Anpassung (−0,1 = 10 % weniger Salz).

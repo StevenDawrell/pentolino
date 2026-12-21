@@ -15,7 +15,7 @@ Pentolino richtet sich nach den Ländern, in denen es den Monsieur Cuisine gibt.
 
 Regionen teilen sich einen Text. Zahlen, Zeiten und die Sprache der Ansagen kommen über `Intl` und `speechSynthesis` aus dem Regionscode.
 
-> **Bitte prüfen:** FR, IT, ES und EN wurden zunächst maschinell erstellt. Muttersprachler gesucht, siehe [CONTRIBUTING.md](../CONTRIBUTING.md).
+> FR, IT, ES und EN sind maschinell übersetzt und noch nicht von Muttersprachlern geprüft.
 
 ## Welle 2 (geplant)
 

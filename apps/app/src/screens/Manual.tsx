@@ -1,6 +1,6 @@
 import { LIMITS } from '@pentolino/recipe';
 import { useState } from 'preact/hooks';
-import { link, sim as simLink, store, useStore } from '../store';
+import { sim as simLink, store, useStore } from '../store';
 
 const TEMPS = [null, 50, 70, 90, 100, 120] as const;
 const TIMES = [30, 60, 300, 600, 1200, 1800];
@@ -27,15 +27,14 @@ export function Manual() {
   const speedMax = hot ? LIMITS.hotSpeedMax : LIMITS.speedMax;
   const spd = Math.min(speed, speedMax);
 
-  const send = (p: { temp_c?: number | null; time_s?: number; speed?: number; reverse?: boolean }) => void link.send({ kind: 'set', ...p });
+  const send = (p: { temp_c?: number | null; time_s?: number; speed?: number; reverse?: boolean }) => void store.send({ kind: 'set', ...p });
   const chT = (v: number | null) => { setTemp(v); send({ temp_c: v }); };
   const chTime = (v: number) => { const x = Math.max(0, Math.min(LIMITS.timeMaxS, v)); setTime(x); send({ time_s: x }); };
   const chSpeed = (v: number) => { const x = Math.max(1, Math.min(speedMax, v)); setSpeed(x); send({ speed: x }); };
   const toggle = async () => {
-    if (st.running) return void link.send({ kind: 'pause' });
-    await link.send({ kind: 'set', temp_c: temp, speed: spd, time_s: st.remainingS > 0 ? undefined : time });
-    const r = await link.send({ kind: 'start' });
-    if (!r.ok) store.toast(r.reason === 'lid_open' ? t('cook.lidOpen') : r.reason);
+    if (st.running) return void store.send({ kind: 'pause' });
+    // Nur starten, wenn die Werte angekommen sind. Sonst liefe das Gerät mit alten.
+    if (await store.send({ kind: 'set', temp_c: temp, speed: spd, time_s: st.remainingS > 0 ? undefined : time })) await store.send({ kind: 'start' });
   };
   const chip = (on: boolean, blue = false) => `chip${blue ? ' blue' : ''}${on ? ' on' : ''}`;
   const pct = (v: number, max: number) => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
@@ -114,7 +113,7 @@ export function Manual() {
           </div>
           <div class="presets">
             {SPEEDS.map((v) => <button type="button" class={chip(spd === v, true)} disabled={v > speedMax} onClick={() => chSpeed(v)}>{v}</button>)}
-            <button type="button" class={chip(st.turbo, true)} disabled={hot} onClick={() => void link.send({ kind: 'turbo', time_s: 2 })}>{t('man.turbo')}</button>
+            <button type="button" class={chip(st.turbo, true)} disabled={hot} onClick={() => void store.send({ kind: 'turbo', time_s: 2 })}>{t('man.turbo')}</button>
           </div>
           {hot && <div class="hint">{t('man.hotLimit')}</div>}
         </div>
@@ -122,7 +121,7 @@ export function Manual() {
 
       <div class="dock m-run">
         <button type="button" class={`go${st.running ? ' pause' : ''}`} onClick={() => void toggle()}>{st.running ? t('cook.pause') : t('cook.start')}</button>
-        <button type="button" class="ghost" onClick={() => void link.send({ kind: 'tare' })}>{t('man.tare')}</button>
+        <button type="button" class="ghost" onClick={() => void store.send({ kind: 'tare' })}>{t('man.tare')}</button>
       </div>
     </div>
   );

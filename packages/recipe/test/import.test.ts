@@ -119,3 +119,25 @@ describe('Import: andere Formate', () => {
     for (const x of ['', 'Tut mir leid, das kann ich nicht.', '{ kaputt', '<p>Hallo</p>']) expect(importRecipes(x)).toEqual([]);
   });
 });
+
+describe('Import: feindliche und kaputte Eingaben', () => {
+  const n = 50_000;
+  const method = (m: string) => `T\nZutaten\n1 Ei\nZubereitung\n${m}`;
+  it.each([
+    ['offene Skripte', `<html>${'<script '.repeat(n)}`], ['offene Klammern', `<html>${'<'.repeat(n)}`], ['geschweifte Klammern', '{'.repeat(n)],
+    ['Ziffern', method('1'.repeat(n))], ['Ziffernpaare', method('1 '.repeat(n))], ['ein langes Wort', method('a'.repeat(n))],
+  ])('%s bremsen nicht', (_, input) => {
+    const t = performance.now();
+    importRecipes(input);
+    expect(performance.now() - t).toBeLessThan(1000);
+  });
+
+  it('findet das Rezept auch hinter anderen Klammern', () => {
+    expect(one(`Rezept {Suppe}: ${example('kuerbis-ingwer-suppe.json')}`).recipe.title).toBe('Kürbis-Ingwer-Suppe');
+  });
+
+  it('lehnt Objekte in Textfeldern ab', () => {
+    const r = { ...JSON.parse(example('kuerbis-ingwer-suppe.json')), notes: { a: 1 } };
+    expect(importRecipes(JSON.stringify(r))[0]!.result.errors).toMatchObject([{ code: 'text.type', path: 'notes' }]);
+  });
+});

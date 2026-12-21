@@ -10,7 +10,8 @@
 **Wiegen, rühren, kochen, abschmecken, gesagt statt gelesen.**<br>
 Offline. Ohne Konto. Ohne Cloud. Mit Rezepten von deiner eigenen KI.
 
-[![CI](https://img.shields.io/badge/tests-120%20gr%C3%BCn-2F9E5B)](#selbst-ausprobieren)
+[![Release](https://img.shields.io/badge/Release-herunterladen-2F9E5B)](https://github.com/StevenDawrell/pentolino/releases/latest)
+[![CI](https://github.com/StevenDawrell/pentolino/actions/workflows/ci.yml/badge.svg)](https://github.com/StevenDawrell/pentolino/actions/workflows/ci.yml)
 [![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-FF8A3D)](LICENSE)
 ![Offline](https://img.shields.io/badge/offline-100%25-121417)
 ![Sprachen](https://img.shields.io/badge/Sprachen-DE%20%C2%B7%20FR%20%C2%B7%20IT%20%C2%B7%20ES%20%C2%B7%20EN-6CB6FF)
@@ -23,6 +24,12 @@ Offline. Ohne Konto. Ohne Cloud. Mit Rezepten von deiner eigenen KI.
 </div>
 
 ---
+
+## Gleich ausprobieren
+
+**[pentolino.html herunterladen](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.html)** und öffnen. Eine einzige Datei, keine Installation, läuft offline in jedem aktuellen Browser unter Windows, macOS, Linux und Android.
+
+> **Stand heute:** Pentolino kocht mit einem **eingebauten Simulator**. Ein echter Monsieur Cuisine compact lässt sich damit **noch nicht** steuern. Was schon geht und was nicht, steht unter [Aktueller Stand](#aktueller-stand).
 
 ## Warum Pentolino?
 
@@ -116,7 +123,7 @@ Pentolino spricht **Deutsch** (auch 🇦🇹 und 🇨🇭 mit „ss“ statt „
 |---|---|
 | 🔒 **Ohne Konto, ohne Cloud** | Rezepte und Einstellungen bleiben auf deinem Gerät |
 | 📴 **Offline** | Einmal geöffnet, läuft Pentolino auch ohne Internet |
-| ⚖️ **Waage als Weiter-Taste** | Abwiegen schaltet von selbst zum nächsten Schritt |
+| ⚖️ **Waage als Weiter-Taste** | Steht die Waage ruhig, geht es von selbst weiter. Bei zu viel warnt die App und wartet. Toleranz und Automatik sind einstellbar |
 | 💧 **Einkochen bis Zielgewicht** | Die Konsistenz kommt aus der Waage statt aus der Uhr |
 | 🧂 **Würzen nach Prozent** | Salz passt zur tatsächlichen Menge im Topf |
 | 🔁 **Live-Umrechnung** | Zu viel Hauptzutat drin? Der Rest wird angepasst |
@@ -126,22 +133,22 @@ Pentolino spricht **Deutsch** (auch 🇦🇹 und 🇨🇭 mit „ss“ statt „
 | 🔆 **Bildschirm bleibt an** | Beim Kochen sperrt das Handy nicht, Schritte werden angesagt und vibriert |
 | ℹ️ **Gerätedaten** | Modell, Firmware und Hardware auf einen Blick, eigener Gerätename |
 | 🛑 **Sicherheit eingebaut** | Deckelschalter, Spritzschutz-Grenzen, großer STOPP-Knopf |
-| 💚 **Quelloffen** | MIT-Lizenz, Beiträge willkommen |
+| 💚 **Quelloffen** | MIT-Lizenz |
 
 ---
 
-## Selbst ausprobieren
+## Aus dem Quellcode bauen
 
 Du brauchst [Node.js](https://nodejs.org) ab Version 20.
 
 ```bash
 npm install
 npm run dev      # öffnet die App mit dem eingebauten Simulator
-npm run check    # Typprüfung und 120 Tests
-npm run build    # fertige PWA in apps/app/dist
+npm run check    # Typprüfung und alle Tests
+npm run build    # PWA und pentolino.html in apps/app/dist
 ```
 
-**Kein Gerät nötig:** Bis die Bluetooth-Brücke steht, kocht Pentolino mit einem **virtuellen Compact**, physikalisch simuliert mit Heizleistung, Verdampfung, Waagenrauschen und Deckelschalter. Im Zeitraffer bis ×60 ist die Kürbissuppe in einer Minute fertig.
+Der Simulator ist ein **virtueller Compact**, physikalisch simuliert mit Heizleistung, Verdampfung, Waagenrauschen und Deckelschalter. Im Zeitraffer bis ×60 ist die Kürbissuppe in einer Minute fertig.
 
 ---
 
@@ -151,31 +158,28 @@ npm run build    # fertige PWA in apps/app/dist
 packages/recipe   Rezeptformat, Prüfung, Umrechnung, KI-Auftrag     → docs/REZEPT-FORMAT.md
                   Import aus Text, Webseite, schema.org             → docs/REZEPT-IMPORT.md
 packages/i18n     Texte, Zahlen, Einheiten in 10 Regionen           → docs/SPRACHEN.md
-packages/device   Geräte-Schnittstelle und physikalischer Simulator
+packages/device   Geräte-Schnittstelle, Protokoll, WLAN-Verbindung, Simulator
+packages/server   Lokaler Server im Heimnetz                        → packages/server/README.md
 packages/cook     Die Koch-Engine: wiegen, warten, einkochen, würzen
 apps/app          Die App (Preact + Vite, als PWA installierbar)
 ```
 
 Die Koch-Engine kennt nur die Schnittstelle `DeviceLink`. Ob dahinter der Simulator, Bluetooth oder ein WLAN-Ersatzserver steckt, merkt sie nicht. Mehr dazu in [ARCHITEKTUR.md](docs/ARCHITEKTUR.md).
 
-## Fahrplan
+## Aktueller Stand
 
-- [x] **Phase 0: Fundament.** Rezeptformat, Prüfung, Koch-Engine, Simulator, 5 Sprachen, 4 Designs, KI-Teilen, PWA
-- [ ] **Phase 1: Mitschnitt.** Bluetooth- und WLAN-Verkehr des eigenen Geräts mitschneiden (Laptop, Wireshark, nRF Connect)
-- [ ] **Phase 2: Protokoll verstehen.** Befehle und Statusmeldungen entschlüsseln und als Test-Fixtures festhalten
-- [ ] **Phase 3: Bluetooth-Brücke.** `BleLink` und Android-App über Capacitor. Der große Hinweis bei fehlender Bluetooth-Freigabe ist schon eingebaut
-- [ ] **Phase 4: WLAN ohne Cloud.** Ein kleiner Ersatzserver im Heimnetz, falls das Gerät Rezepte nur per WLAN annimmt
-- [ ] **Phase 5: Feinschliff.** Sprachsteuerung, Osteuropa-Sprachen, Rezeptsammlung der Community. Der Simulator verschwindet aus der App und bleibt nur für Tests ([Checkliste](docs/ARCHITEKTUR.md#simulator-in-der-finalen-version-entfernen))
+| Bereich | Stand |
+|---|---|
+| Rezeptformat, Prüfung, Import, KI-Auftrag | ✅ fertig |
+| Geführtes Kochen, manuelle Steuerung, Waage mit Toleranz | ✅ fertig, mit dem Simulator |
+| 5 Sprachen, 4 Designs, PWA, Einzeldatei | ✅ fertig. FR, IT, ES und EN sind maschinell übersetzt |
+| Verbindung App ↔ lokaler Server | ✅ fertig, der Server treibt den Simulator |
+| Statusmeldungen des echten Geräts lesen | 🟡 Dekoder fertig und an Mitschnitten geprüft, noch nicht in der App |
+| Befehle an das echte Gerät | 🟡 Encoder fertig, am Gerät noch nicht ausgelöst |
+| WLAN des Geräts per Bluetooth ändern | 🟡 Ablauf als Vorschau in der App |
+| Kochen mit dem echten Gerät | ⬜ noch nicht möglich |
 
-## Mitmachen
-
-Am meisten helfen uns gerade:
-
-- 🌍 **Muttersprachler**, die Texte prüfen (FR, IT, ES, und bald PL, CS, HU, RO …)
-- 📡 **Besitzer eines Compact**, die beim Mitschneiden helfen
-- 🍲 **Rezepte** im [Pentolino-Format](docs/REZEPT-FORMAT.md)
-
-Alles Weitere steht in [CONTRIBUTING.md](CONTRIBUTING.md).
+Alle Änderungen stehen im [Changelog](CHANGELOG.md).
 
 ## Rechtliches
 

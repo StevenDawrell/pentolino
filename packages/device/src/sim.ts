@@ -1,4 +1,5 @@
 import { LIMITS } from '@pentolino/recipe';
+import { checkCommand } from './command';
 import type { Command, CommandResult, DeviceMode, DeviceStatus } from './types';
 
 export interface SimOptions {
@@ -69,23 +70,21 @@ export class SimulatedCompact {
 
   // ——— Befehle wie vom echten Gerät ———
   command(c: Command): CommandResult {
+    // Erst ganz prüfen, dann ändern: Ein abgelehnter Befehl darf nichts halb umstellen.
+    const refused = checkCommand(c);
+    if (refused) return { ok: false, reason: refused };
     switch (c.kind) {
       case 'tare':
         this.tareG = this.contentG;
         return { ok: true };
       case 'set': {
         let clamped: { field: string; to: number } | undefined;
-        if (c.temp_c !== undefined) {
-          if (c.temp_c !== null && (c.temp_c < LIMITS.tempMinC || c.temp_c > LIMITS.tempMaxC)) return { ok: false, reason: 'out_of_range' };
-          this.targetTempC = c.temp_c;
-        }
+        if (c.temp_c !== undefined) this.targetTempC = c.temp_c;
         if (c.time_s !== undefined) {
-          if (c.time_s < 0 || c.time_s > LIMITS.timeMaxS) return { ok: false, reason: 'out_of_range' };
           this.timerS = c.time_s;
           this.remainingS = c.time_s;
         }
         if (c.speed !== undefined) {
-          if (c.speed < 0 || c.speed > LIMITS.speedMax) return { ok: false, reason: 'out_of_range' };
           this.setSpeed = c.speed;
           if (this.isHot() && c.speed > LIMITS.hotSpeedMax) clamped = { field: 'speed', to: LIMITS.hotSpeedMax };
           if (this.running) this.speed = this.allowedSpeed();
@@ -113,7 +112,6 @@ export class SimulatedCompact {
       case 'turbo':
         if (!this.lidClosed) return { ok: false, reason: 'lid_open' };
         if (this.isHot()) return { ok: false, reason: 'turbo_hot' };
-        if (c.time_s < 1 || c.time_s > LIMITS.turboMaxS) return { ok: false, reason: 'out_of_range' };
         this.turboLeftS = c.time_s;
         return { ok: true };
     }

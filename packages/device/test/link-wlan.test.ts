@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SimLink, WlanLink, serveLink, type Channel } from '../src/index';
+import { SimLink, WlanLink, checkCommand, normalizeServerUrl, offlineStatus, parseServerMessage, serveLink, type Channel } from '../src/index';
 
 /**
  * Zwei verbundene Attrappen-Kanäle (Client-Ende, Server-Ende), die sich
@@ -101,5 +101,87 @@ describe('WlanLink', () => {
     expect(made).toBe(2);
     vi.useRealTimers();
     void link.disconnect();
+  });
+});
+
+describe('WlanLink: schlechte Leitungen', () => {
+  const fake = () => {
+    const made: Channel[] = [];
+    return { made, factory: () => { const ch: Channel = { send: () => {}, close: () => {} }; made.push(ch); return ch; } };
+  };
+  const status = JSON.stringify({ t: 'status', status: { ...offlineStatus(), connected: true } });
+
+  it('ignoriert, was ein abgelöster Kanal noch meldet', async () => {
+    const { made, factory } = fake();
+    const link = new WlanLink({ channelFactory: factory, autoReconnect: false });
+    void link.connect();
+    made[0]!.onclose?.();
+    void link.connect();
+    made[1]!.onopen?.();
+    made[1]!.onmessage?.(status);
+    made[0]!.onclose?.(); // verspätet
+    expect(link.status.connected).toBe(true);
+    await link.disconnect();
+  });
+
+  it('öffnet bei doppeltem connect() nur einen Kanal', async () => {
+    const { made, factory } = fake();
+    const link = new WlanLink({ channelFactory: factory, autoReconnect: false });
+    void link.connect();
+    void link.connect();
+    expect(made).toHaveLength(1);
+    await link.disconnect();
+  });
+
+  it('erkennt eine tote Leitung und meldet unbeantwortete Befehle', async () => {
+    vi.useFakeTimers();
+    try {
+      const { made, factory } = fake();
+      const link = new WlanLink({ channelFactory: factory, autoReconnect: false, staleMs: 15_000, commandTimeoutMs: 5000 });
+      void link.connect();
+      made[0]!.onopen?.();
+      made[0]!.onmessage?.(status);
+      const r = link.send({ kind: 'stop' });
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(await r).toEqual({ ok: false, reason: 'timeout' });
+      expect(link.status.connected).toBe(true);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(link.status).toMatchObject({ connected: false, error: 'link_lost' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('stürzt bei ungültiger Adresse nicht ab', async () => {
+    const link = new WlanLink({ url: 'kein url' });
+    await link.connect();
+    expect(link.status.connected).toBe(false);
+  });
+});
+
+describe('Prüfung an der Grenze zum Netz', () => {
+  it('lässt nur gültige Befehle durch', () => {
+    for (const kind of ['tare', 'start', 'pause', 'stop']) expect(checkCommand({ kind })).toBeNull();
+    expect(checkCommand({ kind: 'set', temp_c: null, speed: 0, time_s: 0, reverse: true, mode: 'steam' })).toBeNull();
+    for (const bad of [{ temp_c: 131 }, { temp_c: NaN }, { speed: 1.5 }, { speed: 11 }, { time_s: -1 }, { time_s: Infinity }]) expect(checkCommand({ kind: 'set', ...bad })).toBe('out_of_range');
+    for (const bad of [null, 'stop', {}, { kind: 'set', mode: 'x' }, { kind: 'set', reverse: 1 }]) expect(checkCommand(bad)).toBe('invalid');
+    expect(checkCommand({ kind: 'turbo' })).toBe('out_of_range');
+  });
+
+  it('ändert bei einem abgelehnten Befehl gar nichts', async () => {
+    const sim = new SimLink({ autoTick: false });
+    await sim.connect();
+    expect((await sim.send({ kind: 'set', temp_c: 100, speed: 99 })).ok).toBe(false);
+    expect(sim.status.targetTempC).toBeNull();
+  });
+
+  it('verwirft unvollständige Servernachrichten', () => {
+    for (const bad of ['', '[]', '{"t":"status","status":{}}', '{"t":"result","id":"1","result":{"ok":true}}', '{"t":"info"}']) expect(parseServerMessage(bad)).toBeNull();
+  });
+
+  it('macht aus Eingaben brauchbare Adressen', () => {
+    expect(normalizeServerUrl(' 192.168.0.5:8787/?key=ab ')).toBe('ws://192.168.0.5:8787/?key=ab');
+    expect(normalizeServerUrl('wss://pentolino.lan#x')).toBe('wss://pentolino.lan/');
+    for (const bad of ['', 'http://x', 'ws://', 'a b']) expect(normalizeServerUrl(bad)).toBeNull();
   });
 });

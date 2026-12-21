@@ -1,9 +1,12 @@
 import { defineConfig } from 'vite';
-import preact from '@preact/preset-vite';
+import pkg from '../../package.json' with { type: 'json' };
+import { offline } from './offline.ts';
 import { standalone } from './standalone.ts';
 
 export default defineConfig({
-  plugins: [preact(), standalone()],
+  plugins: [offline(), standalone()],
+  oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   // Relativ, damit die App auch aus einem Unterordner (GitHub Pages) und in Capacitor läuft.
   base: './',
   build: {

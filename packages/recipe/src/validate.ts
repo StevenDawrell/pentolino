@@ -17,7 +17,7 @@ export interface Issue {
 }
 
 export const ISSUE_CODES = [
-  'json.syntax', 'root.object', 'schema.version', 'title.missing', 'servings.range', 'lang.invalid',
+  'json.syntax', 'root.object', 'text.type', 'schema.version', 'title.missing', 'servings.range', 'lang.invalid',
   'ingredients.empty', 'ingredient.id.missing', 'ingredient.id.duplicate', 'ingredient.name.missing',
   'ingredient.amount.invalid', 'ingredient.unit.unknown', 'ingredient.base.multiple',
   'fill.exceeded', 'fill.high',
@@ -67,6 +67,12 @@ export function validateRecipe(input: string | unknown): ValidationResult {
     return done(r);
   }
 
+  /** Freitexte landen unverändert in der Anzeige und in der Ansage. */
+  const text = (o: Record<string, unknown>, path: string, ...keys: string[]) => {
+    for (const k of keys) if (o[k] !== undefined && o[k] !== null && typeof o[k] !== 'string') err('text.type', `${path}${k}`);
+  };
+  text(r, '', 'notes', 'source');
+
   if (r.schema !== SCHEMA_ID) err('schema.version', 'schema', { expected: SCHEMA_ID });
   if (typeof r.title !== 'string' || !r.title.trim()) err('title.missing', 'title');
   if (!isInt(r.servings) || !inRange(r.servings, LIMITS.servingsMin, LIMITS.servingsMax)) {
@@ -92,6 +98,7 @@ export function validateRecipe(input: string | unknown): ValidationResult {
       else if (uses.has(g.id)) err('ingredient.id.duplicate', `${p}.id`, { id: g.id });
       else uses.set(g.id, 0);
       if (typeof g.name !== 'string' || !g.name.trim()) err('ingredient.name.missing', `${p}.name`);
+      text(g, `${p}.`, 'note');
       const amountOk = typeof g.amount === 'number' && Number.isFinite(g.amount) && g.amount > 0;
       if (!amountOk) err('ingredient.amount.invalid', `${p}.amount`);
       if (!(UNITS as readonly unknown[]).includes(g.unit)) {
@@ -120,6 +127,7 @@ export function validateRecipe(input: string | unknown): ValidationResult {
         return;
       }
       const type = s.type as string;
+      if (type !== 'manual') text(s, `${p}.`, 'text');
 
       if (type === 'weigh' || type === 'season') {
         const ref = s.ingredient;

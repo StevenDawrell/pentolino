@@ -162,8 +162,7 @@ export function extractRecipeJson(reply: string): ExtractResult {
   const candidates: string[] = [];
   const fence = /```(?:json|JSON)?\s*\n([\s\S]*?)```/g;
   for (let m = fence.exec(text); m; m = fence.exec(text)) if (m[1]?.includes('{')) candidates.push(m[1]);
-  const balanced = firstBalancedObject(text);
-  if (balanced) candidates.push(balanced);
+  candidates.push(...balancedObjects(text));
 
   for (const c of candidates) {
     const trimmed = c.trim();
@@ -183,25 +182,28 @@ function parses(s: string): boolean {
   }
 }
 
-function firstBalancedObject(s: string): string | null {
-  const start = s.indexOf('{');
-  if (start < 0) return null;
+/** Alle vollständigen {...} der obersten Ebene. Im Begleittext können auch andere Klammern stehen. */
+function balancedObjects(s: string): string[] {
+  const out: string[] = [];
+  let start = -1;
   let depth = 0;
   let inStr = false;
   let esc = false;
-  for (let i = start; i < s.length; i++) {
+  for (let i = 0; i < s.length; i++) {
     const ch = s[i];
-    if (inStr) {
+    if (depth === 0) {
+      if (ch !== '{') continue;
+      start = i;
+      depth = 1;
+    } else if (inStr) {
       if (esc) esc = false;
       else if (ch === '\\') esc = true;
       else if (ch === '"' || ch === '\u201D') inStr = false;
-      continue;
-    }
-    if (ch === '"' || ch === '\u201C' || ch === '\u201E') inStr = true;
+    } else if (ch === '"' || ch === '\u201C' || ch === '\u201E') inStr = true;
     else if (ch === '{') depth++;
-    else if (ch === '}' && --depth === 0) return s.slice(start, i + 1);
+    else if (ch === '}' && --depth === 0) out.push(s.slice(start, i + 1));
   }
-  return null;
+  return out;
 }
 
 function repair(s: string): { text: string; changes: string[] } {

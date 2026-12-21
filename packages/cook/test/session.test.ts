@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { SimLink } from '@pentolino/device';
+import { SimLink, type Command, type CommandResult } from '@pentolino/device';
 import { importRecipes, validateRecipe, type Recipe } from '@pentolino/recipe';
-import { CookSession, type CookEvent } from '../src/index';
+import { CookSession, type CookEvent, type CookOptions } from '../src/index';
 
 const load = (): Recipe => {
   const r = validateRecipe(readFileSync(new URL('../../../examples/kuerbis-ingwer-suppe.json', import.meta.url), 'utf8'));
@@ -147,5 +147,117 @@ describe('Importierte Rezepte', () => {
     expect(s.view()).toMatchObject({ measurable: false, phase: 'ready', ingredient: { id: 'milch', scaled: 480 } });
     while (s.view().ingredient?.id !== 'butter') await s.skip();
     expect(s.view()).toMatchObject({ measurable: true, target: 40 }); // 20 von 50 g, doppelte Portionen
+  });
+});
+
+describe('Waage: Toleranz', () => {
+  const recipe: Recipe = {
+    schema: 'mc-compact-recipe/1', title: 'T', servings: 1,
+    ingredients: [{ id: 'mehl', name: 'Mehl', amount: 50, unit: 'g' }, { id: 'zucker', name: 'Zucker', amount: 100, unit: 'g' }],
+    steps: [{ type: 'weigh', ingredient: 'mehl' }, { type: 'weigh', ingredient: 'zucker' }],
+  };
+  async function start(o: CookOptions = {}) {
+    const link = new SimLink({ autoTick: false });
+    await link.connect();
+    const warnings: unknown[] = [];
+    const s = new CookSession(recipe, link, { ...o, onEvent: (e) => { if (e.type === 'announce' && e.code === 'too_much') warnings.push(e.params.excess); } });
+    await s.start();
+    const add = (g: number) => link.hands((sim) => sim.addContent(g));
+    const wait = (n: number) => { for (let i = 0; i < n; i++) link.tick(1); };
+    return { s, link, add, wait, warnings };
+  }
+
+  it('wartet, bis die Waage ruhig steht, und schaltet dann weiter', async () => {
+    const { s, add, wait } = await start();
+    add(50);
+    wait(2);
+    expect(s).toMatchObject({ index: 0, phase: 'settling' });
+    wait(4);
+    expect(s.index).toBe(1);
+  });
+
+  it('5 g zu viel bei 50 g sind in Ordnung', async () => {
+    const { s, add, wait, warnings } = await start();
+    add(55);
+    wait(6);
+    expect(s.index).toBe(1);
+    expect(warnings).toEqual([]);
+  });
+
+  it('6 g zu viel: warnt einmal, bleibt im Schritt und geht nach dem Reduzieren weiter', async () => {
+    const { s, add, wait, warnings } = await start();
+    add(56);
+    wait(60);
+    expect(s).toMatchObject({ index: 0, phase: 'over' });
+    expect(s.view().excess).toBe(6);
+    expect(warnings).toEqual([6]);
+    add(-1); // auch ein einzelnes Gramm zählt
+    wait(6);
+    expect(s.index).toBe(1);
+  });
+
+  it('6 g zu viel: „Trotzdem weiter“ bestätigt', async () => {
+    const { s, add, wait } = await start();
+    add(56);
+    wait(5);
+    await s.confirm();
+    expect(s.index).toBe(1);
+  });
+
+  it('zu viel herausgenommen: zählt wieder mit', async () => {
+    const { s, add, wait } = await start();
+    add(60);
+    wait(5);
+    add(-30);
+    expect(s.phase).toBe('filling');
+  });
+
+  it('Toleranz ist einstellbar, auch während des Kochens', async () => {
+    const { s, add, wait } = await start({ weighTolerancePct: 0 });
+    add(55);
+    wait(5);
+    expect(s.phase).toBe('over');
+    s.configure({ weighTolerancePct: 20 });
+    wait(6);
+    expect(s.index).toBe(1);
+  });
+
+  it('ohne Automatik wartet die App auf „Weiter“', async () => {
+    const { s, add, wait } = await start({ autoAdvance: false });
+    add(50);
+    wait(60);
+    expect(s).toMatchObject({ index: 0, phase: 'ready' });
+    await s.confirm();
+    expect(s.index).toBe(1);
+  });
+});
+
+describe('Verbindung weg', () => {
+  it('zeigt nie „angehalten“, wenn Pause oder STOPP nicht ankamen', async () => {
+    const link = new SimLink({ autoTick: false });
+    await link.connect();
+    const events: CookEvent[] = [];
+    const s = new CookSession({ schema: 'mc-compact-recipe/1', title: 'T', servings: 1, ingredients: [], steps: [{ type: 'cook', time_s: 60, speed: 1 }] }, link, { onEvent: (e) => events.push(e) });
+    await s.start();
+    await s.confirm();
+    const lost: CommandResult = { ok: false, reason: 'not_connected' };
+    link.send = async (_: Command) => lost;
+    await s.pause();
+    await s.skip();
+    expect(await s.emergencyStop()).toEqual(lost);
+    expect(s).toMatchObject({ index: 0, phase: 'running' });
+    expect(events.filter((e) => e.type === 'rejected')).toHaveLength(2);
+  });
+
+  it('startet bei Doppeltippen nur einmal', async () => {
+    const link = new SimLink({ autoTick: false });
+    await link.connect();
+    const sent: string[] = [];
+    const send = link.send.bind(link);
+    const s = new CookSession({ schema: 'mc-compact-recipe/1', title: 'T', servings: 1, ingredients: [], steps: [{ type: 'cook', time_s: 60, speed: 1 }] }, link);
+    await s.start();
+    link.send = (c: Command) => { sent.push(c.kind); return send(c); };
+    await Promise.all([s.confirm(), s.confirm()]);
+    expect(sent).toEqual(['set', 'start']);
   });
 });

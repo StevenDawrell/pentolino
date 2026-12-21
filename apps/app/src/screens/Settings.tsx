@@ -1,4 +1,6 @@
 import { LOCALES } from '@pentolino/i18n';
+import { DEFAULT_SERVER_URL } from '@pentolino/device';
+import { weighWindow } from '@pentolino/recipe';
 import { useState } from 'preact/hooks';
 import { link, sim as simLink, store, useStore, type Theme } from '../store';
 import { eggTap } from '../ui/Egg';
@@ -43,7 +45,7 @@ function DevicePage() {
   const [editing, setEditing] = useState(false);
   const [wlanOpen, setWlanOpen] = useState(false);
   const [alias, setAlias] = useState(st.deviceAlias ?? '');
-  const [serverUrl, setServerUrl] = useState(st.serverUrl ?? 'ws://localhost:8787');
+  const [serverUrl, setServerUrl] = useState(st.serverUrl ?? DEFAULT_SERVER_URL);
   const name = st.deviceAlias || info?.name || 'Monsieur Cuisine compact';
   const saveAlias = () => { store.settings({ deviceAlias: alias.trim() || undefined }); setEditing(false); };
   const sim = s.status.transport === 'sim';
@@ -89,11 +91,11 @@ function DevicePage() {
               onClick={() => { if (!onServer) store.setConnection(serverUrl); }}>{t('dev.connServer')}</button>
           </div>
           <div class="row">
-            <input class="field" value={serverUrl} aria-label={t('dev.serverUrl')} placeholder="ws://localhost:8787"
+            <input class="field" value={serverUrl} aria-label={t('dev.serverUrl')} placeholder={`${DEFAULT_SERVER_URL}/?key=…`}
               onInput={(e) => setServerUrl((e.target as HTMLInputElement).value)} />
             <button type="button" class="go small" onClick={() => store.setConnection(serverUrl)}>{t('dev.connect')}</button>
           </div>
-          <p class="sub" style={{ margin: 0 }}>{onServer ? t('dev.connServerActive') : t('dev.connNote')}</p>
+          <p class="sub" style={{ margin: 0 }}>{onServer ? t(s.status.connected ? 'dev.connServerActive' : 'reject.not_connected') : t('dev.connNote')}</p>
         </div>
         <div class="sect">
           <span class="lbl">{t('dev.wlanTitle')}</span>
@@ -128,6 +130,7 @@ export function SettingsScreen() {
   const [page, setPageState] = useState<Page>(lastPage);
   const setPage = (p: Page) => { lastPage = p; setPageState(p); };
   const salt = Math.round(st.saltAdj * 100);
+  const tolerance = (d: number) => store.settings({ weighTolerancePct: Math.max(0, Math.min(30, st.weighTolerancePct + d)) });
   const salted = (d: number) => store.settings({ saltAdj: Math.max(-0.3, Math.min(0.3, Math.round((st.saltAdj + d) * 10) / 10)) });
 
   return (
@@ -165,7 +168,17 @@ export function SettingsScreen() {
               <button type="button" class="sq" aria-label="+" disabled={st.saltAdj >= 0.3} onClick={() => salted(0.1)}>+</button>
             </div>
           </div>
-          <p class="sub about"><b>{t('set.about')}</b> · {t('set.aboutText')} · <b class="egg-name" onClick={eggTap}>Pentolino</b> 0.1 · MIT</p>
+          <Toggle label={t('set.weighAuto')} on={st.weighAuto} set={(v) => store.settings({ weighAuto: v })} />
+          <div class="sect">
+            <span class="lbl">{t('set.weighTol')}</span>
+            <div class="row">
+              <button type="button" class="sq" aria-label="−" disabled={st.weighTolerancePct <= 0} onClick={() => tolerance(-1)}>−</button>
+              <span class="val">{st.weighTolerancePct} %</span>
+              <button type="button" class="sq" aria-label="+" disabled={st.weighTolerancePct >= 30} onClick={() => tolerance(1)}>+</button>
+            </div>
+            <p class="sub" style={{ margin: 0 }}>{t('set.weighTolHint', { target: 50, max: Math.floor(weighWindow(50, st.weighTolerancePct).max) })}</p>
+          </div>
+          <p class="sub about"><b>{t('set.about')}</b> · {t('set.aboutText')} · <b class="egg-name" onClick={eggTap}>Pentolino</b> {__APP_VERSION__} · MIT</p>
         </section>
       )}
 

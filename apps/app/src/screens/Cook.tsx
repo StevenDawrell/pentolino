@@ -54,7 +54,8 @@ export function Cook() {
   const goLabel =
     v.kind === 'machine'
       ? v.phase === 'running' ? t('cook.pause') : v.phase === 'paused' ? t('cook.resume') : v.phase === 'done' ? '✓' : t('cook.start')
-      : v.kind === 'manual' || !v.measurable ? t('cook.doneBtn') : t('cook.next');
+      : v.phase === 'over' ? t('cook.overNext')
+    : v.kind === 'manual' || !v.measurable ? t('cook.doneBtn') : t('cook.next');
   const onGo = () => (v.phase === 'running' ? void store.session?.pause() : void store.session?.confirm());
   const adapt = s.adapted && v.factor !== 1 ? s.adapted : null;
 
@@ -75,6 +76,8 @@ export function Cook() {
         ) : null}
         <span class="sub">{note(v.kind, step, v)}</span>
         {step?.type === 'weigh' && step.where && <div class="hint blue">{t(`cook.where.${step.where}`)}</div>}
+        {v.phase === 'over' && <div class="hint" role="alert">{t('cook.over', { excess: v.excess ?? 0 })}</div>}
+        {weighLike && v.measurable && v.phase === 'ready' && <div class="hint blue">{t('cook.weighOk')}</div>}
         {v.cup && <div class="hint blue">{v.cup === 'on' ? t('cook.cupOn') : t('cook.cupOff')}</div>}
         {v.phase === 'paused' && s.status.error === 'lid_open' && <div class="hint">{t('cook.lidOpen')}</div>}
         {adapt && v.kind === 'weigh' && (
@@ -83,13 +86,18 @@ export function Cook() {
           </div>
         )}
         <div class="row" style={{ width: '100%' }}>
-          <button type="button" class={`go${v.phase === 'running' ? ' pause' : ''}`} disabled={v.phase === 'done'} onClick={onGo}>{goLabel}</button>
+          <button type="button" class={`go${v.phase === 'running' ? ' pause' : ''}`} disabled={v.phase === 'done' && v.kind === 'machine'} onClick={onGo}>{goLabel}</button>
           <button type="button" class="ghost" onClick={() => void store.session?.skip()}>{t('cook.skip')}</button>
         </div>
         {/* SIM-ENTFERNEN: Simulator-Hände (Einfüllen, Deckel) */}
         {canHands && (
           <div class="row sim" style={{ justifyContent: 'center', padding: '8px', borderRadius: '14px' }}>
-            {weighLike && v.measurable && <button type="button" class="ghost" onClick={pour}>{t('cook.simPour')}</button>}
+            {weighLike && v.measurable && (
+              <>
+                <button type="button" class="ghost" onClick={pour}>{t('cook.simPour')}</button>
+                {[-5, 5].map((g) => <button type="button" class="ghost" onClick={() => simLink?.hands((x) => x.addContent(g))}>{g > 0 ? '+' : '−'}5 g</button>)}
+              </>
+            )}
             <button type="button" class="ghost" onClick={() => simLink?.hands((x) => x.setLid(!s.status.lidClosed))}>{t('cook.simLid')}</button>
           </div>
         )}
@@ -152,7 +160,7 @@ export function Cook() {
       const hint = unit === 'taste' ? t('cook.tasteHint') : t('cook.countHint', { amount: i.num(scaled, 2), unit: i.unit(unit) });
       return st && 'text' in st && st.text ? `${hint} ${st.text}` : hint;
     }
-    if (kind === 'weigh') return st && 'text' in st && st.text ? st.text : t('cook.autoNext');
+    if (kind === 'weigh') return st && 'text' in st && st.text ? st.text : t(s.settings.weighAuto ? 'cook.autoNext' : 'cook.manualNext');
     if (kind === 'machine' && st && 'text' in st && st.text) return st.text;
     return '';
   }

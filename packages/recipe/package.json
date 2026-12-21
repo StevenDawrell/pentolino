@@ -1,9 +1,12 @@
 {
   "name": "@pentolino/recipe",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Rezept-Format mc-compact-recipe/1: Typen, Prüfung, Umrechnen und KI-Auftrag.",
-  "exports": { ".": "./src/index.ts", "./schema.json": "./schema/mc-compact-recipe-1.schema.json" },
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema.json": "./schema/mc-compact-recipe-1.schema.json"
+  },
   "license": "MIT"
 }

@@ -1,14 +1,15 @@
 import {
-  LIMITS, adaptFactor, countsAsMass, inBowl, isMachineStep, scaleIngredients, seasonGrams, stepIngredient,
+  LIMITS, adaptFactor, countsAsMass, inBowl, isMachineStep, scaleIngredients, seasonGrams, stepIngredient, weighWindow, WEIGH_TOLERANCE_PCT,
   type MachineStep, type Recipe, type ScaledIngredient, type Step,
 } from '@pentolino/recipe';
-import type { Command, DeviceLink, DeviceStatus } from '@pentolino/device';
+import type { Command, CommandResult, DeviceLink, DeviceStatus, Rejection } from '@pentolino/device';
 
 export type StepKind = 'weigh' | 'season' | 'topup' | 'machine' | 'manual';
 export type Phase =
   | 'filling'   // Waage läuft mit, weiter geht es von selbst
   | 'settling'  // Ziel erreicht, kurz warten bis das Gewicht ruhig ist
-  | 'ready'     // wartet auf „Start“ bzw. „Erledigt“
+  | 'over'      // zu viel auf der Waage: reduzieren oder bestätigen
+  | 'ready'     // wartet auf „Start“, „Erledigt“ oder „Weiter“
   | 'running'   // Gerät arbeitet
   | 'paused'    // angehalten (Nutzer oder Deckel offen)
   | 'done'      // Schritt fertig, gleich geht es weiter
@@ -19,12 +20,12 @@ export type CookEvent =
   | { type: 'announce'; code: AnnounceCode; params: Record<string, string | number> }
   | { type: 'adapted'; factor: number; ingredient: string }
   | { type: 'clamped'; field: string; to: number }
-  | { type: 'rejected'; reason: string }
+  | { type: 'rejected'; reason: Rejection }
   | { type: 'finished' };
 
 export type AnnounceCode =
   | 'weigh' | 'weigh_count' | 'weigh_taste' | 'season' | 'topup' | 'machine' | 'cup_on' | 'cup_off'
-  | 'manual' | 'step_done' | 'finished' | 'lid_open' | 'adapted' | 'already_thick';
+  | 'manual' | 'step_done' | 'finished' | 'lid_open' | 'adapted' | 'too_much' | 'already_thick';
 
 export interface CookOptions {
   servings?: number;
@@ -34,6 +35,10 @@ export interface CookOptions {
   advanceDelayS?: number;
   /** Sekunden, die das Gewicht ruhig sein muss. */
   settleS?: number;
+  /** Erlaubte Übermenge beim Wiegen in Prozent. Darüber warnt die App und wartet. */
+  weighTolerancePct?: number;
+  /** Nach dem Wiegen von selbst weiterschalten. Aus = auf „Weiter“ warten. */
+  autoAdvance?: boolean;
   onEvent?: (e: CookEvent) => void;
 }
 
@@ -47,6 +52,8 @@ export interface CookView {
   /** Ziel auf der Waage in g (relativ zum Schrittbeginn) bzw. Zielgewicht beim Einkochen. */
   target?: number;
   got?: number;
+  /** Gramm über dem Ziel, nur in der Phase „over“. */
+  excess?: number;
   /** 0–1 für den Ring. */
   progress: number;
   /** false bei Stück, EL, TL, Prise und allem außerhalb des Topfs: dann „Erledigt“ statt Waage. */
@@ -73,7 +80,7 @@ const onScale = (step: Step, g: ScaledIngredient): boolean => countsAsMass(g.uni
 export class CookSession {
   readonly recipe: Recipe;
   private readonly link: DeviceLink;
-  private readonly o: Required<Omit<CookOptions, 'onEvent' | 'servings'>> & { onEvent: (e: CookEvent) => void };
+  private o: Required<Omit<CookOptions, 'onEvent' | 'servings'>> & { onEvent: (e: CookEvent) => void };
   servings: number;
   factor = 1;
   index = -1;
@@ -88,6 +95,10 @@ export class CookSession {
   private curSpeed = 0;
   private readings: number[] = [];
   private sawRunning = false;
+  /** Die Warnung „zu viel“ wurde in diesem Schritt schon angesagt. */
+  private warned = false;
+  /** Ein Startbefehl ist unterwegs (Schutz vor Doppeltippen). */
+  private starting = false;
   private unsub: (() => void) | null = null;
   private st: DeviceStatus;
   private listeners = new Set<(v: CookView) => void>();
@@ -96,8 +107,14 @@ export class CookSession {
     this.recipe = recipe;
     this.link = link;
     this.servings = o.servings ?? recipe.servings;
-    this.o = { saltAdj: o.saltAdj ?? 0, advanceDelayS: o.advanceDelayS ?? 1.2, settleS: o.settleS ?? 2, onEvent: o.onEvent ?? (() => {}) };
+    this.o = { saltAdj: o.saltAdj ?? 0, advanceDelayS: o.advanceDelayS ?? 1.2, settleS: o.settleS ?? 3,
+      weighTolerancePct: o.weighTolerancePct ?? WEIGH_TOLERANCE_PCT, autoAdvance: o.autoAdvance ?? true, onEvent: o.onEvent ?? (() => {}) };
     this.st = link.status;
+  }
+
+  /** Geänderte Einstellungen gelten sofort, auch mitten im Rezept. */
+  configure(o: Pick<CookOptions, 'saltAdj' | 'weighTolerancePct' | 'autoAdvance'>): void {
+    this.o = { ...this.o, ...o };
   }
 
   get steps(): Step[] { return this.recipe.steps; }
@@ -126,7 +143,13 @@ export class CookSession {
   async confirm(): Promise<void> {
     if (this.phase === 'finished') return;
     if (this.kind === 'machine' && (this.phase === 'ready' || this.phase === 'paused')) {
-      await this.runMachine(this.phase === 'paused');
+      if (this.starting) return;
+      this.starting = true;
+      try {
+        await this.runMachine(this.phase === 'paused');
+      } finally {
+        this.starting = false;
+      }
       return;
     }
     if (this.phase === 'running') return;
@@ -135,28 +158,36 @@ export class CookSession {
 
   async pause(): Promise<void> {
     if (this.phase !== 'running') return;
-    await this.link.send({ kind: 'pause' });
+    const r = await this.link.send({ kind: 'pause' });
+    // Kam die Pause nicht an, läuft das Gerät weiter. Dann darf die App nichts anderes zeigen.
+    if (!r.ok) return this.o.onEvent({ type: 'rejected', reason: r.reason });
     this.phase = 'paused';
     this.emit();
   }
 
   /**
    * Not-Stopp: Gerät sofort anhalten. Ein Maschinenschritt beginnt danach mit
-   * „Start“ von vorn, damit nichts unbemerkt weiterläuft.
+   * „Start“ von vorn, damit nichts unbemerkt weiterläuft. Der Aufrufer muss ein
+   * Fehlschlagen anzeigen: Dann läuft das Gerät womöglich weiter.
    */
-  async emergencyStop(): Promise<void> {
-    await this.link.send({ kind: 'stop' });
-    if (this.kind === 'machine' && (this.phase === 'running' || this.phase === 'paused' || this.phase === 'done')) {
+  async emergencyStop(): Promise<CommandResult> {
+    const r = await this.link.send({ kind: 'stop' });
+    if (r.ok && this.kind === 'machine' && (this.phase === 'running' || this.phase === 'paused' || this.phase === 'done')) {
       this.phase = 'ready';
       this.advanceAt = null;
       this.sawRunning = false;
       this.emit();
     }
+    return r;
   }
 
   /** Schritt überspringen, z. B. wenn die Zwiebel schon geschnitten ist. */
   async skip(): Promise<void> {
-    if (this.phase === 'running' || this.phase === 'paused') await this.link.send({ kind: 'stop' });
+    if (this.phase === 'finished') return;
+    if (this.phase === 'running' || this.phase === 'paused') {
+      const r = await this.link.send({ kind: 'stop' });
+      if (!r.ok) return this.o.onEvent({ type: 'rejected', reason: r.reason });
+    }
     this.enter(this.index + 1);
   }
 
@@ -185,6 +216,7 @@ export class CookSession {
     if (g) view.ingredient = g;
     if (this.kind === 'weigh' || this.kind === 'season' || this.kind === 'topup') view.target = this.target;
     else if (ms?.type === 'reduce') view.target = ms.target_g;
+    if (this.phase === 'over') view.excess = Math.round(got - this.target);
     if (ms?.cup) view.cup = ms.cup;
     return view;
   }
@@ -202,6 +234,7 @@ export class CookSession {
     this.rampAt = null;
     this.readings = [];
     this.sawRunning = false;
+    this.warned = false;
     this.startG = this.contentG();
     this.target = 0;
     const step = this.steps[i];
@@ -277,7 +310,7 @@ export class CookSession {
     }
     if (resume) {
       const r = await this.link.send({ kind: 'start' });
-      if (!r.ok) return this.reject(r.reason);
+      if (!r.ok) return this.o.onEvent({ type: 'rejected', reason: r.reason });
       this.phase = 'running';
       this.emit();
       return;
@@ -316,7 +349,7 @@ export class CookSession {
     return Math.max(1, step.time_s / 3 / steps);
   }
 
-  private reject(reason: string): void {
+  private reject(reason: Rejection): void {
     this.o.onEvent({ type: 'rejected', reason });
     this.phase = 'ready';
     this.emit();
@@ -362,22 +395,8 @@ export class CookSession {
   private react(s: DeviceStatus): void {
     const now = s.clockS;
 
-    if (this.phase === 'filling') {
-      const reached = this.got() >= this.target - Math.max(2, this.target * 0.02);
-      if (reached) {
-        this.phase = 'settling';
-        this.stableSince = now;
-        this.lastG = s.scaleG;
-      }
-    } else if (this.phase === 'settling') {
-      if (Math.abs(s.scaleG - this.lastG) > 2) {
-        this.stableSince = now;
-        this.lastG = s.scaleG;
-      } else if (this.stableSince !== null && now - this.stableSince >= this.o.settleS) {
-        this.advanceAt = now + this.o.advanceDelayS;
-        this.phase = 'done';
-      }
-    } else if (this.phase === 'running') {
+    if (this.kind !== 'machine' && this.target > 0) this.weigh(s);
+    else if (this.phase === 'running') {
       const step = this.steps[this.index] as MachineStep;
       if (s.error === 'lid_open') {
         this.phase = 'paused';
@@ -401,16 +420,44 @@ export class CookSession {
         const ended = this.sawRunning && !s.running && !s.turbo && (s.remainingS === 0 || step.type === 'turbo');
         if (this.phase === 'running' && ended) this.stepDone(now);
       }
-    } else if (this.phase === 'done' && this.kind !== 'machine' && Math.abs(s.scaleG - this.lastG) > 2) {
-      // Es wird noch nachgefüllt: weiter mitwiegen.
+    } else if (this.phase === 'done' && this.advanceAt !== null && now >= this.advanceAt) this.enter(this.index + 1);
+  }
+
+  /**
+   * Wiegen: mitzählen, bis genug drin ist, warten, bis die Waage ruhig steht, dann entscheiden.
+   * Bewegt sich danach noch etwas, beginnt das Warten von vorn. So lässt sich zu viel
+   * Eingefülltes wieder herausnehmen, ohne etwas zu tippen.
+   */
+  private weigh(s: DeviceStatus): void {
+    const now = s.clockS;
+    const got = this.got();
+    const { min, max } = weighWindow(this.target, this.o.weighTolerancePct);
+    if (got < min) {
+      this.phase = 'filling';
+      this.advanceAt = null;
+      return;
+    }
+    const moved = Math.abs(s.scaleG - this.lastG) > 2;
+    const verdictChanged = this.phase === 'over' ? got <= max : (this.phase === 'done' || this.phase === 'ready') && got > max;
+    if (this.phase === 'filling' || moved || verdictChanged) {
       this.phase = 'settling';
       this.stableSince = now;
       this.lastG = s.scaleG;
       this.advanceAt = null;
-    } else if (this.phase === 'done' && this.advanceAt !== null && now >= this.advanceAt) {
-      if (this.kind === 'machine') this.enter(this.index + 1);
-      else this.finishStep();
+      return;
     }
+    if (this.phase === 'settling') {
+      if (now - (this.stableSince ?? now) < this.o.settleS) return;
+      if (got > max) {
+        this.phase = 'over';
+        if (!this.warned) this.say('too_much', { excess: Math.round(got - this.target) });
+        this.warned = true;
+      } else {
+        this.warned = false;
+        this.phase = this.o.autoAdvance ? 'done' : 'ready';
+        this.advanceAt = this.o.autoAdvance ? now + this.o.advanceDelayS : null;
+      }
+    } else if (this.phase === 'done' && this.advanceAt !== null && now >= this.advanceAt) this.finishStep();
   }
 
   private stepDone(now: number, stop = false): void {

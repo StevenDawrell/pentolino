@@ -1,5 +1,5 @@
-import type { Channel, ChannelFactory, ServerMessage } from './wire';
-import { offlineStatus } from './wire';
+import type { Channel, ChannelFactory } from './wire';
+import { offlineStatus, parseServerMessage } from './wire';
 import type { Command, CommandResult, DeviceInfo, DeviceLink, DeviceStatus } from './types';
 
 /** Standard-Kanal über ein echtes WebSocket (Browser oder Node ≥ 22). */
@@ -10,14 +10,33 @@ const webSocketChannel: ChannelFactory = (url) => {
     close: () => ws.close(),
   };
   ws.onopen = () => ch.onopen?.();
-  ws.onmessage = (e: MessageEvent) => ch.onmessage?.(typeof e.data === 'string' ? e.data : String(e.data));
+  ws.onmessage = (e: MessageEvent) => ch.onmessage?.(String(e.data));
   ws.onclose = () => ch.onclose?.();
   ws.onerror = (e) => ch.onerror?.(e);
   return ch;
 };
 
+const BACKOFF_MIN_MS = 500;
+const BACKOFF_MAX_MS = 10_000;
+
+export const DEFAULT_SERVER_URL = 'ws://localhost:8787';
+
+/** Macht aus einer Eingabe eine gültige Serveradresse. `null`, wenn das nicht geht. */
+export function normalizeServerUrl(input: string): string | null {
+  const text = input.trim();
+  if (!text) return null;
+  try {
+    const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(text) ? text : `ws://${text}`);
+    if (url.protocol !== 'ws:' && url.protocol !== 'wss:') return null;
+    url.hash = ''; // WebSocket-Adressen dürfen keinen #-Teil haben
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
 export interface WlanOptions {
-  /** Adresse des lokalen Servers im Heimnetz. */
+  /** Adresse des lokalen Servers im Heimnetz, samt `?key=…`. */
   url?: string;
   /** Kanalquelle; in Tests durch eine Attrappe ersetzbar. */
   channelFactory?: ChannelFactory;
@@ -25,24 +44,30 @@ export interface WlanOptions {
   autoReconnect?: boolean;
   /** Wartezeit auf die Antwort eines Befehls in ms. */
   commandTimeoutMs?: number;
+  /** Ohne Nachricht vom Server gilt die Leitung nach dieser Zeit als tot. */
+  staleMs?: number;
 }
 
 /**
  * DeviceLink über WLAN zu einem lokalen Server. Die App spricht nur ihre
  * eigenen `Command`/`DeviceStatus`-Objekte; der Server übersetzt sie aufs Gerät.
- * Das ist die App-Seite der cloudfreien Steuerung – der Server rastet hier ein.
+ *
+ * Es gibt immer höchstens einen Kanal. Was ein abgelöster Kanal noch meldet, wird
+ * ignoriert, damit ein verspätetes „geschlossen“ nicht die neue Verbindung abräumt.
  */
 export class WlanLink implements DeviceLink {
   private readonly url: string;
   private readonly factory: ChannelFactory;
   private readonly autoReconnect: boolean;
   private readonly commandTimeoutMs: number;
+  private readonly staleMs: number;
 
   private channel: Channel | null = null;
+  private opening: Promise<void> = Promise.resolve();
   private open = false;
-  private closedByUser = false;
-  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-  private backoffMs = 500;
+  private reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+  private staleTimer: ReturnType<typeof setTimeout> | undefined;
+  private backoffMs = BACKOFF_MIN_MS;
   private seq = 0;
   private readonly pending = new Map<number, (r: CommandResult) => void>();
   private readonly listeners = new Set<(s: DeviceStatus) => void>();
@@ -51,10 +76,11 @@ export class WlanLink implements DeviceLink {
   private _info: DeviceInfo | null = null;
 
   constructor(opts: WlanOptions = {}) {
-    this.url = opts.url ?? 'ws://localhost:8787';
+    this.url = opts.url ?? DEFAULT_SERVER_URL;
     this.factory = opts.channelFactory ?? webSocketChannel;
     this.autoReconnect = opts.autoReconnect ?? true;
     this.commandTimeoutMs = opts.commandTimeoutMs ?? 5000;
+    this.staleMs = opts.staleMs ?? 15_000;
   }
 
   get info(): DeviceInfo | null {
@@ -65,46 +91,64 @@ export class WlanLink implements DeviceLink {
     return this._status;
   }
 
+  /** Löst auf, sobald die Leitung steht oder der erste Versuch gescheitert ist. Wirft nie. */
   connect(): Promise<void> {
-    this.closedByUser = false;
-    return new Promise((resolve) => {
-      const ch = this.factory(this.url);
+    clearTimeout(this.reconnectTimer);
+    if (this.channel) return this.opening;
+    this.opening = new Promise((resolve) => {
+      let ch: Channel;
+      try {
+        ch = this.factory(this.url);
+      } catch {
+        resolve(); // ungültige Adresse: Wiederholen hilft nicht
+        return;
+      }
       this.channel = ch;
+      const lost = () => {
+        if (this.channel !== ch) return;
+        this.drop('link_lost');
+        this.scheduleReconnect();
+        resolve();
+      };
       ch.onopen = () => {
+        if (this.channel !== ch) return;
         this.open = true;
-        this.backoffMs = 500;
+        this.watch(lost);
         resolve();
       };
-      ch.onmessage = (data) => this.onMessage(data);
-      ch.onclose = () => this.onClose();
-      ch.onerror = () => {
-        // Fehler führt zu onclose; dort wird neu verbunden.
-        resolve();
+      ch.onmessage = (data) => {
+        if (this.channel !== ch) return;
+        this.watch(lost);
+        this.onMessage(data);
       };
+      ch.onclose = lost;
+      ch.onerror = lost;
     });
+    return this.opening;
   }
 
   async disconnect(): Promise<void> {
-    this.closedByUser = true;
-    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
-    this.reconnectTimer = null;
-    this.channel?.close();
-    this.teardown();
+    clearTimeout(this.reconnectTimer);
+    this.drop(null);
   }
 
   send(cmd: Command): Promise<CommandResult> {
-    if (!this.open || !this.channel) return Promise.resolve({ ok: false, reason: 'not_connected' });
-    const id = ++this.seq;
     const ch = this.channel;
+    if (!this.open || !ch) return Promise.resolve({ ok: false, reason: 'not_connected' });
+    const id = ++this.seq;
     return new Promise((resolve) => {
-      const timer = setTimeout(() => {
-        if (this.pending.delete(id)) resolve({ ok: false, reason: 'not_connected' });
-      }, this.commandTimeoutMs);
-      this.pending.set(id, (r) => {
+      const settle = (r: CommandResult) => {
         clearTimeout(timer);
+        this.pending.delete(id);
         resolve(r);
-      });
-      ch.send(JSON.stringify({ t: 'cmd', id, cmd }));
+      };
+      const timer = setTimeout(() => settle({ ok: false, reason: 'timeout' }), this.commandTimeoutMs);
+      this.pending.set(id, settle);
+      try {
+        ch.send(JSON.stringify({ t: 'cmd', id, cmd }));
+      } catch {
+        settle({ ok: false, reason: 'not_connected' });
+      }
     });
   }
 
@@ -115,41 +159,40 @@ export class WlanLink implements DeviceLink {
   }
 
   private onMessage(data: string): void {
-    let msg: ServerMessage;
-    try {
-      msg = JSON.parse(data) as ServerMessage;
-    } catch {
-      return;
-    }
+    const msg = parseServerMessage(data);
+    if (!msg) return;
     if (msg.t === 'status') {
+      this.backoffMs = BACKOFF_MIN_MS; // erst jetzt ist klar, dass der Server uns wirklich bedient
       this._status = msg.status;
       this.emit();
-    } else if (msg.t === 'info') {
-      this._info = msg.info;
-    } else if (msg.t === 'result') {
-      this.pending.get(msg.id)?.(msg.result);
-      this.pending.delete(msg.id);
-    }
+    } else if (msg.t === 'info') this._info = msg.info;
+    else this.pending.get(msg.id)?.(msg.result);
   }
 
-  private onClose(): void {
-    const wasOpen = this.open;
-    this.teardown();
-    if (wasOpen && this._status.connected) {
-      this._status = { ...this._status, connected: false, error: 'link_lost' };
+  /** Meldet halb offene Leitungen (WLAN weg, Rechner schläft), bei denen kein „close“ kommt. */
+  private watch(lost: () => void): void {
+    clearTimeout(this.staleTimer);
+    this.staleTimer = setTimeout(lost, this.staleMs);
+  }
+
+  private scheduleReconnect(): void {
+    if (!this.autoReconnect) return;
+    // Zufallsanteil, damit nach einem Server-Neustart nicht alle Geräte zugleich anklopfen.
+    this.reconnectTimer = setTimeout(() => void this.connect(), this.backoffMs * (0.5 + Math.random() / 2));
+    this.backoffMs = Math.min(this.backoffMs * 2, BACKOFF_MAX_MS);
+  }
+
+  private drop(error: DeviceStatus['error']): void {
+    const ch = this.channel;
+    this.channel = null;
+    this.open = false;
+    clearTimeout(this.staleTimer);
+    ch?.close();
+    for (const settle of [...this.pending.values()]) settle({ ok: false, reason: 'not_connected' });
+    if (this._status.connected) {
+      this._status = { ...this._status, connected: false, error };
       this.emit();
     }
-    if (!this.closedByUser && this.autoReconnect) {
-      this.reconnectTimer = setTimeout(() => void this.connect(), this.backoffMs);
-      this.backoffMs = Math.min(this.backoffMs * 2, 10000);
-    }
-  }
-
-  private teardown(): void {
-    this.open = false;
-    this.channel = null;
-    for (const resolve of this.pending.values()) resolve({ ok: false, reason: 'not_connected' });
-    this.pending.clear();
   }
 
   private emit(): void {

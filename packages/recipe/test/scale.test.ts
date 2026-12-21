@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { adaptFactor, fillMass, maxServings, scaleIngredients, seasonGrams, type Recipe } from '../src/index';
+import { adaptFactor, fillMass, maxServings, scaleIngredients, seasonGrams, weighWindow, type Recipe } from '../src/index';
 
 const recipe: Recipe = JSON.parse(readFileSync(new URL('../../../examples/kuerbis-ingwer-suppe.json', import.meta.url), 'utf8'));
 
@@ -29,4 +29,13 @@ describe('Umrechnen', () => {
     expect(seasonGrams(1250, 0.9)).toBe(11);
     expect(seasonGrams(1250, 0.9, -0.1)).toBe(10);
   });
+});
+
+describe('Wiegefenster', () => {
+  it('rechnet die Toleranz in Prozent, mit mindestens 2 g', () => {
+    expect(weighWindow(50)).toEqual({ min: 48, max: 55 });
+    expect(weighWindow(1000, 3)).toEqual({ min: 980, max: 1030 });
+    expect(weighWindow(5).max).toBe(7);
+  });
+  it('verlangt auch bei 1 g, dass etwas im Topf landet', () => expect(weighWindow(1).min).toBeGreaterThan(0));
 });

@@ -1,0 +1,40 @@
+name: Release
+
+# Ein Tag vX.Y.Z prüft, baut und veröffentlicht. Der Text kommt aus CHANGELOG.md.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false # Release baut immer frisch
+      - name: Tag, Version und Changelog müssen zusammenpassen
+        run: |
+          test "$TAG" = "v$(node -p "require('./package.json').version")"
+          awk -v v="[${TAG#v}]" '/^## /{on=($2==v);next} /^\[/{on=0} on' CHANGELOG.md > notes.md
+          grep -q . notes.md
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - name: Veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd apps/app/dist
+          sha256sum pentolino.html > SHA256SUMS.txt
+          gh release create "$TAG" pentolino.html SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Pentolino ${TAG#v}" --notes-file ../../../notes.md

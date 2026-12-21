@@ -16,11 +16,17 @@ Offline. No account. No cloud. Recipes from your own AI.
 
 </div>
 
+## Try it now
+
+**[Download pentolino.html](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.html)** and open it. A single file, no installation, works offline in any current browser on Windows, macOS, Linux and Android.
+
+> **Status:** Pentolino currently cooks with a **built-in simulator**. It **cannot control a real Monsieur Cuisine compact yet**. See [Current status](#current-status).
+
 ## What it does
 
 The Monsieur Cuisine compact is a capable 1100 W kitchen machine with a scale, heating up to 130 °C and turbo, but it has no display. Pentolino turns your phone, tablet or laptop into that display.
 
-- **Hands-free flow:** Pentolino tells you what goes in next. The scale counts, and the app advances by itself.
+- **Hands-free flow:** Pentolino tells you what goes in next. Once the scale settles, the app advances by itself. If there is too much, it warns you and waits. Tolerance and auto-advance are adjustable.
 - **Reduce to a target weight:** consistency comes from the scale, not the clock.
 - **Season by percent:** salt always matches what is actually in the bowl.
 - **Live rescaling:** put in too much of the main ingredient and everything else adapts.
@@ -30,19 +36,30 @@ The Monsieur Cuisine compact is a capable 1100 W kitchen machine with a scale, h
 - **Full manual control:** temperature, time, speed 1–10, turbo, reverse and tare, with the safety rules built in.
 - **4 themes, 5 languages** (DE/AT/CH, FR/CH/BE, IT/CH, ES, EN), and layouts for portrait, landscape and desktop.
 
-## Try it
+## Build from source
 
 ```bash
 npm install
 npm run dev     # app with the built-in physics simulator
-npm run check   # typecheck + 120 tests
+npm run check   # typecheck and all tests
 ```
 
-No device is needed yet. The simulator models heating, evaporation, scale noise and the lid switch.
+The simulator models heating, evaporation, scale noise and the lid switch.
 
-## Roadmap
+## Current status
 
-Phase 0 (foundation) is done. Next come capturing the device traffic, decoding the protocol, a Bluetooth bridge with an Android app, and an optional local Wi-Fi stand-in server. Pentolino never uses the Lidl cloud or a Lidl account.
+| Area | Status |
+|---|---|
+| Recipe format, validation, import, AI brief | ✅ done |
+| Guided cooking, manual control, scale with tolerance | ✅ done, using the simulator |
+| 5 languages, 4 themes, PWA, single file | ✅ done. FR, IT, ES and EN are machine-translated |
+| App ↔ local server connection | ✅ done, the server drives the simulator |
+| Reading the real device's status | 🟡 decoder done and checked against captures, not in the app yet |
+| Commands to the real device | 🟡 encoder done, not yet triggered on a device |
+| Changing the device's Wi-Fi over Bluetooth | 🟡 preview of the flow in the app |
+| Cooking with the real device | ⬜ not possible yet |
+
+Pentolino never uses the Lidl cloud or a Lidl account. All changes are listed in the [changelog](CHANGELOG.md) (German).
 
 ## Legal
 

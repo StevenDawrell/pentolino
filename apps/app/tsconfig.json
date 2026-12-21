@@ -10,5 +10,5 @@
     "allowImportingTsExtensions": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "vite.config.ts", "standalone.ts"]
+  "include": ["src", "vite.config.ts", "standalone.ts", "offline.ts"]
 }
