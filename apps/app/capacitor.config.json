@@ -1,0 +1,16 @@
+{
+  "appId": "io.github.stevendawrell.pentolino",
+  "appName": "Pentolino",
+  "webDir": "dist-android",
+  "android": { "path": "android", "allowMixedContent": false },
+  "plugins": {
+    "BluetoothLe": {
+      "displayStrings": {
+        "scanning": "Suche Compact …",
+        "cancel": "Abbrechen",
+        "availableDevices": "Gefundene Geräte",
+        "noDeviceFound": "Kein Compact gefunden"
+      }
+    }
+  }
+}

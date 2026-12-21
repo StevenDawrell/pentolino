@@ -1,10 +1,18 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import pkg from '../../package.json' with { type: 'json' };
 import { offline } from './offline.ts';
 import { standalone } from './standalone.ts';
 
-export default defineConfig({
-  plugins: [offline(), standalone()],
+/** In der Android-App ersetzen native Bausteine, was ein WebView nicht kann: Bluetooth, Ansagen, Zwischenablage, Teilen. */
+const native = {
+  find: /^\.{1,2}\/(bluetooth|speech|wakelock|share)$/,
+  replacement: `${fileURLToPath(new URL('./src/native', import.meta.url)).replaceAll('\\', '/')}/$1.ts`,
+};
+
+export default defineConfig(({ mode }) => ({
+  plugins: mode === 'android' ? [offline()] : [offline(), standalone()],
+  resolve: { alias: mode === 'android' ? [native] : [] },
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   // Relativ, damit die App auch aus einem Unterordner (GitHub Pages) und in Capacitor läuft.
@@ -23,4 +31,4 @@ export default defineConfig({
     },
   },
   server: { host: true },
-});
+}));

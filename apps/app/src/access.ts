@@ -51,7 +51,7 @@ export async function probeAccess(): Promise<AccessProbe> {
     secure: window.isSecureContext,
     webBluetooth: !!nav.bluetooth,
     bluetoothOn,
-    bluetoothPermission: await permission('bluetooth'),
+    bluetoothPermission: isNative() ? 'unknown' : await permission('bluetooth'), // die App fragt beim Verbinden selbst
     lanPermission: await permission('local-network-access'),
   };
 }

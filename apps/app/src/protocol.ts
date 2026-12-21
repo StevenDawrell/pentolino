@@ -1,3 +1,5 @@
+import { download } from './share';
+
 /**
  * Mitschnitt des Bluetooth-Verkehrs, nur im Arbeitsspeicher und nur auf Wunsch als Datei.
  * Enthält Uhrzeit und Rahmen, aber weder Gerätename noch Adresse oder Rezepttext.
@@ -24,9 +26,5 @@ export const hasProtocol = (): boolean => lines.length > 0;
 
 export function saveProtocol(): void {
   const head = `Pentolino ${__APP_VERSION__}, Zeiten in UTC, > zum Gerät, < vom Gerät, # Verbindung`;
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([[head, ...lines, ''].join('\n')], { type: 'text/plain' }));
-  a.download = 'pentolino-protokoll.txt';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  download([head, ...lines, ''].join('\n'), 'pentolino-protokoll.txt');
 }
