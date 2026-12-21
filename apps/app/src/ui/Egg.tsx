@@ -13,8 +13,12 @@ export function eggTap(): void {
   if (taps >= 3) {
     taps = 0;
     store.set({ egg: true });
-    const { voice, speechRate } = store.state.settings;
+    const { voice, speechRate, vibrate } = store.state.settings;
     if (voice) speak(store.t('egg.cook'), store.i18n.locale.voice, speechRate);
+    // Kleines Blubbern in der Hand, wenn Vibration erlaubt ist.
+    if (vibrate && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate([20, 60, 20, 60, 140]);
+    }
   }
 }
 
