@@ -41,7 +41,8 @@ export function enableDpad(): void {
     const root = gates[gates.length - 1] ?? document;
     const all = [...root.querySelectorAll<HTMLElement>(TARGETS)].filter((x) => x !== cur && x.offsetParent !== null);
     const inside = cur && cur !== document.body && root.contains(cur);
-    const i = inside ? nextTarget(cur.getBoundingClientRect(), e.key as Dir, all.map((x) => x.getBoundingClientRect())) : 0;
+    const i = inside ? nextTarget(cur.getBoundingClientRect(), e.key as Dir, all.map((x) => x.getBoundingClientRect()))
+      : Math.max(0, all.findIndex((x) => x.classList.contains('go'))); // ohne Fokus zuerst der Hauptknopf
     e.preventDefault();
     all[i]?.focus();
     all[i]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
