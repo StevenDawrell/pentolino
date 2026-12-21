@@ -6,7 +6,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Neu
 
-- **Android-App (APK)** für Handy, Tablet und Google TV, mit eigenem Bluetooth, Systemstimme und Bedienung per Fernbedienung.
+- **Android-App (APK)** für Handy, Tablet und Google TV ab Android 8, mit eigenem Bluetooth, Systemstimme und Bedienung per Fernbedienung.
+- **Rezepte teilen:** In der Android-App die Rezeptseite im Browser teilen, Pentolino wählen, „Rezept übernehmen“ antippen.
+- **WLAN des Compact ändern** per Bluetooth, ohne Konto. Das Passwort wird nicht gespeichert.
 
 ### Geändert
 

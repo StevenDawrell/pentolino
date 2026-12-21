@@ -29,7 +29,7 @@ Guided cooking with a scale and spoken steps. Direct Bluetooth connection, no ac
 
 ## Get started
 
-1. **[Download pentolino.html](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.html)** and open it in Chrome or Edge. One file, no installation.
+1. **[Download pentolino.html](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.html)** and open it in Chrome or Edge. One file, no installation.<br>Android phone, tablet or Google TV: install **[pentolino.apk](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.apk)** (Android 8 or later, all processors).
 2. Switch the compact on and hold the button with the three lines for about 3 seconds until the chef's hat flashes blue.
 3. Search for the device in Pentolino and pick “MCCompact…”.
 
@@ -45,7 +45,7 @@ You start every machine step with the flashing Start button on the machine. With
 |---|---|---|
 | Windows | ✅ | ✅ checked with Chrome, Edge should work |
 | macOS, Linux | should work | Chrome or Edge, not checked yet |
-| Android | should work | Chrome, not checked yet |
+| Android, Google TV | app checked in the emulator | with the app, not checked on a machine yet |
 | iPhone, iPad | should work | ❌ browsers there have no Bluetooth |
 
 ## What it does
@@ -76,7 +76,7 @@ You start every machine step with the flashing Start button on the machine. With
 | Turbo | ✅ hold the button on the machine, the app notices |
 | Heating and a complete recipe on the machine | 🟡 built in, not checked yet |
 | Changing settings while running | ⬜ on the machine only |
-| Changing the machine's Wi-Fi over Bluetooth | ⬜ preview only |
+| Changing the machine's Wi-Fi over Bluetooth | 🟡 built in, not checked yet |
 | FR, IT, ES and EN translations | 🟡 machine-translated |
 
 All changes are listed in the [changelog](CHANGELOG.md) (German).

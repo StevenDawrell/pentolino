@@ -9,7 +9,14 @@ permissions:
   contents: write
 
 jobs:
+  android:
+    uses: ./.github/workflows/android.yml
+    secrets: inherit
+    permissions:
+      contents: read
+
   release:
+    needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -30,11 +37,15 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk
+          path: apps/app/dist
       - name: Veröffentlichen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd apps/app/dist
-          sha256sum pentolino.html > SHA256SUMS.txt
-          gh release create "$TAG" pentolino.html SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag \
+          sha256sum pentolino.html pentolino.apk > SHA256SUMS.txt
+          gh release create "$TAG" pentolino.html pentolino.apk SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Pentolino ${TAG#v}" --notes-file ../../../notes.md

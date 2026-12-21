@@ -29,7 +29,7 @@ Geführt kochen mit Waage und Sprachansagen. Per Bluetooth direkt zum Gerät, oh
 
 ## Loslegen
 
-1. **[pentolino.html herunterladen](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.html)** und in Chrome oder Edge öffnen. Eine Datei, keine Installation.
+1. **[pentolino.html herunterladen](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.html)** und in Chrome oder Edge öffnen. Eine Datei, keine Installation.<br>Android-Handy, Tablet oder Google TV: **[pentolino.apk](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.apk)** installieren (ab Android 8, für alle Prozessoren).
 2. Den Compact einschalten und die Taste mit den drei Linien etwa 3 Sekunden halten, bis die Kochmütze blau blinkt.
 3. In Pentolino auf **„Gerät suchen“** tippen und „MCCompact…“ auswählen.
 
@@ -45,7 +45,7 @@ Jeden Maschinenschritt startest du mit der blinkenden Start-Taste am Gerät. Ohn
 |---|---|---|
 | Windows | ✅ | ✅ Chrome geprüft, Edge sollte gehen |
 | macOS, Linux | sollte gehen | Chrome oder Edge, noch nicht geprüft |
-| Android | sollte gehen | Chrome, noch nicht geprüft |
+| Android, Google TV | App im Emulator geprüft | mit der App, am Gerät noch nicht geprüft |
 | iPhone, iPad | sollte gehen | ❌ Browser dort können kein Bluetooth |
 
 ## Was es kann
@@ -60,7 +60,7 @@ Die App sagt, was als Nächstes in den Topf kommt. Du füllst ein, die Waage zä
 - **Lernt mit:** Ein Tipp auf „zu dünn“ oder „zu salzig“, und das nächste Mal wird besser.
 
 ### 📋 Rezepte aus dem Netz
-Rezepttext kopieren, einfügen, fertig. Pentolino erkennt Zutaten, Mengen, Zeiten, Temperaturen und Stufen und macht daraus geführte Schritte. Am PC kopiert ein Lesezeichen eine Rezeptseite mit einem Klick. [So funktioniert der Import](docs/REZEPT-IMPORT.md)
+Rezepttext kopieren, einfügen, fertig. Pentolino erkennt Zutaten, Mengen, Zeiten, Temperaturen und Stufen und macht daraus geführte Schritte. In der Android-App teilst du die Seite einfach an Pentolino, am PC kopiert ein Lesezeichen sie mit einem Klick. [So funktioniert der Import](docs/REZEPT-IMPORT.md)
 
 ### ✨ Rezepte von deiner eigenen KI
 Sag, worauf du Lust hast und was im Haus ist. Pentolino schreibt daraus einen Auftrag für ChatGPT, Claude, Gemini oder eine andere KI. Die Antwort fügst du wieder ein, ganz ohne API-Schlüssel.
@@ -99,7 +99,7 @@ Deutsch, Französisch, Italienisch, Spanisch und Englisch, mit regionalen Varian
 | Turbo | ✅ Taste am Gerät halten, die App erkennt es |
 | Heizen und ganzes Rezept am Gerät | 🟡 eingebaut, noch nicht geprüft |
 | Werte im laufenden Betrieb ändern | ⬜ nur am Gerät |
-| WLAN des Geräts per Bluetooth ändern | ⬜ nur als Vorschau |
+| WLAN des Geräts per Bluetooth ändern | 🟡 eingebaut, noch nicht geprüft |
 | Übersetzungen FR, IT, ES, EN | 🟡 maschinell übersetzt |
 
 Alle Änderungen stehen im [Changelog](CHANGELOG.md).
@@ -113,6 +113,9 @@ npm install
 npm run dev      # App starten, mit ?demo in der Adresse als Demo
 npm run check    # Typprüfung und alle Tests
 npm run build    # PWA und pentolino.html in apps/app/dist
+
+# APK, braucht Java 21 und das Android-SDK
+npm run build:android -w @pentolino/app && cd apps/app/android && ./gradlew assembleRelease
 ```
 
 | Ordner | Inhalt |

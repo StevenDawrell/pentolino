@@ -28,14 +28,24 @@ jobs:
       - run: npm run build:android -w @pentolino/app
       - name: APK bauen
         working-directory: apps/app/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PENTOLINO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          # Ohne hinterlegten Schlüssel entsteht nur ein Testbau. Release verweigert ihn.
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf %s "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export PENTOLINO_KEYSTORE="$RUNNER_TEMP/release.jks"
+          fi
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --console=plain
+          rm -f "$RUNNER_TEMP/release.jks"
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/pentolino.apk"
       - name: Signatur und Architektur prüfen
         run: |
           tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          "$tools/apksigner" verify --verbose --print-certs pentolino.apk | grep -E "Verified using|certificate DN"
+          "$tools/apksigner" verify --verbose --print-certs pentolino.apk | tee cert.txt | grep -E "Verified using|certificate DN"
+          if [ "$GITHUB_REF_TYPE" = tag ] && grep -q "CN=Android Debug" cert.txt; then echo "::error::Release braucht den echten Schlüssel"; exit 1; fi
           "$tools/aapt2" dump badging pentolino.apk | grep -E "^package|dkVersion|uses-permission|leanback|native-code" || true
           # Ohne nativen Code läuft dieselbe APK auf ARMv7, ARM64, x86 und x86_64.
           if unzip -l pentolino.apk | grep -E " lib/"; then echo "::error::APK enthält nativen Code"; exit 1; fi
