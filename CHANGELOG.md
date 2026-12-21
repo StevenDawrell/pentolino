@@ -2,6 +2,16 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Neu
+
+- **Android-App (APK)** für Handy, Tablet und Google TV, mit eigenem Bluetooth, Systemstimme und Bedienung per Fernbedienung.
+
+### Geändert
+
+- Der Hinweis „Drücke jetzt die blinkende Start-Taste“ klebt am Hauptknopf und ist immer im Bild, ohne zu scrollen.
+
 ## [0.5.4] - 2026-12-22
 
 ### Geändert

@@ -126,8 +126,8 @@ export function Manual() {
       </section>
 
       {isMachineError(st.error) && <div class="hint" role="alert">{t(`err.${st.error}`)}</div>}
-      {st.awaitingStart && <div class="hint blue" role="alert">{t('cook.pressStart')}</div>}
       <div class="dock m-run">
+        {st.awaitingStart && <div class="hint blue press" role="alert">{t('cook.pressStart')}</div>}
         {st.connected
           ? <button type="button" class={`go${st.running ? ' pause' : ''}`} onClick={() => void toggle()}>{st.running ? t('cook.pause') : t('cook.start')}</button>
           : <button type="button" class="go" onClick={() => store.askConnect()}>{t('home.quick.connect')}</button>}

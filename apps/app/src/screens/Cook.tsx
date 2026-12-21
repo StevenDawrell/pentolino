@@ -79,7 +79,6 @@ export function Cook() {
         <span class="sub">{note(v.kind, step, v)}</span>
         {step?.type === 'weigh' && step.where && <div class="hint blue">{t(`cook.where.${step.where}`)}</div>}
         {!s.status.connected && <div class="hint" role="alert">{t('reject.not_connected')}</div>}
-        {v.phase === 'armed' && <div class="hint blue" role="alert">{step?.type === 'turbo' ? t('cook.holdTurbo', { seconds: step.time_s }) : t('cook.pressStart')}</div>}
         {isMachineError(s.status.error) && <div class="hint" role="alert">{t(`err.${s.status.error}`)}</div>}
         {v.phase === 'over' && <div class="hint" role="alert">{t('cook.over', { excess: v.excess ?? 0 })}</div>}
         {weighLike && v.measurable && v.phase === 'ready' && <div class="hint blue">{t('cook.weighOk')}</div>}
@@ -90,7 +89,8 @@ export function Cook() {
             {t(adapt.factor > 1 ? 'cook.adapted' : 'cook.adaptedLess', { percent: Math.round(Math.abs(adapt.factor - 1) * 100), name: adapt.name })}
           </div>
         )}
-        <div class="row" style={{ width: '100%' }}>
+        <div class="dock">
+          {v.phase === 'armed' && <div class="hint blue press" role="alert">{step?.type === 'turbo' ? t('cook.holdTurbo', { seconds: step.time_s }) : t('cook.pressStart')}</div>}
           <button type="button" class={`go${v.phase === 'running' ? ' pause' : ''}`} disabled={v.phase === 'done' && v.kind === 'machine'} onClick={onGo}>{goLabel}</button>
           <button type="button" class="ghost" onClick={() => void store.session?.skip()}>{t('cook.skip')}</button>
         </div>

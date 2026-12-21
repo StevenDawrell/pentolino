@@ -278,3 +278,8 @@ select{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--
 .pill.voice{display:inline-flex;align-items:center;gap:10px;cursor:pointer}
 .pill.voice .switch{flex:none;zoom:.72}
 @media (max-width:760px){.top .pill.voice{display:none}}
+
+/* „Drücke die Start-Taste“ klebt am Hauptknopf und ist so immer im Bild. */
+.dock:has(.press){flex-wrap:wrap}
+.press{flex:1 0 100%;text-align:center;font-size:17px;font-weight:700;animation:press 1.2s ease-in-out infinite}
+@keyframes press{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--blue) 35%,transparent)}}
