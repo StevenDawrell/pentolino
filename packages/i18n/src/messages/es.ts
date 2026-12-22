@@ -273,6 +273,12 @@ export const es: Messages = {
   'egg.stop': '¡Ollita, para!',
   'set.about': 'Acerca de Pentolino',
   'set.aboutText': 'Proyecto independiente, sin relación con Lidl ni con el fabricante del aparato. Monsieur Cuisine es una marca de su titular.',
+  'set.legal': 'Seguridad, privacidad, licencias',
+  'set.safety': 'Seguridad:',
+  'set.privacy': 'Privacidad:',
+  'set.privacyText': 'Sin cuenta, sin publicidad, sin estadísticas. Las recetas y los ajustes se quedan en tu dispositivo. Solo sale a Internet lo que tú compartes o abres. La contraseña wifi no se guarda.',
+  'set.licenses': 'Componentes de terceros y sus licencias:',
+  'over.safety': 'Quédate junto al Compact mientras funciona. Cuidado con el vapor caliente y la cuchilla afilada. Se aplica el manual de instrucciones.',
 
   'unit.g': 'g',
   'unit.ml': 'ml',

@@ -2,6 +2,13 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [0.6.3] - 2026-12-22
+
+### Neu
+
+- **Sicherheitshinweis** vor dem Kochen: beim Compact bleiben, solange er läuft.
+- **Sicherheit, Datenschutz, Lizenzen** unter *Einstellungen → Allgemein*, mit den vollständigen Lizenztexten der verwendeten Schriften und Bibliotheken.
+
 ## [0.6.2] - 2026-12-22
 
 ### Neu

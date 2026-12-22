@@ -30,6 +30,7 @@ export function Overview() {
           {s.servings >= max && <div class="hint">{t('over.maxHint', { n: max })}</div>}
         </div>
         <div class="hint blue" style={{ marginBottom: '12px' }}>{t('over.emptyBowl')}</div>
+        <div class="hint" style={{ marginBottom: '12px' }}>{t('over.safety')}</div>
         {r.notes && (
           <div class="hint" style={{ marginBottom: '12px', whiteSpace: 'pre-line' }}><b>{t('over.notes')}</b>{`\n${r.notes}`}</div>
         )}

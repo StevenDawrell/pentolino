@@ -311,3 +311,5 @@ select{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--
 a.ghost{display:inline-flex;align-items:center;justify-content:center;color:inherit;text-decoration:none}
 .list.libs{container-type:inline-size}
 @container (max-width:480px){.item.lib{flex-wrap:wrap}.item.lib .txt{flex:1 1 calc(100% - 60px)}.acts{width:100%}.acts .cook{flex:1}}
+
+.legal{margin:10px 0;padding:10px 14px;border:1px solid var(--line);border-radius:14px;font-size:14px;line-height:1.45}.legal summary{cursor:pointer;font-weight:700;min-height:28px}.legal p{margin:8px 0}.legal pre{max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;margin:0}

@@ -1,3 +1,4 @@
+import licenses from '../../../../THIRD-PARTY-LICENSES.txt?raw';
 import { LOCALES } from '@pentolino/i18n';
 import { DEFAULT_SERVER_URL } from '@pentolino/device';
 import { weighWindow } from '@pentolino/recipe';
@@ -188,6 +189,13 @@ export function SettingsScreen() {
             </div>
             <p class="sub" style={{ margin: 0 }}>{t('set.weighTolHint', { target: 50, max: Math.floor(weighWindow(50, st.weighTolerancePct).max) })}</p>
           </div>
+          <details class="legal">
+            <summary>{t('set.legal')}</summary>
+            <p><b>{t('set.safety')}</b> {t('over.safety')}</p>
+            <p><b>{t('set.privacy')}</b> {t('set.privacyText')}</p>
+            <p><b>{t('set.licenses')}</b></p>
+            <pre tabIndex={0}>{licenses}</pre>
+          </details>
           <p class="sub about"><b>{t('set.about')}</b> · {t('set.aboutText')} · <b class="egg-name" onClick={eggTap}>Pentolino</b> {__APP_VERSION__} · MIT</p>
         </section>
       )}

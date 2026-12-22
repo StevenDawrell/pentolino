@@ -133,7 +133,7 @@ Wie alles zusammenspielt, steht in [ARCHITEKTUR.md](docs/ARCHITEKTUR.md).
 
 ## Rechtliches
 
-Pentolino ist ein freies, unabhängiges Projekt und nicht mit Lidl oder dem Hersteller des Geräts verbunden. *Monsieur Cuisine* ist eine Marke ihres Inhabers. Pentolino nutzt weder die Lidl-Cloud noch ein Lidl-Konto und spricht nur mit deinem eigenen Gerät. Details stehen in [RECHTLICHES.md](docs/RECHTLICHES.md).
+Pentolino ist ein freies, unabhängiges Projekt und nicht mit Lidl oder dem Hersteller des Geräts verbunden. *Monsieur Cuisine* ist eine Marke ihres Inhabers. Pentolino nutzt weder die Lidl-Cloud noch ein Lidl-Konto und spricht nur mit deinem eigenen Gerät. Details stehen in [RECHTLICHES.md](docs/RECHTLICHES.md), [DATENSCHUTZ.md](docs/DATENSCHUTZ.md) und bei den [Lizenzen fremder Bausteine](THIRD-PARTY-LICENSES.txt).
 
 <div align="center">
 

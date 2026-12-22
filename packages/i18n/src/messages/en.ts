@@ -273,6 +273,12 @@ export const en: Messages = {
   'egg.stop': 'Little pot, stop!',
   'set.about': 'About Pentolino',
   'set.aboutText': 'Independent project, not affiliated with Lidl or the device’s manufacturer. Monsieur Cuisine is a trademark of its owner.',
+  'set.legal': 'Safety, privacy, licences',
+  'set.safety': 'Safety:',
+  'set.privacy': 'Privacy:',
+  'set.privacyText': 'No account, no ads, no statistics. Recipes and settings stay on your device. Only what you share or open yourself goes online. The Wi-Fi password is not stored.',
+  'set.licenses': 'Third-party components and their licences:',
+  'over.safety': 'Stay with the Compact while it is running. Beware of hot steam and the sharp blade. The user manual applies.',
 
   'unit.g': 'g',
   'unit.ml': 'ml',
