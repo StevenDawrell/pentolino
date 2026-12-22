@@ -75,7 +75,7 @@ describe('validateRecipe', () => {
   it('warnt vor Zutaten, die nie in den Topf kommen', () => {
     const g = good();
     g.ingredients.push({ id: 'chili', name: 'Chili', amount: 1, unit: 'pc' });
-    expect(validateRecipe(g).warnings).toContainEqual(expect.objectContaining({ code: 'ingredient.unused', params: { id: 'chili' } }));
+    expect(validateRecipe(g).warnings).toContainEqual(expect.objectContaining({ code: 'ingredient.unused', params: { id: 'chili', name: 'Chili' } }));
   });
 
   it('erlaubt nur eine Hauptzutat', () => {

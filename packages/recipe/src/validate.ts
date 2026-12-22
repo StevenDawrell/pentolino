@@ -193,7 +193,10 @@ export function validateRecipe(input: string | unknown): ValidationResult {
       if (typeof t === 'number' && t >= LIMITS.hotThresholdC) hot = true;
     });
     uses.forEach((n, id) => {
-      if (n === 0 && !optional.has(id)) warn('ingredient.unused', 'ingredients', { id });
+      if (n === 0 && !optional.has(id)) {
+        const g = (r.ingredients as { id?: unknown; name?: unknown }[]).find((x) => x.id === id);
+        warn('ingredient.unused', 'ingredients', { id, name: typeof g?.name === 'string' ? g.name : id });
+      }
     });
   }
   return done(r);

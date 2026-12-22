@@ -304,3 +304,10 @@ select{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--
   .step{flex-direction:column;justify-content:center;gap:2px;min-width:58px;min-height:60px;padding:0 5px;font-size:11px}
 }
 @container (max-width:285px){.step{min-width:46px}.step span{display:none}}
+
+/* Bibliothek: ist es schmal, stehen die Knöpfe unter dem Namen, damit er ganz zu lesen ist */
+.acts{display:flex;gap:8px;flex:none}
+.item.lib .txt b{white-space:normal;overflow-wrap:anywhere}
+a.ghost{display:inline-flex;align-items:center;justify-content:center;color:inherit;text-decoration:none}
+.list.libs{container-type:inline-size}
+@container (max-width:480px){.item.lib{flex-wrap:wrap}.item.lib .txt{flex:1 1 calc(100% - 60px)}.acts{width:100%}.acts .cook{flex:1}}

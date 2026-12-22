@@ -143,7 +143,8 @@ function readIngredients(lines: string[], equipment: string[]): DraftIngredient[
 
 interface Settings { program?: string; temp?: number; time?: number; speed?: number; ramp?: number; reverse: boolean }
 const DURATION = '(\\d{1,5}(?:[.,]\\d{1,3})?)\\s*(Sekunden?|Sek|Minuten?|Min|Stunden?|Std)\\.?';
-const TOKEN = '(?:Linkslauf|Rechtslauf|[A-ZÄÖÜ][a-zäöü]+-Taste|\\d{2,3}\\s*(?:°\\s*C|℃)|\\d{1,5}(?:[.,]\\d{1,3})?\\s*(?:Sekunden?|Sek\\.?|Minuten?|Min\\.?|Stunden?|Std\\.?)|Stufe\\s*\\d{1,2}(?:\\s*[-–→]\\s*\\d{1,2})?)';
+const LONG = '\\d{1,3}\\s*(?:Stunden?|Std\\.?|Minuten?|Min\\.?)\\s+(?:und\\s+)?\\d{1,2}\\s*(?:Minuten?|Min\\.?|Sekunden?|Sek\\.?)';
+const TOKEN = `(?:${LONG}|` + 'Linkslauf|Rechtslauf|[A-ZÄÖÜ][a-zäöü]+-Taste|\\d{2,3}\\s*(?:°\\s*C|℃)|\\d{1,5}(?:[.,]\\d{1,3})?\\s*(?:Sekunden?|Sek\\.?|Minuten?|Min\\.?|Stunden?|Std\\.?)|Stufe\\s*\\d{1,2}(?:\\s*[-–→]\\s*\\d{1,2})?)';
 const SETTINGS = new RegExp(`${TOKEN}(?:\\s*\\/\\s*${TOKEN})*`, 'g');
 
 function seconds(n: string, unit: string): number {
@@ -164,7 +165,7 @@ function readSettings(sentence: string): { set: Settings; from: number; to: numb
       if (tok === 'Linkslauf') set.reverse = true;
       else if ((x = tok.match(/^(.+)-Taste$/))) set.program = x[1]!.toLowerCase();
       else if ((x = tok.match(/^(\d{2,3})\s*(?:°|℃)/))) set.temp = Number(x[1]);
-      else if ((x = tok.match(new RegExp(`^${DURATION}$`)))) set.time = (set.time ?? 0) + seconds(x[1]!, x[2]!);
+      else if (new RegExp(`^${DURATION}`).test(tok)) for (const d of tok.matchAll(new RegExp(DURATION, 'g'))) set.time = (set.time ?? 0) + seconds(d[1]!, d[2]!);
       else if ((x = tok.match(/^Stufe\s*(\d{1,2})(?:\D+(\d{1,2}))?$/))) {
         set.speed = Number(x[1]);
         if (x[2]) set.ramp = Number(x[2]);
@@ -200,7 +201,8 @@ function machineStep(set: Settings, text: string, after: string, note: (c: Impor
     s.speed = set.speed ?? 1;
     if (set.speed === undefined) s.reverse = true;
   } else {
-    if (set.temp) s.type = verb === 'saute' ? 'saute' : 'cook';
+    if (set.program === 'rampe') { s.type = 'blend'; s.cup = 'on'; }
+    else if (set.temp) s.type = verb === 'saute' ? 'saute' : 'cook';
     else s.type = verb && verb !== 'saute' ? verb : (set.speed ?? 0) >= 5 ? 'chop' : 'mix';
     if (s.type !== 'knead') {
       s.speed = set.speed ?? 1;
@@ -223,12 +225,15 @@ function machineStep(set: Settings, text: string, after: string, note: (c: Impor
 
 // ---------- Zutaten im Text wiederfinden ----------
 
+/** „Crème“ → „Creme“. Umlaute bleiben. */
+const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u0302\u0327]/g, '').normalize('NFC');
+
 const stem = (word: string): string => {
-  const w = word.toLowerCase().replace(/[^a-zäöüß-]/g, '').replace(/-+$/, '');
+  const w = plain(word).toLowerCase().replace(/[^a-zäöüß-]/g, '').replace(/-+$/, '').replace(/blätt(?:er|ern|chen)$/, 'blatt');
   const s = w.replace(/(en|n|e)$/, '');
   return s.length >= 3 ? s : w;
 };
-const FORM_SUFFIX = /(streifen|stückchen|stücken|stücke|würfeln|würfel|scheiben|ringen|ringe|hälften|viertel|blättchen|blätter|-)$/;
+const FORM_SUFFIX = /(streifen|stückchen|stücken|stücke|würfeln|würfel|scheiben|scheibe|ringen|ringe|hälften|viertel|blättchen|blätter|-)$/;
 
 const stemCache = new WeakMap<DraftIngredient, string[]>();
 function stemsOf(g: DraftIngredient): string[] {
@@ -243,12 +248,15 @@ function stemsOf(g: DraftIngredient): string[] {
   return out;
 }
 
+/** Teile und Formen: „Die Blätter in Streifen schneiden“ meint weder Lorbeerblätter noch Toastscheiben. */
+const SHAPE = /^(Blatt|Blättern?|Blättchen|Scheiben?|Stücken?|Stückchen|Streifen|Stielen?|Würfeln?|Stangen?|Zweigen?)$/;
+
 /** Wörter im Text → passende Zutaten. „Brühe“ trifft „Gemüsebrühe“, „Hähnchen“ trifft „Hähnchenbrust“. */
 function mentions(text: string, ings: DraftIngredient[]): { word: string; hits: DraftIngredient[] }[] {
   const keys = ings.map(stemsOf);
   const out: { word: string; hits: DraftIngredient[] }[] = [];
-  for (const word of text.match(/[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß-]*/g) ?? []) {
-    if (word.length < 3 && !/^(Öl|Ei)$/.test(word)) continue;
+  for (const word of plain(text).match(/[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß-]*/g) ?? []) {
+    if ((word.length < 3 && !/^(Öl|Ei)$/.test(word)) || SHAPE.test(word)) continue;
     const low = word.toLowerCase();
     const w = low.length > 9 && FORM_SUFFIX.test(low) ? stem(low.replace(FORM_SUFFIX, '')) : stem(word);
     let best = 0;
@@ -265,7 +273,7 @@ function mentions(text: string, ings: DraftIngredient[]): { word: string; hits: 
 
 const NOT_FOOD = /^(Mixbehälter|Kocheinsatz|Dampfgar.*|Schüssel|Messbecher|Deckel|Spatel|Minuten?|Sekunden?|Stunden?|Stufe|Stücken?|Portionen?|Grad|Backofen.*|Backblech|Teller|Würfel|Streifen|Scheiben|Knödel|Kantenlänge|Hälften?|Drittel|Rührzeit|Garzeit|Personen|Zentimeter|Liter)$/i;
 const AMOUNT_IN_TEXT = new RegExp(`(${NUM})\\s*(g|ml|Stück|Stk\\.?|Tl|TL|El|EL|Teelöffel|Esslöffel|Prisen?|Msp\\.?|Messerspitzen?)?\\s+(?:[a-zäöüß]+(?:e|en|er|es|em)\\s+){0,3}([A-ZÄÖÜ][A-Za-zÄÖÜäöüß-]+)`, 'g');
-const amountsIn = (text: string) => [...text.matchAll(AMOUNT_IN_TEXT)].map((m) => ({ amount: parseNumber(m[1]!), unit: m[2], noun: m[3]! }));
+const amountsIn = (text: string) => [...plain(text).matchAll(AMOUNT_IN_TEXT)].map((m) => ({ amount: parseNumber(m[1]!), unit: m[2], noun: m[3]! }));
 
 // ---------- Orte und Tätigkeiten ----------
 
@@ -307,7 +315,9 @@ function sentencesOf(lines: string[]): string[] {
 
 // ---------- Ansicht „Schritte“ ----------
 
-const PROGRAM = /^(Waage|Manuelles Kochen|Anbraten|Dampfgaren|Turbo|Kneten|Teig kneten|Sous[- ]?vide|Slow Cook(?:ing)?|Fermentieren|Eier kochen|Reis kochen|Sanft(?:es)? Rühren|Andicken|Erwärmen|Vorspülen|Pürieren|Zerkleinern)$/i;
+const PROGRAM = /^(Waage|Manuelles Kochen|Anbraten|Dampfgaren|Turbo|Kneten|Teig kneten|Sous[- ]?vide|Slow Cook(?:ing)?|Fermentieren|Eier kochen|Reis kochen|Sanft(?:es)? Rühren|Andicken|Erwärmen|Vorspülen|Pürieren|Zerkleinern|Rampe)$/i;
+/** Programm „Rampe“: je Intervall 10 s und eine Stufe höher. 4 Intervalle = Stufe 4–7, 6 = Stufe 3–8. */
+const INTERVALS = /^(\d{1,2})\s*Intervalle?$/i;
 const BADGE = /^(?:(\d{1,3})\s*(?:℃|°\s*C)|(\d+(?:[.,]\d+)?)\s*(Sek|Sekunden?|Min|Minuten?|Std|Stunden?)\.?|(\d+(?:[.,]\d+)?)\s*(?:g|ml)|(Links|Rechts)(?:lauf)?|(\d{1,2}))$/i;
 
 interface Block { program?: string; text: string; set: Settings; weight?: number }
@@ -325,6 +335,12 @@ function readBlocks(lines: string[]): Block[] {
   return raw.map((block) => {
     const b: Block = { text: '', set: { reverse: false } };
     for (const l of block) {
+      const intervals = /^rampe$/i.test(b.program ?? '') && Number(INTERVALS.exec(l)?.[1]);
+      if (intervals) {
+        const from = Math.max(LIMITS.speedMin, 6 - Math.floor(intervals / 2));
+        b.set = { ...b.set, time: intervals * 10, speed: from, ramp: Math.min(LIMITS.speedMax, from + intervals - 1) };
+        continue;
+      }
       if (PROGRAM.test(l)) { if (!b.program || /^waage$/i.test(b.program)) b.program = l; continue; }
       const badges = l.replace(/(\d)\s+(Sek|Min|Std|g|ml|℃|°)/gi, '$1$2').split(/\s+/).map((p) => p.match(BADGE));
       // Eine nackte Zahl ist nur hinter einem Programm eine Stufe.
@@ -343,7 +359,29 @@ function readBlocks(lines: string[]): Block[] {
 }
 
 const programKey = (p: string): string | undefined =>
-  /turbo/i.test(p) ? 'turbo' : /anbrat/i.test(p) ? 'anbrat' : /dampf/i.test(p) ? 'dampfgar' : /knet/i.test(p) ? 'knet' : undefined;
+  /turbo/i.test(p) ? 'turbo' : /anbrat/i.test(p) ? 'anbrat' : /dampf/i.test(p) ? 'dampfgar' : /knet/i.test(p) ? 'knet' : /^rampe$/i.test(p) ? 'rampe' : undefined;
+
+/** „… die Stufe schrittweise auf Stufe 7 erhöhen.“ */
+const STEP_UP = /(?:schrittweise|nach und nach|allmählich|langsam|stufenweise)[^.]*?(?:Stufe\s*)?(\d{1,2})[^.]*(?:erhöh|steiger|hochdreh|hochschalt)/i;
+
+/** Solche Sätze beschreiben das Programm davor oder danach. Sie werden dessen Endstufe statt ein eigener Schritt. */
+function mergeStepUps(steps: DraftStep[]): DraftStep[] {
+  const out: DraftStep[] = [];
+  steps.forEach((s, i) => {
+    const to = s.type === 'manual' ? Number(STEP_UP.exec(s.text)?.[1] ?? 0) : 0;
+    const fits = (m: DraftStep | undefined): m is MachineStep => !!m && m.type !== 'weigh' && isMachineStep(m)
+      && !m.temp_c && !m.reverse && !!m.speed && m.speed < to && to <= LIMITS.speedMax;
+    const next = steps[i + 1];
+    const prev = out.at(-1);
+    const target = !to ? undefined : fits(next) ? next : fits(prev) && s.type === 'manual' && !/nächste/i.test(s.text) ? prev : undefined;
+    if (target) {
+      target.ramp_to = to;
+      if (target.type === 'mix' && to >= 6) target.type = 'blend';
+    }
+    else out.push(s);
+  });
+  return out;
+}
 
 // ---------- Zusammenbau ----------
 
@@ -389,18 +427,22 @@ export function textToRecipe(raw: string): TextImport | null {
   /** Zutaten aus einem Satz als Wiegeschritte; erst was auf die Waage kommt, dann Löffel und Stück. */
   const ingredientsFrom = (text: string, weight?: number): DraftWeigh[] => {
     const where = placeOf(text) ?? place;
-    const parts = new Map(amountsIn(text).map((x) => {
+    // „1/2 Tl edelsüßes Paprikapulver, 1/4 Tl geräuchertes Paprikapulver“: Jede Nennung hat ihre eigene Menge.
+    const parts = new Map<string, { amount: number; unit: Unit }[]>();
+    for (const x of amountsIn(text)) {
       const u = parseUnit(x.unit);
-      return [stem(x.noun), { amount: x.amount * u.mult, unit: u.unit }];
-    }));
+      const key = stem(x.noun);
+      parts.set(key, [...(parts.get(key) ?? []), { amount: x.amount * u.mult, unit: u.unit }]);
+    }
     const picked = new Map<DraftIngredient, number | undefined>();
     const seen = new Set<string>();
     for (const { word, hits } of mentions(text, ings)) {
       const key = hits.map((g) => ings.indexOf(g)).join();
-      if (seen.has(key)) continue;
+      const part = parts.get(stem(word))?.shift();
+      if (seen.has(key) && !part) continue;
       seen.add(key);
-      const part = parts.get(stem(word));
-      const g = hits.find((x) => !x.used)
+      const free = hits.filter((x) => !x.used && !picked.has(x));
+      const g = (part && free.find((x) => x.unit === part.unit && Math.abs(x.amount - part.amount) < 0.001)) ?? free[0]
         ?? (part && hits.find((x) => x.unit === part.unit && x.usedAmount + part.amount <= x.amount + 0.001));
       if (g && !picked.has(g)) picked.set(g, part && part.unit === g.unit && part.amount < g.amount ? part.amount : undefined);
     }
@@ -455,7 +497,14 @@ export function textToRecipe(raw: string): TextImport | null {
     // „Die Zwiebel schälen. In den Mixbehälter geben.“ – der zweite Satz meint die Zwiebel.
     let pending: DraftIngredient[] = [];
     for (const sentence of sentencesOf(body)) {
-      const sets = readSettings(sentence);
+      let sets = readSettings(sentence);
+      // „… 40 Sekunden/Stufe 4 pürieren und dabei schrittweise auf Stufe 7 erhöhen“ ist ein Programm, nicht zwei.
+      const up = Number(STEP_UP.exec(sentence)?.[1] ?? 0);
+      if (up) {
+        sets = sets.filter((x) => x.set.time || x.set.temp || x.set.program || x.set.speed !== up);
+        const last = sets.at(-1)?.set;
+        if (last?.speed && !last.temp && !last.reverse && up > last.speed) last.ramp ??= up;
+      }
       if (!sets.length && isKitNote(sentence)) continue;
       addExtras(sentence);
       const head = sets[0] ? sentence.slice(0, sets[0].from) : sentence;
@@ -496,7 +545,7 @@ export function textToRecipe(raw: string): TextImport | null {
       servings: Math.min(LIMITS.servingsMax, wanted || 4),
       ...(recipeNotes && { notes: recipeNotes }),
       ingredients,
-      steps: steps.flatMap((s): Step[] => {
+      steps: mergeStepUps(steps).flatMap((s): Step[] => {
         if (s.type === 'weigh') {
           const { g, ...rest } = s;
           return [{ ...rest, ingredient: ids.get(g)! }];
@@ -509,7 +558,7 @@ export function textToRecipe(raw: string): TextImport | null {
 }
 
 function uniqueId(name: string, taken: Set<string>): string {
-  const all = name.split(/[,(]/)[0]!.trim().split(/\s+/);
+  const all = plain(name).split(/[,(]/)[0]!.trim().split(/\s+/);
   const base = (all.find((x) => /^[A-ZÄÖÜ]/.test(x)) ?? all[0] ?? '').toLowerCase()
     .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'zutat';
   let id = base;

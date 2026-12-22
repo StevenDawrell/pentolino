@@ -76,21 +76,23 @@ export function Recipes() {
       <section class={`card pg${page === 'library' ? ' sel' : ''}`}>
         <h2 class="wide-only">{t('rec.library')}</h2>
         {!s.library.length && <p class="sub">{t('rec.empty')}</p>}
-        <div class="list">
+        <div class="list libs">
           {s.library.map((e) => (
-            <div class="item">
+            <div class="item lib">
               <div class="thumb" aria-hidden="true">{e.recipe.title.slice(0, 1)}</div>
               <div class="txt">
                 <b>{e.recipe.title}</b>
                 <span>{t('rec.meta', { servings: String(e.recipe.servings), steps: String(e.recipe.steps.length) })} · ~{estimateMinutes(e.recipe)} min</span>
               </div>
+              <div class="acts">
               {sourceUrl(e.recipe) && (import.meta.env.MODE === 'android'
                 ? <button type="button" class="ghost small" aria-label={`${t('rec.update')}: ${e.recipe.title}`} title={t('rec.update')} onClick={() => void refresh(sourceUrl(e.recipe)!)}>↻</button>
                 : <a class="ghost small" href={sourceUrl(e.recipe)!} target="_blank" rel="noreferrer" aria-label={`${t('rec.openSource')}: ${e.recipe.title}`} title={t('rec.openSource')}>↗</a>)}
-              <button type="button" class="ghost small" onClick={() => store.openRecipe(e.id)}>{t('rec.cook')}</button>
+              <button type="button" class="ghost small cook" onClick={() => store.openRecipe(e.id)}>{t('rec.cook')}</button>
               {e.id !== 'example-kuerbis' && (
                 <button type="button" class="ghost small" aria-label={`${t('rec.delete')}: ${e.recipe.title}`} onClick={() => remove(e.id)}>✕</button>
               )}
+              </div>
             </div>
           ))}
         </div>
@@ -146,7 +148,7 @@ export function ImportResult({ imp, onEdit }: { imp: ReturnType<typeof useImport
   const t = store.t;
   const { items, cookable } = imp;
   if (!items) return null;
-  if (!items.length) return <div class="err-list" role="status"><div class="err">{t('rec.noJson')}</div></div>;
+  if (!items.length) return <div class="err-list" role="status"><div class="err">{t(imp.broken ? 'rec.brokenJson' : 'rec.noJson')}</div></div>;
   const many = items.length > 1;
   return (
     <>

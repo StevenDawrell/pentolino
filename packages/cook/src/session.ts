@@ -26,7 +26,7 @@ export type CookEvent =
 
 export type AnnounceCode =
   | 'weigh' | 'weigh_count' | 'weigh_taste' | 'season' | 'topup' | 'machine' | 'cup_on' | 'cup_off'
-  | 'manual' | 'step_done' | 'finished' | 'lid_open' | 'adapted' | 'too_much' | 'press_start' | 'hold_turbo' | 'already_thick';
+  | 'manual' | 'step_done' | 'finished' | 'lid_open' | 'adapted' | 'too_much' | 'press_start' | 'hold_turbo' | 'already_thick' | 'raise_speed';
 
 export interface CookOptions {
   servings?: number;
@@ -63,6 +63,8 @@ export interface CookView {
   returned: boolean;
   /** Es gibt einen Schritt davor. */
   canBack: boolean;
+  /** Diese Stufe bitte jetzt am Gerät einstellen, die App kann sie im Lauf nicht senden. */
+  raiseTo?: number;
   cup?: 'on' | 'off';
   factor: number;
   servings: number;
@@ -98,6 +100,7 @@ export class CookSession {
   private advanceAt: number | null = null;
   private rampAt: number | null = null;
   private curSpeed = 0;
+  private raiseByHand = false;
   private readings: number[] = [];
   private sawRunning = false;
   /** Die Warnung „zu viel“ wurde in diesem Schritt schon angesagt. */
@@ -272,6 +275,7 @@ export class CookSession {
     else if (ms?.type === 'reduce') view.target = ms.target_g;
     if (this.phase === 'over') view.excess = Math.round(got - this.target);
     if (ms?.cup) view.cup = ms.cup;
+    if (this.raiseByHand && this.phase === 'running' && ms?.ramp_to && this.st.speed < ms.ramp_to) view.raiseTo = ms.ramp_to;
     return view;
   }
 
@@ -289,6 +293,7 @@ export class CookSession {
     this.stableSince = null;
     this.advanceAt = null;
     this.rampAt = null;
+    this.raiseByHand = false;
     this.readings = [];
     this.sawRunning = false;
     this.warned = false;
@@ -391,6 +396,7 @@ export class CookSession {
         },
         { kind: 'start' },
       ];
+      this.raiseByHand = false;
       if (step.ramp_to) this.rampAt = this.st.clockS + this.rampEvery(step);
     }
     this.startG = this.contentG();
@@ -416,6 +422,16 @@ export class CookSession {
       this.sawRunning = true;
       this.phase = 'running';
     }
+    this.emit();
+  }
+
+  /** Der Compact nimmt im Lauf keine neue Stufe von der App an. Am Gerät selbst geht es, also einmal darum bitten. */
+  private askToRaise(index: number): void {
+    const step = this.steps[index];
+    if (this.raiseByHand || index !== this.index || this.phase !== 'running' || !step || !isMachineStep(step) || !step.ramp_to) return;
+    this.raiseByHand = true;
+    this.rampAt = null;
+    if (this.st.speed < step.ramp_to) this.say('raise_speed', { speed: step.ramp_to });
     this.emit();
   }
 
@@ -494,7 +510,10 @@ export class CookSession {
         if (this.phase === 'running' && this.rampAt !== null && now >= this.rampAt && step.ramp_to && this.curSpeed < step.ramp_to) {
           this.curSpeed++;
           const limit = s.tempC > LIMITS.hotThresholdC ? LIMITS.hotSpeedMax : LIMITS.speedMax;
-          if (this.curSpeed <= limit) void this.link.send({ kind: 'set', speed: this.curSpeed });
+          if (this.curSpeed <= limit) {
+            const at = this.index;
+            void this.link.send({ kind: 'set', speed: this.curSpeed }).then((r) => { if (!r.ok && r.reason === 'unsupported') this.askToRaise(at); });
+          }
           this.rampAt = this.curSpeed < step.ramp_to ? now + this.rampEvery(step) : null;
         }
         const ended = this.sawRunning && !s.running && !s.turbo && (s.remainingS === 0 || step.type === 'turbo');

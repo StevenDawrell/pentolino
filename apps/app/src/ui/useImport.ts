@@ -6,6 +6,13 @@ import { store } from '../store';
 export function useImport() {
   /** `null` = noch nichts geprüft, leer = kein Rezept gefunden. */
   const [items, setItems] = useState<ImportItem[] | null>(null);
+  const [broken, setBroken] = useState(false);
+  const check = (text: string) => {
+    const found = importRecipes(text);
+    setItems(found);
+    // Sieht nach Rezept-JSON aus, lässt sich aber nicht lesen: meist fehlt das Ende.
+    setBroken(!found.length && /"(schema|ingredients|steps|type)"\s*:/.test(text));
+  };
   const cookable = (items ?? []).flatMap((x) => x.result.recipe ?? []);
   const take = (item: ImportItem) => {
     if (!item.result.recipe) return;
@@ -22,5 +29,5 @@ export function useImport() {
     title: store.t('ai.fix.title'),
     howto: store.t('ai.fix.howto'),
   });
-  return { items, cookable, check: (text: string) => setItems(importRecipes(text)), take, saveAll, fixBrief };
+  return { items, broken, cookable, check, take, saveAll, fixBrief };
 }

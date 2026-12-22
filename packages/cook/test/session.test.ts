@@ -309,6 +309,22 @@ describe('Echtes Gerät: Start per Taste', () => {
     expect(s.phase).toBe('finished');
   });
 
+  it('bittet einmal, die Stufe am Gerät zu erhöhen, wenn es sie im Lauf nicht annimmt', async () => {
+    const link = new SimLink({ autoTick: false });
+    await link.connect();
+    const send = link.send.bind(link);
+    link.send = async (c: Command): Promise<CommandResult> => (c.kind === 'set' && link.status.running ? { ok: false, reason: 'unsupported' } : send(c));
+    const events: CookEvent[] = [];
+    const s = new CookSession({ schema: 'mc-compact-recipe/1', title: 'T', servings: 1, ingredients: [], steps: [{ type: 'blend', time_s: 40, speed: 4, ramp_to: 7 }] }, link, { onEvent: (e) => events.push(e) });
+    await s.start();
+    await s.confirm();
+    for (let i = 0; i < 20; i++) { link.tick(1); await Promise.resolve(); }
+    expect(events.filter((e) => e.type === 'announce' && e.code === 'raise_speed')).toHaveLength(1);
+    expect(s.view().raiseTo).toBe(7);
+    await send({ kind: 'set', speed: 7 }); // am Gerät hochgestellt
+    expect(s.view().raiseTo).toBeUndefined();
+  });
+
   it('erkennt das Ende auch, wenn „steht“ vor „Zeit abgelaufen“ gemeldet wird', async () => {
     const link = new SimLink({ autoTick: false });
     await link.connect();

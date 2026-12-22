@@ -2,6 +2,18 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [0.6.2] - 2026-12-22
+
+### Neu
+
+- **Stufe schrittweise erhöhen:** Der Import macht aus solchen Hinweisen und aus dem Programm „Rampe“ einen einzigen Schritt, zum Beispiel „Stufe 4→7“. Während das Gerät läuft, sagt die App, wann du am Compact höher stellen sollst.
+
+### Behoben
+
+- **Import:** Zwei Sorten desselben Gewürzes in einem Satz kommen beide ins Rezept. „Blätter“ und „Scheiben“ ziehen nicht mehr Lorbeer oder Toast vor. Zutaten mit Akzent wie Crème fraîche werden erkannt, „1 Minute 20 Sekunden“ zählt ganz.
+- **Bibliothek am Handy:** Im Hochformat stehen die Knöpfe unter dem Namen, der jetzt ganz zu lesen ist.
+- Klarere Meldungen, wenn STOPP nicht ankommt, eine Zutat in keinem Schritt vorkommt oder ein kopiertes Rezept abgeschnitten ist.
+
 ## [0.6.1] - 2026-12-22
 
 ### Behoben

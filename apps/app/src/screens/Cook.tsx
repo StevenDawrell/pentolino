@@ -102,6 +102,7 @@ export function Cook() {
         )}
         <div class="dock steps">
           {v.phase === 'armed' && <div class="hint blue press" role="alert">{step?.type === 'turbo' ? t('cook.holdTurbo', { seconds: step.time_s }) : t('cook.pressStart')}</div>}
+          {v.raiseTo && <div class="hint blue press" role="alert">{t('cook.raiseSpeed', { speed: v.raiseTo })}</div>}
           <button type="button" class="ghost step" disabled={!v.canBack} aria-label={t('cook.back')} title={t('cook.back')} onClick={() => void store.session?.back()}>
             <IconBack /><span>{t('cook.backShort')}</span>
           </button>

@@ -165,3 +165,54 @@ describe('Import: Quelle', () => {
     expect(sourceUrl({ source: 'http://example.com/' })).toBeNull();
   });
 });
+
+describe('Import: Gewürze, Formen und Stufen', () => {
+  const recipe = (ingredients: string, steps: string) =>
+    importRecipes(`Probetopf\nZutaten\n2 Portionen\n${ingredients}\nZubereitung\n${steps}`)[0]!.result;
+  const weighed = (r: ReturnType<typeof recipe>) => r.recipe!.steps.flatMap((x) => (x.type === 'weigh' ? [x] : []));
+
+  it('zwei Sorten desselben Gewürzes in einem Satz', () => {
+    const r = recipe('200 g Linsen\n1/2 TL Currypulver, mild\n1/4 TL Currypulver, scharf',
+      '200 g Linsen in den Mixbehälter geben. 1/4 TL scharfes Currypulver und 1/2 TL mildes Currypulver dazugeben.');
+    expect(r.warnings).toEqual([]);
+    const names = weighed(r).map((x) => r.recipe!.ingredients.find((g) => g.id === x.ingredient)!.name);
+    expect(names).toEqual(['Linsen', 'Currypulver, scharf', 'Currypulver, mild']);
+    expect(weighed(r).every((x) => x.amount === undefined)).toBe(true);
+  });
+
+  it('Blätter und Scheiben anderer Zutaten holen weder Lorbeer noch Toast', () => {
+    const r = recipe('200 g Wirsing\n1 Lorbeerblätter\n2 Toastbrotscheiben',
+      'Die Blätter vom Wirsing in Scheiben schneiden und in den Mixbehälter geben. 1 Toastbrotscheibe dazugeben. 1 Lorbeerblatt dazugeben.');
+    expect(weighed(r).map((x) => x.ingredient)).toEqual(['wirsing', 'toastbrotscheiben', 'lorbeerblaetter']);
+  });
+
+  it('erkennt Zutaten mit Akzent', () => {
+    const r = recipe('75 g Crème fraîche', '75 g Crème fraîche in den Mixbehälter geben.');
+    expect(r.warnings).toEqual([]);
+    expect(weighed(r)).toHaveLength(1);
+  });
+
+  it('macht aus „schrittweise auf Stufe 7 erhöhen“ die Endstufe', () => {
+    const own = recipe('200 g Erbsen', '1\n200 g Erbsen in den Mixbehälter geben.\n2\nIm nächsten Schritt die Stufe selbst schrittweise auf Stufe 7 erhöhen.\n3\nManuelles Kochen\n40Sek.\n4\nRechts');
+    expect(own.recipe!.steps.at(-1)).toMatchObject({ type: 'blend', time_s: 40, speed: 4, ramp_to: 7 });
+    expect(own.recipe!.steps).toHaveLength(2);
+    const flow = recipe('200 g Erbsen', '200 g Erbsen in den Mixbehälter geben. 40 Sekunden/Stufe 4 pürieren und dabei schrittweise auf Stufe 7 erhöhen.');
+    expect(flow.recipe!.steps.at(-1)).toMatchObject({ time_s: 40, speed: 4, ramp_to: 7 });
+    expect(flow.recipe!.steps).toHaveLength(2);
+  });
+
+  it('beim Garen bleibt der Hinweis stehen, dort geht höchstens Stufe 3', () => {
+    const r = recipe('200 g Erbsen', '1\n200 g Erbsen in den Mixbehälter geben.\n2\nIm nächsten Schritt die Stufe schrittweise auf Stufe 7 erhöhen.\n3\nManuelles Kochen\n90℃\n5Min.\n2\nRechts');
+    expect(r.recipe!.steps.map((x) => x.type)).toEqual(['weigh', 'manual', 'cook']);
+  });
+
+  it.each([[4, 4, 7, 40], [6, 3, 8, 60]])('Programm „Rampe“ mit %i Intervallen', (n, speed, ramp_to, time_s) => {
+    const r = recipe('200 g Erbsen', `1\n200 g Erbsen in den Mixbehälter geben.\n2\nRampe\nRampe\n${n} Intervalle`);
+    expect(r.recipe!.steps.at(-1)).toMatchObject({ type: 'blend', speed, ramp_to, time_s, cup: 'on' });
+  });
+
+  it('zählt „1 Minute 20 Sekunden“ zusammen', () => {
+    const r = recipe('200 g Erbsen', '200 g Erbsen in den Mixbehälter geben. 1 Minute 20 Sekunden/Stufe 5 pürieren.');
+    expect(r.recipe!.steps.at(-1)).toMatchObject({ time_s: 80, speed: 5 });
+  });
+});

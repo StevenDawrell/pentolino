@@ -36,6 +36,8 @@ Deshalb gibt es zwei Wege:
 ## Annahmen und Grenzen
 
 - Fehlt eine Zeit, nimmt der Leser 1 min an, beim Dampfgaren 20 min, und sagt das.
+- „Die Stufe schrittweise auf Stufe 7 erhöhen“ wird zur Endstufe (`ramp_to`) des Programms daneben. Das Programm „Rampe“ nennt nur
+  Intervalle: je Intervall 10 s und eine Stufe höher, 4 Intervalle sind Stufe 4–7, 6 sind Stufe 3–8.
 - Die Anbrat-Taste nennt keine Stufe. Daraus wird Stufe 1 im Linkslauf.
 - Wird nur ein Teil entnommen („die Hälfte umfüllen“), gilt der Topf vorsichtshalber weiter als voll.
 - Der Textleser versteht nur Deutsch. Für andere Sprachen hilft der Weg über die KI.
