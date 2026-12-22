@@ -25,7 +25,7 @@ Geführt kochen mit Waage und Sprachansagen. Per Bluetooth direkt zum Gerät, oh
 </div>
 
 > [!NOTE]
-> **Testversion.** Verbinden, Wiegen, Pause, Stopp und Turbo sind am echten Gerät geprüft. Heizen und ein ganzes Rezept sind es noch nicht. Bleib beim Kochen beim Gerät.
+> **Testversion.** Verbinden, Wiegen, Heizen, Turbo, Pause, Stopp und ein ganzes Rezept sind am echten Gerät geprüft. Bleib beim Kochen beim Gerät.
 
 ## Loslegen
 
@@ -101,7 +101,7 @@ Deutsch, Französisch, Italienisch, Spanisch und Englisch, mit regionalen Varian
 | Bluetooth: Status, Waage, Pause, Stopp, Programmende | ✅ am echten Gerät geprüft |
 | Start | ✅ Werte aus der App, Bestätigung am Gerät |
 | Turbo | ✅ Taste am Gerät halten, die App erkennt es |
-| Heizen und ganzes Rezept am Gerät | 🟡 eingebaut, noch nicht geprüft |
+| Heizen und ganzes Rezept am Gerät | ✅ am echten Gerät geprüft |
 | Werte im laufenden Betrieb ändern | ⬜ nur am Gerät |
 | WLAN des Geräts per Bluetooth ändern | 🟡 eingebaut, noch nicht geprüft |
 | Übersetzungen FR, IT, ES, EN | 🟡 maschinell übersetzt |

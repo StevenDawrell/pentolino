@@ -25,7 +25,7 @@ Guided cooking with a scale and spoken steps. Direct Bluetooth connection, no ac
 </div>
 
 > [!NOTE]
-> **Test version.** Connecting, weighing, pause, stop and turbo have been checked on a real machine. Heating and a complete recipe have not. Stay with the machine while cooking.
+> **Test version.** Connecting, weighing, heating, turbo, pause, stop and a complete recipe have been checked on a real machine. Stay with the machine while cooking.
 
 ## Get started
 
@@ -78,7 +78,7 @@ You start every machine step with the flashing Start button on the machine. With
 | Bluetooth: status, scale, pause, stop, end of programme | ✅ checked on a real machine |
 | Start | ✅ settings from the app, confirmed on the machine |
 | Turbo | ✅ hold the button on the machine, the app notices |
-| Heating and a complete recipe on the machine | 🟡 built in, not checked yet |
+| Heating and a complete recipe on the machine | ✅ checked on a real machine |
 | Changing settings while running | ⬜ on the machine only |
 | Changing the machine's Wi-Fi over Bluetooth | 🟡 built in, not checked yet |
 | FR, IT, ES and EN translations | 🟡 machine-translated |
