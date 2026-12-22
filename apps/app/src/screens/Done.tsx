@@ -44,6 +44,7 @@ export function Done() {
   return (
     <div class="single">
       <section class="card now">
+        <button type="button" class="ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => void store.stepBack()}>‹ {t('cook.back')}</button>
         <p class="what">{t('done.title')}</p>
         <span class="sub">{t('done.sub')}</span>
         <div class="sect" style={{ width: '100%' }}>

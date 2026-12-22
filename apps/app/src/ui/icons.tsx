@@ -1,5 +1,7 @@
 const base = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': true } as const;
 
+export const IconBack = () => (<svg {...base}><path d="M15 5l-7 7 7 7" /></svg>);
+export const IconSkip = () => (<svg {...base}><path d="M6 5l8 7-8 7zM18 5v14" /></svg>);
 export const IconCook = () => (<svg {...base}><path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" /><path d="M2 10h2M20 10h2M9 7c0-1 1-1 1-2M14 7c0-1 1-1 1-2" /></svg>);
 export const IconManual = () => (<svg {...base}><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></svg>);
 export const IconRecipes = () => (<svg {...base}><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h11" /></svg>);

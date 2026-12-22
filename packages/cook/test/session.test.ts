@@ -341,3 +341,156 @@ describe('Andere Portionenzahl', () => {
     expect(s.view()).toMatchObject({ kind: 'machine', phase: 'ready' }); // vorher: „500 g Wasser auffüllen“
   });
 });
+
+describe('Schritt zurück', () => {
+  const recipe = (): Recipe => validateRecipe(JSON.stringify({
+    ...load(),
+    ingredients: [
+      { id: 'a', name: 'Kürbis', amount: 300, unit: 'g', base: true },
+      { id: 'b', name: 'Möhren', amount: 100, unit: 'g' },
+    ],
+    steps: [
+      { type: 'weigh', ingredient: 'a' },
+      { type: 'weigh', ingredient: 'b' },
+      { type: 'cook', temp_c: 60, time_s: 60, speed: 1 },
+      { type: 'manual', text: 'Umrühren.' },
+    ],
+  })).recipe!;
+  const setup = async (o: CookOptions = {}) => {
+    const link = new SimLink({ autoTick: false });
+    await link.connect();
+    const events: CookEvent[] = [];
+    const s = new CookSession(recipe(), link, { ...o, onEvent: (e) => events.push(e) });
+    await s.start();
+    const wait = (n: number) => { for (let i = 0; i < n; i++) link.tick(1); };
+    const add = (g: number) => link.hands((x) => x.addContent(g));
+    return { s, link, events, wait, add };
+  };
+
+  it('im ersten Schritt geht es nicht weiter zurück', async () => {
+    const { s } = await setup();
+    expect(s.view().canBack).toBe(false);
+    await s.back();
+    expect(s.index).toBe(0);
+  });
+
+  it('versehentlich weiter: zählt dort weiter, wo man war, und schaltet dann wieder selbst', async () => {
+    const { s, wait, add } = await setup();
+    add(120);
+    wait(1);
+    await s.skip();
+    await s.back();
+    expect(s.index).toBe(0);
+    expect(s.view().got).toBeCloseTo(120, -1);
+    wait(20);
+    expect(s.index).toBe(0);
+    add(180);
+    wait(8);
+    expect(s.index).toBe(1);
+    expect(s.view().got).toBeCloseTo(0, -1);
+  });
+
+  it('schon Gewogenes bleibt erhalten, und nichts läuft von selbst wieder vor', async () => {
+    const { s, wait, add, events } = await setup();
+    add(300);
+    wait(8);
+    add(100);
+    wait(8);
+    expect(s.index).toBe(2);
+    await s.back();
+    await s.back();
+    expect(s.index).toBe(0);
+    expect(s.view().got).toBeCloseTo(300, -1);
+    wait(60);
+    expect(s.index).toBe(0);
+    expect(s.phase).toBe('ready');
+    const said = events.length;
+    await s.confirm();
+    expect(s.index).toBe(1);
+    expect(s.view().got).toBeCloseTo(100, -1);
+    // Die Möhren sind schon drin, also keine Aufforderung zum Einfüllen.
+    expect(events.slice(said).some((e) => e.type === 'announce' && e.code === 'weigh')).toBe(false);
+  });
+
+  it('korrigierte Hauptzutat rechnet neu um, auch zurück auf die geplante Menge', async () => {
+    const { s, wait, add } = await setup({ weighTolerancePct: 30 });
+    add(360);
+    wait(8);
+    expect(s.factor).toBeCloseTo(1.2, 1);
+    await s.back();
+    expect(s.factor).toBe(1);
+    await s.skip();
+    expect(s.factor).toBeCloseTo(1.2, 1);
+    await s.back();
+    add(-60);
+    wait(8);
+    await s.confirm();
+    expect(s.factor).toBe(1);
+    expect(s.view().target).toBe(100);
+  });
+
+  it('hält das laufende Gerät an und startet nichts von selbst', async () => {
+    const { s, link, wait } = await setup();
+    await s.skip();
+    await s.skip();
+    await s.confirm();
+    wait(5);
+    expect(link.status.running).toBe(true);
+    await s.back();
+    expect(s.index).toBe(1);
+    expect(link.status.running).toBe(false);
+    await s.skip();
+    await s.skip();
+    expect(s.index).toBe(3);
+    await s.back();
+    wait(30);
+    expect(s.index).toBe(2);
+    expect(s.phase).toBe('ready');
+    expect(link.status.running).toBe(false);
+  });
+
+  it('bleibt im Schritt, wenn der Stopp nicht ankommt', async () => {
+    const { s, link, wait } = await setup();
+    await s.skip();
+    await s.skip();
+    await s.confirm();
+    wait(2);
+    const send = link.send.bind(link);
+    link.send = async (c: Command): Promise<CommandResult> => (c.kind === 'stop' ? { ok: false, reason: 'not_connected' } : send(c));
+    await s.back();
+    expect(s.index).toBe(2);
+    expect(s.phase).toBe('running');
+  });
+
+  it('geht auch vom Ende zum letzten Schritt zurück', async () => {
+    const { s } = await setup();
+    for (let i = 0; i < 4; i++) await s.skip();
+    expect(s.phase).toBe('finished');
+    await s.back();
+    expect(s.index).toBe(3);
+    expect(s.phase).toBe('ready');
+  });
+
+  it('Automatik aus: wartet am Programmende, und der Schalter wirkt sofort', async () => {
+    const { s, wait } = await setup({ autoAdvance: false });
+    await s.skip();
+    await s.skip();
+    await s.confirm();
+    wait(120);
+    expect(s.index).toBe(2);
+    expect(s.phase).toBe('done');
+    s.configure({ autoAdvance: true });
+    wait(3);
+    expect(s.index).toBe(3);
+  });
+
+  it('Automatik aus und an beim Wiegen wirkt sofort', async () => {
+    const { s, wait, add } = await setup({ autoAdvance: false });
+    add(300);
+    wait(20);
+    expect(s.phase).toBe('ready');
+    s.configure({ autoAdvance: true });
+    wait(3);
+    expect(s.index).toBe(1);
+  });
+});

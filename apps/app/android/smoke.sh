@@ -28,10 +28,12 @@ settle() {
 }
 # Nur Abstürze der eigenen App und Fehler ihrer Seite zählen, nicht die des Prüfwerkzeugs uiautomator.
 crashed() {
-  grep -E "AndroidRuntime: Process: $app" "$1" && return 0
+  grep -E "AndroidRuntime: Process: $app|ANR in $app" "$1" && return 0
   grep -E "Uncaught|Refused to" "$1" | grep -iE "pentolino|capacitor|chromium"
 }
 ok=0
+# Hängt sich im Emulator eine andere App auf, soll ihr Fehlerfenster nicht über Pentolino liegen.
+adb shell settings put global hide_error_dialogs 1
 adb install -r pentolino.apk
 if [ "$1" = tv ]; then
   # Der Einrichtungsassistent eines frischen Fernsehers würde sich sonst davorlegen.

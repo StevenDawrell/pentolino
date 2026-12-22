@@ -9,12 +9,19 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - **Android-App (APK)** für Handy, Tablet und Google TV ab Android 8, mit eigenem Bluetooth, Systemstimme und Bedienung per Fernbedienung.
 - **Rezepte teilen:** In der Android-App die Rezeptseite im Browser teilen, Pentolino wählen, „Rezept übernehmen“ antippen.
 - **Rezepte aktualisieren:** Ein geteiltes oder per Lesezeichen kopiertes Rezept merkt sich seine Seite. Neu geladen ersetzt es die alte Fassung, die Bewertung bleibt. Alles ist weiter offline gespeichert.
+- **Schritt zurück:** Beim Kochen führt „Zurück“ zum vorigen Schritt, auch vom Abschluss aus. Ein laufendes Gerät hält dabei an, schon Eingewogenes bleibt gezählt.
+- **Schalter „Automatisch weiter“** direkt beim Kochen. Ist er aus, wartet die App nach dem Wiegen und am Programmende auf „Weiter“.
 - **WLAN des Compact ändern** per Bluetooth, ohne Konto. Das Passwort wird nicht gespeichert.
 
 ### Geändert
 
 - **Kürbis-Ingwer-Suppe überarbeitet:** kräftiger angebraten, Brühe vor der Kokosmilch eingekocht und deutlich weniger Salz. Vorher rechnete das Rezept das Salz der Brühe nicht mit.
 - Der Hinweis „Drücke jetzt die blinkende Start-Taste“ klebt am Hauptknopf und ist immer im Bild, ohne zu scrollen.
+
+### Behoben
+
+- **KI-Koch in Chrome für Android:** „Auftrag teilen“ tat nichts. Der Auftrag geht jetzt als Textdatei hinaus, die Chrome teilen kann. Ist Teilen gesperrt, wird er kopiert, und wenn auch das nicht geht, sagt die App das.
+- Hinter der offenen Verbindungshilfe lässt sich nichts mehr versehentlich auswählen.
 
 ## [0.5.4] - 2026-12-22
 

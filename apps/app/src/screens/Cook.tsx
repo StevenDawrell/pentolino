@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { isMachineError } from '@pentolino/device';
 import { isMachineStep, stepIngredient, type MachineStep, type Step } from '@pentolino/recipe';
+import { IconBack, IconSkip } from '../ui/icons';
 import { sim as simLink, store, useStore } from '../store';
 
 export function Cook() {
@@ -52,9 +53,11 @@ export function Cook() {
     sub = s.status.running ? `${i.num(s.status.tempC)} °C` : '';
   }
 
+  // Programm fertig und „Automatisch weiter“ aus: Der Knopf wartet auf den Nutzer.
+  const waits = v.kind === 'machine' && v.phase === 'done' && !s.settings.weighAuto;
   const goLabel =
     v.kind === 'machine'
-      ? v.phase === 'running' ? t('cook.pause') : v.phase === 'paused' ? t('cook.resume') : v.phase === 'armed' ? t('cook.resend') : v.phase === 'done' ? '✓' : t('cook.start')
+      ? v.phase === 'running' ? t('cook.pause') : v.phase === 'paused' ? t('cook.resume') : v.phase === 'armed' ? t('cook.resend') : v.phase === 'done' ? (waits ? t('cook.next') : '✓') : t('cook.start')
       : v.phase === 'over' ? t('cook.overNext')
     : v.kind === 'manual' || !v.measurable ? t('cook.doneBtn') : t('cook.next');
   const onGo = () => (v.phase === 'running' ? void store.session?.pause() : void store.session?.confirm());
@@ -63,7 +66,13 @@ export function Cook() {
   return (
     <div class="grid2">
       <section class="card now" aria-live="polite">
-        <span class="lbl">{t('cook.stepOf', { n: v.index + 1, total: v.total })} · {kindLabel}</span>
+        <div class="cookbar">
+          <span class="lbl">{t('cook.stepOf', { n: v.index + 1, total: v.total })}<i> · {kindLabel}</i></span>
+          <label class="pill auto">
+            {t('cook.auto')}
+            <input type="checkbox" role="switch" class="switch" checked={s.settings.weighAuto} onChange={(e) => store.settings({ weighAuto: (e.target as HTMLInputElement).checked })} />
+          </label>
+        </div>
         {weighLike && <span class="sub tall">{t('cook.putIn')}</span>}
         <p class="what">{name}</p>
         {v.kind === 'weigh' && !v.measurable && v.ingredient && v.ingredient.unit !== 'taste' && <span class="big">{i.amount(v.ingredient.scaled, v.ingredient.unit)}</span>}
@@ -82,6 +91,8 @@ export function Cook() {
         {isMachineError(s.status.error) && <div class="hint" role="alert">{t(`err.${s.status.error}`)}</div>}
         {v.phase === 'over' && <div class="hint" role="alert">{t('cook.over', { excess: v.excess ?? 0 })}</div>}
         {weighLike && v.measurable && v.phase === 'ready' && <div class="hint blue">{t('cook.weighOk')}</div>}
+        {waits && <div class="hint blue">{t('cook.doneNext')}</div>}
+        {v.returned && v.kind === 'machine' && v.phase === 'ready' && <div class="hint">{t('cook.returned')}</div>}
         {v.cup && <div class="hint blue">{v.cup === 'on' ? t('cook.cupOn') : t('cook.cupOff')}</div>}
         {v.phase === 'paused' && s.status.error === 'lid_open' && <div class="hint">{t('cook.lidOpen')}</div>}
         {adapt && v.kind === 'weigh' && (
@@ -89,10 +100,13 @@ export function Cook() {
             {t(adapt.factor > 1 ? 'cook.adapted' : 'cook.adaptedLess', { percent: Math.round(Math.abs(adapt.factor - 1) * 100), name: adapt.name })}
           </div>
         )}
-        <div class="dock">
+        <div class="dock steps">
           {v.phase === 'armed' && <div class="hint blue press" role="alert">{step?.type === 'turbo' ? t('cook.holdTurbo', { seconds: step.time_s }) : t('cook.pressStart')}</div>}
-          <button type="button" class={`go${v.phase === 'running' ? ' pause' : ''}`} disabled={v.phase === 'done' && v.kind === 'machine'} onClick={onGo}>{goLabel}</button>
-          <button type="button" class="ghost" onClick={() => void store.session?.skip()}>{t('cook.skip')}</button>
+          <button type="button" class="ghost step" disabled={!v.canBack} aria-label={t('cook.back')} title={t('cook.back')} onClick={() => void store.session?.back()}>
+            <IconBack /><span>{t('cook.backShort')}</span>
+          </button>
+          <button type="button" class={`go${v.phase === 'running' ? ' pause' : ''}`} disabled={v.phase === 'done' && v.kind === 'machine' && !waits} onClick={onGo}>{goLabel}</button>
+          <button type="button" class="ghost step" onClick={() => void store.session?.skip()}><IconSkip /><span>{t('cook.skip')}</span></button>
         </div>
         {/* Demo-Modus: Simulator-Hände (Einfüllen, Deckel) */}
         {canHands && (

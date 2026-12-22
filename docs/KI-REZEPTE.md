@@ -5,7 +5,7 @@ Pentolino hat **keinen eigenen KI-Zugang** und braucht keinen API-Schlüssel. St
 ```
  Pentolino                         deine KI-App
  ──────                         ────────────
- Wunsch, Vorrat, Stil   ──►  pentolino-auftrag.md  (Teilen)
+ Wunsch, Vorrat, Stil   ──►  pentolino-auftrag.txt (Teilen)
                                    │
                                    ▼
                           Rezept als JSON

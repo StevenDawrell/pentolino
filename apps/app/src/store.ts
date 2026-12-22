@@ -358,6 +358,13 @@ class Store {
     await s.start();
   }
 
+  /** Vom Abschluss zurück zum letzten Schritt. */
+  async stepBack(): Promise<void> {
+    if (!this.session) return;
+    await this.session.back();
+    this.set({ screen: 'cook' });
+  }
+
   private onCookEvent(e: CookEvent): void {
     const i = this.i18n;
     if (e.type === 'announce') {

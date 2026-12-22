@@ -33,7 +33,8 @@ export function App() {
 
   return (
     <div class={`app${theme}`}>
-      <nav class="rail" aria-label="Pentolino">
+      {/* Unter der Verbindungshilfe ist nichts bedienbar, auch nicht per Fernbedienung oder Vorleser. */}
+      <nav class="rail" aria-label="Pentolino" inert={!!s.guide}>
         <div class="brand"><b onClick={eggTap}>Pentolino</b><span>{t('app.tagline')}</span></div>
         {TABS.map(({ id, icon: Icon, key }) => (
           <button type="button" class={`tab${s.tab === id ? ' on' : ''}`} aria-current={s.tab === id ? 'page' : undefined} onClick={() => store.set({ tab: id })}>
@@ -42,7 +43,7 @@ export function App() {
           </button>
         ))}
       </nav>
-      <main class="main">
+      <main class="main" inert={!!s.guide}>
         <header class="top">
           <h1>{title}</h1>
           <span class="pill"><span class="dot" style={s.status.connected ? undefined : { background: 'var(--err)' }} />Compact · {conn}</span>

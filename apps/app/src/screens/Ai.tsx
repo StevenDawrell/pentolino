@@ -36,10 +36,11 @@ export function Ai() {
     style: style ? t(`ai.style.${style}`) : undefined,
     profile: { saltAdj: s.settings.saltAdj || undefined },
   });
-  const file = 'pentolino-auftrag.md';
+  const file = 'pentolino-auftrag.txt';
   const share = async () => {
     const o = await shareBrief(brief(), file, t('ai.shareText'));
-    if (o === 'copied') store.toast(t('ai.copied'));
+    if (o === 'copied') store.toast(t('ai.copied'), 6000);
+    if (o === 'failed') store.toast(t('ai.shareFail'), 8000);
     if (o !== 'cancelled' && o !== 'failed') setStep('reply');
   };
   const toggle = (p: string) => setPantry(pantry.includes(p) ? pantry.filter((x) => x !== p) : [...pantry, p]);
@@ -94,7 +95,7 @@ export function Ai() {
           </div>
           <div class="dock f-dock">
             <button type="button" class="go" onClick={() => void share()}>{t('ai.share')}</button>
-            <button type="button" class="ghost icon" title={t('ai.copy')} aria-label={t('ai.copy')} onClick={() => void copy(brief()).then((ok) => { if (ok) { store.toast(t('ai.copied')); setStep('reply'); } })}>
+            <button type="button" class="ghost icon" title={t('ai.copy')} aria-label={t('ai.copy')} onClick={() => void copy(brief()).then((ok) => { store.toast(t(ok ? 'ai.copied' : 'ai.shareFail'), 6000); if (ok) setStep('reply'); })}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>
             </button>
             <button type="button" class="ghost icon" title={t('ai.download')} aria-label={t('ai.download')} onClick={() => { download(brief(), file); setStep('reply'); }}>
@@ -109,7 +110,7 @@ export function Ai() {
         <textarea class="json" rows={10} value={answer} placeholder={t('ai.answerPh')} spellcheck={false} aria-label={t('ai.answer')}
           onInput={(e) => setAnswer((e.target as HTMLTextAreaElement).value)} />
         <div class="row" style={{ marginTop: '10px' }}>
-          <button type="button" class={answer.trim() ? 'ghost small' : 'go small'} onClick={() => void paste().then((x) => { if (x) { setAnswer(x); imp.check(x); } })}>{t('rec.paste')}</button>
+          <button type="button" class={answer.trim() ? 'ghost small' : 'go small'} onClick={() => void paste().then((x) => { if (!x?.trim()) return store.toast(t('rec.pasteFail'), 6000); setAnswer(x); imp.check(x); })}>{t('rec.paste')}</button>
           <button type="button" class={answer.trim() ? 'go small' : 'ghost small'} disabled={!answer.trim()} onClick={() => imp.check(answer)}>{t('ai.read')}</button>
         </div>
         <ImportResult imp={imp} onEdit={setAnswer} />

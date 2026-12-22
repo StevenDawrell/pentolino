@@ -283,3 +283,17 @@ select{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--
 .dock:has(.press){flex-wrap:wrap}
 .press{flex:1 0 100%;text-align:center;font-size:17px;font-weight:700;animation:press 1.2s ease-in-out infinite}
 @keyframes press{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--blue) 35%,transparent)}}
+
+/* Kochen: Schritt und „Automatisch weiter“ in einer Zeile, „Zurück“ und „Überspringen“ neben dem Hauptknopf */
+.cookbar{display:flex;align-items:center;justify-content:space-between;gap:8px;align-self:stretch;text-align:left;container-type:inline-size}
+.cookbar i{font-style:normal}
+.pill.auto{display:inline-flex;align-items:center;gap:8px;cursor:pointer;flex:none;padding-right:0}
+.pill.auto .switch{flex:none;zoom:.72}
+.dock.steps{container-type:inline-size}
+.step{display:inline-flex;align-items:center;gap:6px;padding:0 16px 0 10px;flex:none}
+.step svg{width:22px;height:22px;flex:none}
+@container (max-width:520px){
+  .cookbar i{display:none}.cookbar .lbl{font-size:11px;letter-spacing:.03em}.pill.auto{padding-left:0}
+  .dock.steps{gap:8px}
+  .step{flex-direction:column;justify-content:center;gap:2px;min-width:58px;min-height:60px;padding:0 5px;font-size:11px}
+}

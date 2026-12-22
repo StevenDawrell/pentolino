@@ -38,7 +38,7 @@ export interface CookOptions {
   settleS?: number;
   /** Erlaubte Übermenge beim Wiegen in Prozent. Darüber warnt die App und wartet. */
   weighTolerancePct?: number;
-  /** Nach dem Wiegen von selbst weiterschalten. Aus = auf „Weiter“ warten. */
+  /** Nach dem Wiegen und am Programmende von selbst weiterschalten. Aus = auf „Weiter“ warten. */
   autoAdvance?: boolean;
   onEvent?: (e: CookEvent) => void;
 }
@@ -59,6 +59,10 @@ export interface CookView {
   progress: number;
   /** false bei Stück, EL, TL, Prise und allem außerhalb des Topfs: dann „Erledigt“ statt Waage. */
   measurable: boolean;
+  /** Man ist hierher zurückgegangen: Es geht erst nach „Weiter“ oder „Start“ weiter. */
+  returned: boolean;
+  /** Es gibt einen Schritt davor. */
+  canBack: boolean;
   cup?: 'on' | 'off';
   factor: number;
   servings: number;
@@ -98,6 +102,11 @@ export class CookSession {
   private sawRunning = false;
   /** Die Warnung „zu viel“ wurde in diesem Schritt schon angesagt. */
   private warned = false;
+  private returned = false;
+  /** Faktor zu Beginn dieses Schritts. */
+  private factorBefore = 1;
+  /** Je Schritt: was darin eingefüllt wurde und welcher Faktor vorher galt. Nur so stimmt die Menge nach „Zurück“. */
+  private filled = new Map<number, { got: number; factor: number }>();
   /** Ein Startbefehl ist unterwegs (Schutz vor Doppeltippen). */
   private starting = false;
   private unsub: (() => void) | null = null;
@@ -115,7 +124,20 @@ export class CookSession {
 
   /** Geänderte Einstellungen gelten sofort, auch mitten im Rezept. */
   configure(o: Pick<CookOptions, 'saltAdj' | 'weighTolerancePct' | 'autoAdvance'>): void {
+    const was = this.o.autoAdvance;
     this.o = { ...this.o, ...o };
+    if (this.o.autoAdvance === was) return;
+    // Wartet gerade ein fertiger Schritt, gilt der Schalter auch für ihn.
+    const weighing = this.kind !== 'machine' && this.target > 0;
+    if (this.o.autoAdvance && (this.phase === 'done' || (weighing && this.phase === 'ready'))) {
+      this.returned = false;
+      this.phase = 'done';
+      this.advanceAt = this.st.clockS + this.o.advanceDelayS;
+    } else if (!this.o.autoAdvance && this.phase === 'done') {
+      this.advanceAt = null;
+      if (weighing) this.phase = 'ready';
+    }
+    this.emit();
   }
 
   private scaled: { k: number; steps: Step[] } | null = null;
@@ -191,11 +213,36 @@ export class CookSession {
   /** Schritt überspringen, z. B. wenn die Zwiebel schon geschnitten ist. */
   async skip(): Promise<void> {
     if (this.phase === 'finished') return;
-    if (this.phase === 'armed' || this.phase === 'running' || this.phase === 'paused') {
-      const r = await this.link.send({ kind: 'stop' });
-      if (!r.ok) return this.o.onEvent({ type: 'rejected', reason: r.reason });
-    }
-    this.enter(this.index + 1);
+    const to = this.index + 1;
+    // Nach „Zurück“ ist die Zutat meist schon drin. Dann zählt sie auch beim Überspringen.
+    if (this.returned && this.kind === 'weigh') return this.finishStep();
+    if (await this.halt()) this.enter(to);
+  }
+
+  /**
+   * Einen Schritt zurück. Läuft das Gerät, wird es zuerst angehalten. Danach startet oder
+   * wechselt nichts von selbst. Schon Eingefülltes zählt weiter zu dem Schritt, in dem es in den Topf kam.
+   */
+  async back(): Promise<void> {
+    if (this.index <= 0) return;
+    const to = this.index - 1;
+    if (!(await this.halt())) return;
+    this.remember();
+    this.factor = this.filled.get(to)?.factor ?? this.factor;
+    this.enter(to, true);
+  }
+
+  /** Hält das Gerät an, falls dieser Schritt es benutzt. false = Stopp kam nicht an, also hierbleiben. */
+  private async halt(): Promise<boolean> {
+    if (this.phase !== 'armed' && this.phase !== 'running' && this.phase !== 'paused') return true;
+    const r = await this.link.send({ kind: 'stop' });
+    if (!r.ok) this.o.onEvent({ type: 'rejected', reason: r.reason });
+    return r.ok;
+  }
+
+  private remember(): void {
+    if (this.kind !== 'weigh' && this.kind !== 'season') return;
+    this.filled.set(this.index, { got: this.got(), factor: this.factorBefore });
   }
 
   view(): CookView {
@@ -217,7 +264,7 @@ export class CookSession {
 
     const view: CookView = {
       index: this.index, total: this.steps.length, kind: this.kind, phase: this.phase, step,
-      got, progress, measurable, factor: this.factor, servings: this.servings, contentG: this.contentG(), status: this.st,
+      got, progress, measurable, returned: this.returned, canBack: this.index > 0, factor: this.factor, servings: this.servings, contentG: this.contentG(), status: this.st,
       prep: this.prepList(), upcoming: this.upcoming(),
     };
     if (g) view.ingredient = g;
@@ -234,17 +281,21 @@ export class CookSession {
   private got(): number { return Math.max(0, this.st.scaleG - this.startG); }
   private say(code: AnnounceCode, params: Record<string, string | number> = {}): void { this.o.onEvent({ type: 'announce', code, params }); }
 
-  private enter(i: number): void {
+  private enter(i: number, returned = false): void {
+    if (!returned) this.remember();
     this.index = i;
+    this.returned = returned;
+    this.factorBefore = this.factor;
     this.stableSince = null;
     this.advanceAt = null;
     this.rampAt = null;
     this.readings = [];
     this.sawRunning = false;
     this.warned = false;
-    this.startG = this.contentG();
-    this.target = 0;
     const step = this.steps[i];
+    const before = step?.type === 'weigh' || step?.type === 'season' ? this.filled.get(i)?.got ?? 0 : 0;
+    this.startG = this.contentG() - before;
+    this.target = 0;
     if (!step) {
       this.kind = 'manual';
       this.phase = 'finished';
@@ -261,7 +312,7 @@ export class CookSession {
         if (onScale(step, g)) {
           this.target = g.scaled;
           this.phase = 'filling';
-          this.say('weigh', { amount: g.scaled, unit: g.unit, name: g.name });
+          if (this.missing()) this.say('weigh', { amount: g.scaled, unit: g.unit, name: g.name });
         } else {
           this.phase = 'ready';
           this.say(g.unit === 'taste' ? 'weigh_taste' : 'weigh_count', { amount: g.scaled, unit: g.unit, name: g.name });
@@ -271,9 +322,9 @@ export class CookSession {
       case 'season': {
         const g = ing.get(step.ingredient)!;
         this.kind = 'season';
-        this.target = seasonGrams(this.contentG(), step.percent, this.o.saltAdj);
+        this.target = seasonGrams(this.startG, step.percent, this.o.saltAdj);
         this.phase = 'filling';
-        this.say('season', { amount: this.target, name: g.name });
+        if (this.missing()) this.say('season', { amount: this.target, name: g.name });
         break;
       }
       case 'manual':
@@ -292,11 +343,11 @@ export class CookSession {
             this.say('already_thick', { amount: this.target });
             break;
           }
-          if (missing > -5) {
+          if (missing > -5 && !returned) {
             this.say('step_done');
             this.kind = 'machine';
             this.phase = 'done';
-            this.advanceAt = this.st.clockS + this.o.advanceDelayS;
+            this.advanceAt = this.o.autoAdvance ? this.st.clockS + this.o.advanceDelayS : null;
             break;
           }
         }
@@ -308,6 +359,9 @@ export class CookSession {
     }
     this.emit();
   }
+
+  /** Fehlt noch etwas auf der Waage? Sonst braucht es keine Ansage. */
+  private missing(): boolean { return this.got() < weighWindow(this.target, this.o.weighTolerancePct).min; }
 
   private async runMachine(resume: boolean): Promise<void> {
     const step = this.steps[this.index] as MachineStep;
@@ -340,6 +394,7 @@ export class CookSession {
       if (step.ramp_to) this.rampAt = this.st.clockS + this.rampEvery(step);
     }
     this.startG = this.contentG();
+    this.returned = false;
     let confirm: true | undefined;
     for (const c of cmds) {
       const r = await this.link.send(c);
@@ -463,6 +518,7 @@ export class CookSession {
     const got = this.got();
     const { min, max } = weighWindow(this.target, this.o.weighTolerancePct);
     if (got < min) {
+      this.returned = false;
       this.phase = 'filling';
       this.advanceAt = null;
       return;
@@ -484,8 +540,9 @@ export class CookSession {
         this.warned = true;
       } else {
         this.warned = false;
-        this.phase = this.o.autoAdvance ? 'done' : 'ready';
-        this.advanceAt = this.o.autoAdvance ? now + this.o.advanceDelayS : null;
+        const auto = this.o.autoAdvance && !this.returned;
+        this.phase = auto ? 'done' : 'ready';
+        this.advanceAt = auto ? now + this.o.advanceDelayS : null;
       }
     } else if (this.phase === 'done' && this.advanceAt !== null && now >= this.advanceAt) this.finishStep();
   }
@@ -493,7 +550,7 @@ export class CookSession {
   private stepDone(now: number, stop = false): void {
     // Erst den Zustand setzen, dann senden: Statusmeldungen können sofort zurückkommen.
     this.phase = 'done';
-    this.advanceAt = now + this.o.advanceDelayS;
+    this.advanceAt = this.o.autoAdvance ? now + this.o.advanceDelayS : null;
     this.say('step_done');
     if (stop) void this.link.send({ kind: 'stop' });
     // Gerät für den nächsten Schritt in einen neutralen Zustand bringen.
