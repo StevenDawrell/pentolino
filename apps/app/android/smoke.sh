@@ -4,22 +4,6 @@ set -euo pipefail
 app=io.github.stevendawrell.pentolino
 mkdir -p shots
 shot() { adb exec-out screencap -p > "shots/$1-$2.png"; }
-adb install -r pentolino.apk
-adb logcat -c
-if [ "$1" = tv ]; then category=android.intent.category.LEANBACK_LAUNCHER; else category=android.intent.category.LAUNCHER; fi
-adb shell monkey -p "$app" -c "$category" 1
-sleep 20
-shot "$1" 1-start
-adb shell input keyevent KEYCODE_DPAD_DOWN
-sleep 1
-shot "$1" 2-fokus-unten
-adb shell input keyevent KEYCODE_DPAD_CENTER
-sleep 3
-shot "$1" 3-ok-gedrueckt
-adb shell input keyevent KEYCODE_DPAD_RIGHT
-adb shell input keyevent KEYCODE_DPAD_DOWN
-sleep 1
-shot "$1" 4-weiter
 # Wartet, bis ein Text wirklich auf dem Bildschirm steht.
 sees() {
   for _ in $(seq 1 15); do
@@ -29,8 +13,32 @@ sees() {
   echo "::error::nicht gefunden: $1"
   return 1
 }
-send() { adb shell "am start -W -a android.intent.action.SEND -t text/plain -n $app/.MainActivity --es android.intent.extra.TEXT '$1'"; }
 ok=0
+adb install -r pentolino.apk
+if [ "$1" = tv ]; then
+  # Der Einrichtungsassistent eines frischen Fernsehers würde sich sonst davorlegen.
+  adb shell settings put global device_provisioned 1
+  adb shell settings put secure user_setup_complete 1
+  adb shell settings put secure tv_user_setup_complete 1
+  category=android.intent.category.LEANBACK_LAUNCHER
+else
+  category=android.intent.category.LAUNCHER
+fi
+adb logcat -c
+adb shell am start -W -a android.intent.action.MAIN -c "$category" -n "$app/.MainActivity"
+sees "Continue without a machine" || ok=1
+shot "$1" 1-start
+adb shell input keyevent KEYCODE_DPAD_DOWN
+sleep 1
+shot "$1" 2-fokus-unten
+adb shell input keyevent KEYCODE_DPAD_CENTER
+sees "What are we cooking?" || ok=1
+shot "$1" 3-ok-gedrueckt
+adb shell input keyevent KEYCODE_DPAD_RIGHT
+adb shell input keyevent KEYCODE_DPAD_DOWN
+sleep 1
+shot "$1" 4-weiter
+send() { adb shell "am start -W -a android.intent.action.SEND -t text/plain -n $app/.MainActivity --es android.intent.extra.TEXT '$1'"; }
 if [ "$1" = handy ]; then
   # Ein geteiltes Rezept muss ohne weiteres Zutun in der Prüfung landen (selbst erfundener Text).
   send 'Testsuppe
