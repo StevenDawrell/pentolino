@@ -7,7 +7,14 @@ shot() { adb exec-out screencap -p > "shots/$1-$2.png"; }
 # Wartet, bis ein Text wirklich auf dem Bildschirm steht.
 sees() {
   for _ in $(seq 1 15); do
-    if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -qF "$1"; then echo "sichtbar: $1"; return 0; fi
+    screen=$(adb exec-out uiautomator dump /dev/tty 2>/dev/null || true)
+    if grep -qF "$1" <<<"$screen"; then echo "sichtbar: $1"; return 0; fi
+    # Hängt sich eine andere App auf, ihr Fenster schließen („Close app“ ist der erste Knopf). Unser eigenes nie.
+    if grep -qE "isn.{1,6}t responding" <<<"$screen" && ! grep -qE "Pentolino isn" <<<"$screen"; then
+      echo "fremdes Fehlerfenster geschlossen"
+      adb shell input keyevent KEYCODE_DPAD_DOWN
+      adb shell input keyevent KEYCODE_DPAD_CENTER
+    fi
     sleep 2
   done
   echo "::error::nicht gefunden: $1"
