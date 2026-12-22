@@ -13,6 +13,7 @@ describe('examples/', () => {
     it(`${f} ${bad ? 'wird abgelehnt' : 'ist kochbar'}`, () => {
       const r = validateRecipe(readFileSync(new URL(f, dir), 'utf8'));
       expect(r.ok).toBe(!bad);
+      if (!bad) expect(r.warnings).toEqual([]);
     });
   }
 });

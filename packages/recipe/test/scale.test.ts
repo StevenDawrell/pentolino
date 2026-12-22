@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { adaptFactor, fillMass, maxServings, scaleIngredients, seasonGrams, weighWindow, type Recipe } from '../src/index';
 
-const recipe: Recipe = JSON.parse(readFileSync(new URL('../../../examples/kuerbis-ingwer-suppe.json', import.meta.url), 'utf8'));
+const recipe: Recipe = JSON.parse(readFileSync(new URL('./fixtures/suppe.json', import.meta.url), 'utf8'));
 
 describe('Umrechnen', () => {
   it('rechnet Portionen um', () => {

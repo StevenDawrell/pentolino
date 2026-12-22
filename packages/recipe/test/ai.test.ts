@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { buildAiBrief, buildFixBrief, extractRecipeJson, validateRecipe } from '../src/index';
 
-const json = readFileSync(new URL('../../../examples/kuerbis-ingwer-suppe.json', import.meta.url), 'utf8');
+const json = readFileSync(new URL('./fixtures/suppe.json', import.meta.url), 'utf8');
 
 describe('KI-Auftrag', () => {
   const brief = buildAiBrief({

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { describe, expect, it } from 'vitest';
-import { importRecipes, type ImportItem, type Recipe } from '../src/index';
+import { sourceUrl, withSource, importRecipes, type ImportItem, type Recipe } from '../src/index';
 import schema from '../schema/mc-compact-recipe-1.schema.json';
 
 const fixture = (f: string) => readFileSync(new URL(`fixtures/${f}`, import.meta.url), 'utf8');
@@ -149,5 +149,19 @@ describe('Import: Funde an echten Seiten', () => {
   it('merkt sich den Ort auch nach einem Handgriff', () => {
     const { recipe } = one(text('10 g Stärke\n100 g Sahne\n20 g Mehl', 'Die Stärke in eine Schüssel geben. Die angerührte Stärke in den Mixbehälter geben. Die Sahne zugeben. Die Masse in die Schüssel geben. Das Mehl zugeben.'));
     expect(recipe.steps.flatMap((s) => (s.type === 'weigh' ? [s.where ?? 'bowl'] : []))).toEqual(['aside', 'bowl', 'aside']);
+  });
+});
+
+describe('Import: Quelle', () => {
+  const kopie = text('300 g Rind', 'Rind in den Mixbehälter geben.');
+  it('merkt sich die Adresse der Seite', () => {
+    const { recipe } = one(withSource(kopie, 'https://example.com/rezept/1'));
+    expect(sourceUrl(recipe)).toBe('https://example.com/rezept/1');
+    expect(recipe.steps).toEqual(one(kopie).recipe.steps);
+  });
+  it('nimmt nur https-Adressen als Quelle', () => {
+    expect(sourceUrl({ source: 'Omas Kochbuch' })).toBeNull();
+    expect(sourceUrl({ source: 'javascript:alert(1)' })).toBeNull();
+    expect(sourceUrl({ source: 'http://example.com/' })).toBeNull();
   });
 });

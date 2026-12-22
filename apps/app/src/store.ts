@@ -5,7 +5,7 @@ import { hasBluetooth, pickCompact } from './bluetooth';
 import { buzz, type Haptic } from './haptics';
 import { devPreview, onBluetoothChange, probeAccess } from './access';
 import { createI18n, resolveLocale, type I18n, type MessageKey } from '@pentolino/i18n';
-import { validateRecipe, WEIGH_TOLERANCE_PCT, type Recipe } from '@pentolino/recipe';
+import { sourceUrl, validateRecipe, WEIGH_TOLERANCE_PCT, type Recipe } from '@pentolino/recipe';
 import example from '../../../examples/kuerbis-ingwer-suppe.json';
 import { speak } from './speech';
 import { record } from './protocol';
@@ -94,9 +94,10 @@ function persist(key: string, value: unknown): boolean {
 const isEntry = (e: LibraryEntry | null | undefined): e is LibraryEntry =>
   typeof e?.id === 'string' && typeof e.recipe?.title === 'string' && Array.isArray(e.recipe.ingredients) && Array.isArray(e.recipe.steps);
 
+const EXAMPLE_ID = 'example-kuerbis';
 const exampleEntry = (): LibraryEntry => {
   const r = validateRecipe(example);
-  return { id: 'example-kuerbis', recipe: r.recipe!, addedAt: 0 };
+  return { id: EXAMPLE_ID, recipe: r.recipe!, addedAt: 0 };
 };
 
 const defaultSettings: Settings = {
@@ -145,6 +146,9 @@ class Store {
     const settings = { ...defaultSettings, ...storedSettings };
     const stored = load<LibraryEntry[]>(LS_LIBRARY, []);
     const library = Array.isArray(stored) ? stored.filter(isEntry) : [];
+    // Das mitgelieferte Rezept kommt immer aus der App, die Bewertung bleibt.
+    const ex = library.findIndex((e) => e.id === EXAMPLE_ID);
+    if (ex >= 0) library[ex] = { ...library[ex]!, recipe: exampleEntry().recipe };
     if (!library.length) library.push(exampleEntry());
     this.i18n = createI18n(settings.locale);
     if (sim) sim.timeScale = settings.timeScale;
@@ -298,10 +302,17 @@ class Store {
     this.set({ library });
   }
 
+  /** Speichert Rezepte. Eins von derselben Seite wird aktualisiert statt verdoppelt, Bewertung und Platz bleiben. */
   addRecipes(recipes: Recipe[]): LibraryEntry[] {
     const now = Date.now();
-    const entries = recipes.map((recipe, n): LibraryEntry => ({ id: `r-${now.toString(36)}-${n}`, recipe, addedAt: now }));
-    this.saveLibrary([...entries, ...this.state.library]);
+    const library = [...this.state.library];
+    const entries = recipes.map((recipe, n): LibraryEntry => {
+      const url = sourceUrl(recipe);
+      const at = url ? library.findIndex((e) => sourceUrl(e.recipe) === url) : -1;
+      if (at >= 0) return (library[at] = { ...library[at]!, recipe, addedAt: now });
+      return { id: `r-${now.toString(36)}-${n}`, recipe, addedAt: now };
+    });
+    this.saveLibrary([...entries.filter((e) => !library.includes(e)), ...library]);
     return entries;
   }
 

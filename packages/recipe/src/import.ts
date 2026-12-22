@@ -27,6 +27,21 @@ const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefined 
  * `---` getrennt. Leere Liste = kein Rezept gefunden.
  */
 export function importRecipes(input: string): ImportItem[] {
+  const m = SOURCE_LINE.exec(input);
+  const items = read(m ? input.replace(m[0], '') : input);
+  // Nur bei genau einem Rezept ist klar, wozu die Adresse gehört.
+  if (!m || items.length !== 1) return items;
+  const { json, notes, repaired } = items[0]!;
+  return [item({ ...JSON.parse(json) as Obj, source: m[1] }, notes, repaired)];
+}
+
+/** Lesezeichen und Android-App hängen die Adresse der Seite an, damit sich das Rezept später aktualisieren lässt. */
+const SOURCE_LINE = /^Quelle: (https:\/\/\S{1,500})[ \t]*$/m;
+export const withSource = (text: string, url: string): string => `${text}\nQuelle: ${url}`;
+/** Adresse, von der das Rezept stammt, falls bekannt. */
+export const sourceUrl = (r: { source?: string }): string | null => (r.source && /^https:\/\/\S+$/.test(r.source) ? r.source : null);
+
+function read(input: string): ImportItem[] {
   const text = input.replace(/^\uFEFF/, '').trim();
   if (!text) return [];
   if (/^<|<(html|body|script)[\s>]/i.test(text)) return fromHtml(text);

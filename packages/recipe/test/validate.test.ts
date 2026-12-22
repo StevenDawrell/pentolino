@@ -5,12 +5,13 @@ import { validateRecipe, type IssueCode } from '../src/index';
 import schema from '../schema/mc-compact-recipe-1.schema.json';
 
 const read = (f: string) => readFileSync(new URL(`../../../examples/${f}`, import.meta.url), 'utf8');
-const good = () => JSON.parse(read('kuerbis-ingwer-suppe.json'));
+const suppe = () => readFileSync(new URL('./fixtures/suppe.json', import.meta.url), 'utf8');
+const good = () => JSON.parse(suppe());
 const codes = (r: ReturnType<typeof validateRecipe>) => r.errors.map((e) => e.code);
 
 describe('validateRecipe', () => {
   it('nimmt das Beispielrezept ohne Fehler und ohne Warnung an', () => {
-    const r = validateRecipe(read('kuerbis-ingwer-suppe.json'));
+    const r = validateRecipe(suppe());
     expect(r.errors).toEqual([]);
     expect(r.warnings).toEqual([]);
     expect(r.recipe?.title).toBe('Kürbis-Ingwer-Suppe');

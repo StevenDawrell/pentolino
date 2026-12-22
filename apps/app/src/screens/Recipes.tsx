@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import good from '../../../../examples/kuerbis-ingwer-suppe.json';
 import sample from '../../../../examples/kartoffel-lauch-suppe.txt?raw';
 import bad from '../../../../examples/fehlerhaft.json';
+import { importRecipes, sourceUrl } from '@pentolino/recipe';
 import { bookmarklet } from '../bookmarklet';
 import { estimateMinutes } from '../recipeInfo';
 import { resolveText } from '../incoming';
@@ -55,6 +56,15 @@ export function Recipes() {
     setText(txt);
     imp.check(txt);
   };
+  /** Holt die Seite neu. Im Browser geht das nur von Hand, dort führt der Link zur Quelle. */
+  const refresh = async (url: string) => {
+    const txt = await resolveText(url);
+    if (!txt) return;
+    const [item, ...more] = importRecipes(txt);
+    if (!item?.result.recipe || more.length) return store.toast(t('rec.updateFailed'), 6000);
+    store.addRecipes([item.result.recipe]);
+    store.toast(t('rec.updated'));
+  };
   const remove = (id: string) => store.saveLibrary(s.library.filter((e) => e.id !== id));
 
   return (
@@ -74,6 +84,9 @@ export function Recipes() {
                 <b>{e.recipe.title}</b>
                 <span>{t('rec.meta', { servings: String(e.recipe.servings), steps: String(e.recipe.steps.length) })} · ~{estimateMinutes(e.recipe)} min</span>
               </div>
+              {sourceUrl(e.recipe) && (import.meta.env.MODE === 'android'
+                ? <button type="button" class="ghost small" aria-label={`${t('rec.update')}: ${e.recipe.title}`} title={t('rec.update')} onClick={() => void refresh(sourceUrl(e.recipe)!)}>↻</button>
+                : <a class="ghost small" href={sourceUrl(e.recipe)!} target="_blank" rel="noreferrer" aria-label={`${t('rec.openSource')}: ${e.recipe.title}`} title={t('rec.openSource')}>↗</a>)}
               <button type="button" class="ghost small" onClick={() => store.openRecipe(e.id)}>{t('rec.cook')}</button>
               {e.id !== 'example-kuerbis' && (
                 <button type="button" class="ghost small" aria-label={`${t('rec.delete')}: ${e.recipe.title}`} onClick={() => remove(e.id)}>✕</button>

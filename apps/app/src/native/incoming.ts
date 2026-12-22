@@ -1,4 +1,5 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import { withSource } from '@pentolino/recipe';
 import { store } from '../store';
 
 interface PentolinoPlugin {
@@ -20,7 +21,8 @@ export function sharedLink(text: string): string | null {
 export async function resolveText(text: string): Promise<string | null> {
   const url = sharedLink(text);
   if (!url) return text;
-  return (await native.readPage({ url, prepare: PREPARE, take: store.t('rec.page.take'), cancel: store.t('wlan.cancel') })).text;
+  const page = await native.readPage({ url, prepare: PREPARE, take: store.t('rec.page.take'), cancel: store.t('wlan.cancel') });
+  return page.text && withSource(page.text, url);
 }
 
 export function onShared(fn: (text: string) => void): void {

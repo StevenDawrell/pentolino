@@ -5,7 +5,7 @@ import { importRecipes, validateRecipe, type Recipe } from '@pentolino/recipe';
 import { CookSession, type CookEvent, type CookOptions } from '../src/index';
 
 const load = (): Recipe => {
-  const r = validateRecipe(readFileSync(new URL('../../../examples/kuerbis-ingwer-suppe.json', import.meta.url), 'utf8'));
+  const r = validateRecipe(readFileSync(new URL('../../recipe/test/fixtures/suppe.json', import.meta.url), 'utf8'));
   if (!r.recipe) throw new Error('Beispiel ungültig');
   return r.recipe;
 };
@@ -47,6 +47,17 @@ describe('Zauberkochen im Simulator', () => {
     expect(content).toBeGreaterThan(1250);
     expect(content).toBeLessThan(1275);
     expect(events.filter((e) => e.type === 'finished')).toHaveLength(1);
+  });
+
+  it('kocht das mitgelieferte Beispiel durch, ohne es zu versalzen', async () => {
+    const r = validateRecipe(readFileSync(new URL('../../../examples/kuerbis-ingwer-suppe.json', import.meta.url), 'utf8')).recipe!;
+    const { s, link, events } = await cook(r);
+    expect(s.phase).toBe('finished');
+    const salt = events.find((e) => e.type === 'announce' && e.code === 'season');
+    // Fertige Brühe bringt rund 9 g Salz je Liter mit. Zusammen sollen es 0,7 bis 1 % sein.
+    const total = Number(salt?.type === 'announce' && salt.params.amount) + 500 * 0.009;
+    expect(total / link.sim.trueContentG).toBeGreaterThan(0.007);
+    expect(total / link.sim.trueContentG).toBeLessThan(0.01);
   });
 
   it('rechnet um, wenn zu viel Kürbis im Topf landet', async () => {

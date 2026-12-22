@@ -1,0 +1,31 @@
+{
+  "schema": "mc-compact-recipe/1",
+  "lang": "de",
+  "title": "Kürbis-Ingwer-Suppe",
+  "servings": 4,
+  "source": "Pentolino-Beispiel",
+  "ingredients": [
+    { "id": "zwiebel", "name": "Zwiebel, halbiert", "amount": 80, "unit": "g" },
+    { "id": "ingwer", "name": "Ingwer", "amount": 15, "unit": "g" },
+    { "id": "oel", "name": "Olivenöl", "amount": 20, "unit": "g" },
+    { "id": "kuerbis", "name": "Hokkaido in Stücken", "amount": 500, "unit": "g", "base": true },
+    { "id": "bruehe", "name": "Gemüsebrühe", "amount": 600, "unit": "ml" },
+    { "id": "kokos", "name": "Kokosmilch", "amount": 150, "unit": "ml" },
+    { "id": "salz", "name": "Salz", "amount": 10, "unit": "g" }
+  ],
+  "steps": [
+    { "type": "weigh", "ingredient": "zwiebel" },
+    { "type": "weigh", "ingredient": "ingwer" },
+    { "type": "chop", "time_s": 5, "speed": 5, "text": "Danach mit dem Spatel nach unten schieben." },
+    { "type": "weigh", "ingredient": "oel" },
+    { "type": "saute", "time_s": 180, "temp_c": 120, "speed": 1, "reverse": true, "cup": "off" },
+    { "type": "weigh", "ingredient": "kuerbis" },
+    { "type": "weigh", "ingredient": "bruehe" },
+    { "type": "cook", "time_s": 1200, "temp_c": 100, "speed": 1, "reverse": true, "text": "Bis der Kürbis weich ist." },
+    { "type": "weigh", "ingredient": "kokos" },
+    { "type": "blend", "time_s": 60, "speed": 4, "ramp_to": 6, "cup": "on", "text": "Messbecher fest aufsetzen." },
+    { "type": "reduce", "target_g": 1250, "time_s": 900, "temp_c": 100, "speed": 1, "cup": "off", "text": "Stoppt von selbst, sobald genug verdampft ist." },
+    { "type": "season", "ingredient": "salz", "percent": 0.9 },
+    { "type": "manual", "text": "Mit einem Spritzer Limette und Kürbiskernen anrichten." }
+  ]
+}

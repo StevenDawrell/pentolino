@@ -8,10 +8,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 - **Android-App (APK)** für Handy, Tablet und Google TV ab Android 8, mit eigenem Bluetooth, Systemstimme und Bedienung per Fernbedienung.
 - **Rezepte teilen:** In der Android-App die Rezeptseite im Browser teilen, Pentolino wählen, „Rezept übernehmen“ antippen.
+- **Rezepte aktualisieren:** Ein geteiltes oder per Lesezeichen kopiertes Rezept merkt sich seine Seite. Neu geladen ersetzt es die alte Fassung, die Bewertung bleibt. Alles ist weiter offline gespeichert.
 - **WLAN des Compact ändern** per Bluetooth, ohne Konto. Das Passwort wird nicht gespeichert.
 
 ### Geändert
 
+- **Kürbis-Ingwer-Suppe überarbeitet:** kräftiger angebraten, Brühe vor der Kokosmilch eingekocht und deutlich weniger Salz. Vorher rechnete das Rezept das Salz der Brühe nicht mit.
 - Der Hinweis „Drücke jetzt die blinkende Start-Taste“ klebt am Hauptknopf und ist immer im Bild, ohne zu scrollen.
 
 ## [0.5.4] - 2026-12-22
