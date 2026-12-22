@@ -5,6 +5,7 @@ import { weighWindow } from '@pentolino/recipe';
 import { useState } from 'preact/hooks';
 import { buzz } from '../haptics';
 import { link, sim as simLink, store, useStore, type Theme } from '../store';
+import { save, sendFile } from '../share';
 import { hasProtocol, saveProtocol } from '../protocol';
 import { eggTap } from '../ui/Egg';
 import { Seg } from '../ui/Seg';
@@ -21,6 +22,36 @@ function Toggle({ label, on, set }: { label: string; on: boolean; set: (v: boole
         <span class="lbl" style={{ margin: 0 }}>{label}</span>
         <input type="checkbox" class="switch" checked={on} onChange={(e) => set((e.target as HTMLInputElement).checked)} />
       </label>
+    </div>
+  );
+}
+
+/** Alles in einer Datei. Damit zieht man auch vom Handy auf den PC um und zurück. */
+function BackupBox() {
+  const t = store.t;
+  const file = () => `pentolino-sicherung-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}.json`;
+  const onSave = async () => {
+    const name = file();
+    const where = await save(store.backupText(), name);
+    store.toast(t(where === 'failed' ? 'bak.saveFailed' : where === 'documents' ? 'bak.savedDocs' : 'bak.savedDown', { name }), 7000);
+  };
+  const onFile = async (e: Event) => {
+    const input = e.target as HTMLInputElement;
+    const f = input.files?.[0];
+    if (f) store.openBackup(await f.text());
+    input.value = ''; // dieselbe Datei noch einmal wählen können
+  };
+  return (
+    <div class="sect">
+      <span class="lbl">{t('bak.lbl')}</span>
+      <div class="row">
+        <button type="button" class="go small" onClick={() => void onSave()}>{t('bak.save')}</button>
+        {import.meta.env.MODE === 'android' && (
+          <button type="button" class="ghost small" onClick={() => void sendFile(store.backupText(), file()).then((o) => { if (o === 'failed') store.toast(t('bak.saveFailed'), 6000); })}>{t('bak.send')}</button>
+        )}
+        <label class="ghost small filebtn">{t('bak.load')}<input type="file" onChange={(e) => void onFile(e)} /></label>
+      </div>
+      <p class="sub" style={{ margin: 0 }}>{t('bak.hint')}</p>
     </div>
   );
 }
@@ -189,6 +220,7 @@ export function SettingsScreen() {
             </div>
             <p class="sub" style={{ margin: 0 }}>{t('set.weighTolHint', { target: 50, max: Math.floor(weighWindow(50, st.weighTolerancePct).max) })}</p>
           </div>
+          <BackupBox />
           <details class="legal">
             <summary>{t('set.legal')}</summary>
             <p><b>{t('set.safety')}</b> {t('over.safety')}</p>

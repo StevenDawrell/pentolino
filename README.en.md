@@ -53,6 +53,8 @@ You start every machine step with the flashing Start button on the machine. With
 
 - **Hands-free flow:** Pentolino says what goes in next. Once the scale settles, it moves on by itself. If there is too much, it warns you and waits.
 - **Your pace:** switch off “Auto-continue” while cooking, and go “Back” to the previous step.
+- **Shopping list:** adds up the ingredients of several recipes.
+- **Back up and transfer:** everything in one file that works on phone, tablet and PC.
 - **Rescaling:** amounts, step texts and target weights follow the number of servings, and the rest adapts if you add too much of the main ingredient.
 - **Reduce to a target weight:** consistency comes from the scale, not the clock.
 - **Season by percent:** salt matches what is actually in the bowl.

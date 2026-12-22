@@ -10,7 +10,7 @@ import { countsAsMass } from './fill';
  * Nichts ist auf einzelne Rezepte zugeschnitten. Was geraten werden muss, steht in
  * `notes`; das Ergebnis läuft danach durch dieselbe Prüfung wie jedes andere Rezept.
  */
-export const IMPORT_NOTE_CODES = ['steam_time', 'time', 'split', 'extra', 'no_servings', 'servings_capped', 'no_title'] as const;
+export const IMPORT_NOTE_CODES = ['steam_time', 'time', 'split', 'extra', 'no_servings', 'servings_capped', 'no_title', 'fill_reduced'] as const;
 export type ImportNoteCode = (typeof IMPORT_NOTE_CODES)[number];
 /** Hinweis zur Umwandlung, ohne fertigen Text (wie `Issue`). */
 export interface ImportNote { code: ImportNoteCode; params: Record<string, string | number> }
@@ -259,11 +259,12 @@ function mentions(text: string, ings: DraftIngredient[]): { word: string; hits: 
     if ((word.length < 3 && !/^(Öl|Ei)$/.test(word)) || SHAPE.test(word)) continue;
     const low = word.toLowerCase();
     const w = low.length > 9 && FORM_SUFFIX.test(low) ? stem(low.replace(FORM_SUFFIX, '')) : stem(word);
+    const whole = stem(word);
     let best = 0;
     let hits: DraftIngredient[] = [];
     ings.forEach((g, i) => {
       const score = Math.max(...keys[i]!.map((k) =>
-        w === k ? 3 : (w.length >= 4 || w === 'öl' || w === 'ei') && k.endsWith(w) ? 2 : w.length >= 5 && k.startsWith(w) ? 1 : 0));
+        w === k || whole === k ? 3 : (w.length >= 4 || w === 'öl' || w === 'ei') && k.endsWith(w) ? 2 : w.length >= 5 && k.startsWith(w) ? 1 : 0));
       if (score > best) { best = score; hits = [g]; } else if (score && score === best) hits.push(g);
     });
     if (best) out.push({ word, hits });
@@ -273,6 +274,8 @@ function mentions(text: string, ings: DraftIngredient[]): { word: string; hits: 
 
 const NOT_FOOD = /^(Mixbehälter|Kocheinsatz|Dampfgar.*|Schüssel|Messbecher|Deckel|Spatel|Minuten?|Sekunden?|Stunden?|Stufe|Stücken?|Portionen?|Grad|Backofen.*|Backblech|Teller|Würfel|Streifen|Scheiben|Knödel|Kantenlänge|Hälften?|Drittel|Rührzeit|Garzeit|Personen|Zentimeter|Liter)$/i;
 const AMOUNT_IN_TEXT = new RegExp(`(${NUM})\\s*(g|ml|Stück|Stk\\.?|Tl|TL|El|EL|Teelöffel|Esslöffel|Prisen?|Msp\\.?|Messerspitzen?)?\\s+(?:[a-zäöüß]+(?:e|en|er|es|em)\\s+){0,3}([A-ZÄÖÜ][A-Za-zÄÖÜäöüß-]+)`, 'g');
+/** Menge in Klammern hinter der Zutat. */
+const AMOUNT_BEHIND = new RegExp(`([A-ZÄÖÜ][A-Za-zÄÖÜäöüß-]+)\\s*\\(\\s*(${NUM})\\s*(g|ml)\\s*\\)`, 'g');
 const amountsIn = (text: string) => [...plain(text).matchAll(AMOUNT_IN_TEXT)].map((m) => ({ amount: parseNumber(m[1]!), unit: m[2], noun: m[3]! }));
 
 // ---------- Orte und Tätigkeiten ----------
@@ -294,7 +297,9 @@ function placeOf(text: string): Where | 'bowl' | null {
   if (/Schüssel|Backblech|Teller|Auflaufform|beiseite/i.test(text)) return 'aside';
   return null;
 }
-const empties = (text: string) => EMPTY_VERB.test(text) && /Mixbehälter|umfüllen|leeren/i.test(text) && !PARTIAL.test(text);
+/** „Die Soße in die Auflaufform gießen“ leert den Topf ebenfalls. */
+const POUR_OUT = /^(?:Die|Den|Das) (?:\S+ )?(?:Soße|Sauce|Suppe|Masse|Mischung|Teig|Inhalt)\s[^.]*(?:Auflaufform|Backform|Schüssel|Topf|Kanne)[^.]*(?:gießen|geben|füllen)/i;
+const empties = (text: string) => (POUR_OUT.test(text) && !PARTIAL.test(text)) || EMPTY_VERB.test(text) && /Mixbehälter|umfüllen|leeren/i.test(text) && !PARTIAL.test(text);
 const placesOutside = (text: string) => PLACE_VERB.test(text) && (placeOf(text) ?? 'bowl') !== 'bowl';
 
 const ABBREVIATION = /(?:^|\s)(ca|Msp|evtl|ggf|bzw|z\. ?B|u\. ?a|Std|Min|Sek|Nr|Pck|Stk|TL|EL|gem|ger|inkl|vgl|max|min)\.$/i;
@@ -363,6 +368,19 @@ const programKey = (p: string): string | undefined =>
 
 /** „… die Stufe schrittweise auf Stufe 7 erhöhen.“ */
 const STEP_UP = /(?:schrittweise|nach und nach|allmählich|langsam|stufenweise)[^.]*?(?:Stufe\s*)?(\d{1,2})[^.]*(?:erhöh|steiger|hochdreh|hochschalt)/i;
+
+/** Hinweise auf Hefte und Seiten sind kein Kochschritt. */
+const ADVERT = /findest du (?:im|in der|auf|unter)|(?:magazin|kochbuch|newsletter).*(?:monsieur|bestell|erhältlich)/i;
+
+/** Zutaten, die nur ein Handgriff braucht („Baconscheiben um die Filets wickeln“), stehen dort bereit. So fehlt keine. */
+function placeLeftovers(steps: DraftStep[], ings: DraftIngredient[], use: (g: DraftIngredient) => DraftWeigh): DraftStep[] {
+  return steps.flatMap((s): DraftStep[] => {
+    if (s.type !== 'manual' || s.empties) return [s];
+    const left = [...new Set(mentions(s.text, ings).flatMap((m) => (m.hits.some((g) => g.used || g.unit === 'taste') ? [] : m.hits.slice(0, 1))))];
+    const [first, ...more] = left.map(use);
+    return first ? [{ ...first, text: s.text }, ...more] : [s];
+  });
+}
 
 /** Solche Sätze beschreiben das Programm davor oder danach. Sie werden dessen Endstufe statt ein eigener Schritt. */
 function mergeStepUps(steps: DraftStep[]): DraftStep[] {
@@ -434,6 +452,12 @@ export function textToRecipe(raw: string): TextImport | null {
       const key = stem(x.noun);
       parts.set(key, [...(parts.get(key) ?? []), { amount: x.amount * u.mult, unit: u.unit }]);
     }
+    // „Das restliche Hackfleisch (300 g)“
+    for (const m of plain(text).matchAll(AMOUNT_BEHIND)) {
+      const u = parseUnit(m[3]);
+      const key = stem(m[1]!);
+      if (!parts.has(key)) parts.set(key, [{ amount: parseNumber(m[2]!) * u.mult, unit: u.unit }]);
+    }
     const picked = new Map<DraftIngredient, number | undefined>();
     const seen = new Set<string>();
     for (const { word, hits } of mentions(text, ings)) {
@@ -444,10 +468,12 @@ export function textToRecipe(raw: string): TextImport | null {
       const free = hits.filter((x) => !x.used && !picked.has(x));
       const g = (part && free.find((x) => x.unit === part.unit && Math.abs(x.amount - part.amount) < 0.001)) ?? free[0]
         ?? (part && hits.find((x) => x.unit === part.unit && x.usedAmount + part.amount <= x.amount + 0.001));
+      const rest = !g && !part && new RegExp(`restlichen?s?\\s+(?:\\S+\\s+)?${word}`, 'i').test(plain(text)) ? hits.find((x) => x.used && x.amount - x.usedAmount > x.amount * 0.05) : undefined;
+      if (rest && !picked.has(rest)) picked.set(rest, Math.round((rest.amount - rest.usedAmount) * 1000) / 1000);
       if (g && !picked.has(g)) picked.set(g, part && part.unit === g.unit && part.amount < g.amount ? part.amount : undefined);
     }
     const unused = ings.filter((g) => !g.used && g.unit !== 'taste');
-    if (weight !== undefined && !picked.size) {
+    if (weight !== undefined && !picked.size && !mentions(text, ings).length) {
       const g = unused.find((x) => countsAsMass(x.unit) && x.amount === weight);
       if (g) picked.set(g, undefined);
     }
@@ -466,6 +492,7 @@ export function textToRecipe(raw: string): TextImport | null {
   };
   const pushManual = (text: string) => { steps.push({ type: 'manual', text, ...(empties(text) && { empties: true }) }); };
   const isKitNote = (text: string) => {
+    if (ADVERT.test(text)) return true;
     if (!/\swird\s.*benötigt/i.test(text)) return false;
     equipment.push(text.replace(/^Für dieses Rezept wird (der|die|das)\s*(Monsieur Cuisine\s*)?/i, '').replace(PART_OF_KIT, '').replace(/[„“"]/g, ''));
     return true;
@@ -485,8 +512,15 @@ export function textToRecipe(raw: string): TextImport | null {
         continue;
       }
       if (!text) continue;
+      if (placeOf(text) === 'bowl') place = 'bowl';
       const adds = b.weight !== undefined || ADD_VERB.test(text) || placesOutside(text) || AMOUNT_FIRST.test(text);
+      const before: Where | 'bowl' = place;
       const made = adds ? ingredientsFrom(text, b.weight) : [];
+      // „8 Speckscheiben halbieren und umwickeln“: vorbereiten, aber nicht in den Topf.
+      if (made.length && b.weight === undefined && !placeOf(text) && !ADD_VERB.test(text)) {
+        made.forEach((m) => { m.where = 'aside'; });
+        place = before;
+      }
       if (adds && !made.length) place = placeOf(text) ?? place;
       if (made[0] && empties(text)) pushManual(text);
       else if (made[0]) made[0].text = text;
@@ -545,7 +579,7 @@ export function textToRecipe(raw: string): TextImport | null {
       servings: Math.min(LIMITS.servingsMax, wanted || 4),
       ...(recipeNotes && { notes: recipeNotes }),
       ingredients,
-      steps: mergeStepUps(steps).flatMap((s): Step[] => {
+      steps: mergeStepUps(placeLeftovers(steps, ings, (g) => weigh(g, 'aside'))).flatMap((s): Step[] => {
         if (s.type === 'weigh') {
           const { g, ...rest } = s;
           return [{ ...rest, ingredient: ids.get(g)! }];

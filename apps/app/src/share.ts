@@ -21,6 +21,30 @@ export async function shareBrief(text: string, fileName: string, intro: string):
   return (await copy(text)) ? 'copied' : 'failed';
 }
 
+/** Kurzer Text, z. B. die Einkaufsliste. */
+export async function shareText(text: string, title: string): Promise<ShareOutcome> {
+  if ('share' in navigator) {
+    try {
+      await navigator.share({ text, title });
+      return 'shared';
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled';
+    }
+  }
+  return (await copy(text)) ? 'copied' : 'failed';
+}
+
+/** Speichert dauerhaft auf dem Gerät. Im Browser landet die Datei bei den Downloads. */
+export async function save(text: string, fileName: string): Promise<'downloads' | 'documents' | 'failed'> {
+  download(text, fileName, 'application/json');
+  return 'downloads';
+}
+
+/** Datei an eine andere App geben. Browser teilen kein JSON, das kann nur die Android-App. */
+export async function sendFile(_text: string, _fileName: string): Promise<ShareOutcome> {
+  return 'failed';
+}
+
 export async function copy(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
@@ -57,8 +81,8 @@ export async function paste(): Promise<string | null> {
   }
 }
 
-export function download(text: string, fileName: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+export function download(text: string, fileName: string, type = 'text/plain'): void {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a');
   a.href = url;
   a.download = fileName;

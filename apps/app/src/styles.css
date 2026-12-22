@@ -313,3 +313,15 @@ a.ghost{display:inline-flex;align-items:center;justify-content:center;color:inhe
 @container (max-width:480px){.item.lib{flex-wrap:wrap}.item.lib .txt{flex:1 1 calc(100% - 60px)}.acts{width:100%}.acts .cook{flex:1}}
 
 .legal{margin:10px 0;padding:10px 14px;border:1px solid var(--line);border-radius:14px;font-size:14px;line-height:1.45}.legal summary{cursor:pointer;font-weight:700;min-height:28px}.legal p{margin:8px 0}.legal pre{max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;margin:0}
+
+/* Einkaufsliste */
+.shop{gap:0}.shop .lbl{margin-bottom:6px}
+.shop-item{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 2px;border-bottom:1px solid var(--div);cursor:pointer}
+.shop-item input{width:24px;height:24px;flex:none;accent-color:var(--acc)}
+.shop-item span{flex:1;min-width:0;overflow-wrap:anywhere}.shop-item small{display:block;color:var(--muted);font-size:12px}
+.shop-item b{flex:none;max-width:45%;text-align:right}
+.shop-item.done{opacity:.5}.shop-item.done span{text-decoration:line-through}
+.acts .stepper{flex:1}
+.presets .chip{max-width:100%;text-align:left}
+@media (min-width:761px) and (min-height:561px){.shopcard{grid-column:1;grid-row:2}.impcard{grid-column:2;grid-row:1/span 2}}
+.ready{margin:0 0 10px;font-size:14px;line-height:1.4}

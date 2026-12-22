@@ -6,3 +6,5 @@ export * from './scale';
 export * from './scale-text';
 export * from './ai';
 export * from './import';
+export * from './backup';
+export * from './shopping';

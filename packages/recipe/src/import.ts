@@ -1,7 +1,9 @@
 import { extractRecipeJson } from './ai';
 import { textToRecipe, type ImportNote } from './import-text';
-import { SCHEMA_ID } from './limits';
-import { WHERE, type Unit } from './types';
+import { LIMITS, SCHEMA_ID } from './limits';
+import { fillMass, maxServings, scaleIngredients } from './scale';
+import { scaleSteps } from './scale-text';
+import { WHERE, type Recipe, type Unit } from './types';
 import { validateRecipe, type ValidationResult } from './validate';
 
 export { IMPORT_NOTE_CODES, type ImportNote, type ImportNoteCode } from './import-text';
@@ -71,12 +73,31 @@ function fromJson(data: unknown, repaired: boolean): ImportItem[] {
   });
 }
 
+/** Passt das Rezept nicht in den Topf, rechnet es auf so viele Portionen herunter, wie hineingehen. */
+function fit(recipe: Recipe, notes: ImportNote[]): ImportItem {
+  const as = item(recipe, notes);
+  if (as.result.errors.length !== 1 || as.result.errors[0]!.code !== 'fill.exceeded') return as;
+  const to = maxServings(recipe);
+  if (to >= recipe.servings || fillMass(recipe, to) > LIMITS.fillMaxG) return as;
+  const k = to / recipe.servings;
+  const scaled = scaleIngredients(recipe, to);
+  const amounts = new Map(recipe.ingredients.map((g) => [g.id, g.amount]));
+  const smaller: Recipe = {
+    ...recipe,
+    servings: to,
+    ingredients: recipe.ingredients.map((g) => ({ ...g, amount: scaled.get(g.id)!.scaled })),
+    steps: scaleSteps(recipe, k).map((s) => (s.type === 'weigh' && s.amount !== undefined
+      ? { ...s, amount: Math.max(0.01, Math.round(s.amount * (scaled.get(s.ingredient)!.scaled / amounts.get(s.ingredient)!) * 100) / 100) } : s)),
+  };
+  return item(smaller, [...notes, { code: 'fill_reduced', params: { from: recipe.servings, to, max: LIMITS.fillMaxG } }]);
+}
+
 function fromText(text: string): ImportItem[] {
   const chunks = text.split(/\n\s*(?:-{3,}|={3,}|#{3,})\s*(?:\n|$)/).filter((c) => c.trim());
   const found = chunks.map(textToRecipe);
   if (!found.some(Boolean)) return [];
   // Unlesbare Teile zwischen echten Rezepten nicht verschweigen: Sie fallen durch die Prüfung.
-  return found.map((f, i) => (f ? item(f.recipe, f.notes) : item({ schema: SCHEMA_ID, title: chunks[i]!.trim().split('\n')[0]!.slice(0, 120), servings: 1, ingredients: [], steps: [] })));
+  return found.map((f, i) => (f ? fit(f.recipe, f.notes) : item({ schema: SCHEMA_ID, title: chunks[i]!.trim().split('\n')[0]!.slice(0, 120), servings: 1, ingredients: [], steps: [] })));
 }
 
 // ---------- schema.org und Webseiten ----------
@@ -104,7 +125,7 @@ function fromSchemaOrg(r: Obj): ImportItem[] {
   ].join('\n'));
   if (!t) return [];
   const source = typeof r.url === 'string' && /^https?:/.test(r.url) ? { source: r.url } : {};
-  return [item({ ...t.recipe, ...source }, t.notes)];
+  return [fit({ ...t.recipe, ...source }, t.notes)];
 }
 
 function fromHtml(html: string): ImportItem[] {

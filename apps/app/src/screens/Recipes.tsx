@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import good from '../../../../examples/kuerbis-ingwer-suppe.json';
 import sample from '../../../../examples/kartoffel-lauch-suppe.txt?raw';
 import bad from '../../../../examples/fehlerhaft.json';
-import { importRecipes, sourceUrl } from '@pentolino/recipe';
+import { importRecipes, isBackup, sourceUrl } from '@pentolino/recipe';
 import { bookmarklet } from '../bookmarklet';
 import { estimateMinutes } from '../recipeInfo';
 import { resolveText } from '../incoming';
@@ -10,9 +10,10 @@ import { paste, shareBrief } from '../share';
 import { store, useStore } from '../store';
 import { IssueList } from '../ui/IssueList';
 import { Seg } from '../ui/Seg';
+import { Shopping } from '../ui/Shopping';
 import { useImport } from '../ui/useImport';
 
-type Page = 'library' | 'import';
+type Page = 'library' | 'shop' | 'import';
 let lastPage: Page = 'library';
 /** Für den Schnellzugriff „Rezept einspielen“ auf der Startseite. */
 export const showImport = () => { lastPage = 'import'; };
@@ -27,6 +28,7 @@ export function Recipes() {
 
   /** Ein Link wird in der Android-App erst zur Seite, sonst wird der Text direkt geprüft. */
   const read = async (input: string) => {
+    if (isBackup(input)) return store.openBackup(input);
     const txt = await resolveText(input);
     if (!txt) return;
     setText(txt);
@@ -44,6 +46,7 @@ export function Recipes() {
     const f = (e.target as HTMLInputElement).files?.[0];
     if (!f) return;
     const txt = await f.text();
+    if (isBackup(txt)) return store.openBackup(txt);
     setText(txt);
     imp.check(txt);
   };
@@ -71,6 +74,7 @@ export function Recipes() {
     <div class="grid2 paged">
       <Seg narrow label={t('nav.recipes')} value={page} onChange={setPage} options={[
         { id: 'library', label: t('rec.tab.library') },
+        { id: 'shop', label: t('shop.tab') },
         { id: 'import', label: t('rec.tab.import') },
       ]} />
       <section class={`card pg${page === 'library' ? ' sel' : ''}`}>
@@ -97,7 +101,8 @@ export function Recipes() {
           ))}
         </div>
       </section>
-      <section class={`card pg${page === 'import' ? ' sel' : ''}`}>
+      <section class={`card pg shopcard${page === 'shop' ? ' sel' : ''}`}><Shopping /></section>
+      <section class={`card pg impcard${page === 'import' ? ' sel' : ''}`}>
         <h2>{t('rec.import')}</h2>
         <p class="sub">{t('rec.importSub')}</p>
         <div class="row">

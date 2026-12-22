@@ -13,6 +13,7 @@ import { Ai } from './screens/Ai';
 import { SettingsScreen } from './screens/Settings';
 import { Egg, eggTap } from './ui/Egg';
 import { ConnectGuide } from './ui/ConnectGuide';
+import { Restore } from './ui/Restore';
 import { AccessGate } from './ui/AccessGate';
 
 const TABS: { id: Tab; icon: () => ComponentChildren; key: 'nav.cook' | 'nav.manual' | 'nav.recipes' | 'nav.ai' | 'nav.settings' }[] = [
@@ -38,8 +39,8 @@ export function App() {
 
   return (
     <div class={`app${theme}`}>
-      {/* Unter der Verbindungshilfe ist nichts bedienbar, auch nicht per Fernbedienung oder Vorleser. */}
-      <nav class="rail" aria-label="Pentolino" inert={!!s.guide}>
+      {/* Unter einem großen Fenster ist nichts bedienbar, auch nicht per Fernbedienung oder Vorleser. */}
+      <nav class="rail" aria-label="Pentolino" inert={s.guide || !!s.restore}>
         <div class="brand"><b onClick={eggTap}>Pentolino</b><span>{t('app.tagline')}</span></div>
         {TABS.map(({ id, icon: Icon, key }) => (
           <button type="button" class={`tab${s.tab === id ? ' on' : ''}`} aria-current={s.tab === id ? 'page' : undefined} onClick={() => store.set({ tab: id })}>
@@ -48,7 +49,7 @@ export function App() {
           </button>
         ))}
       </nav>
-      <main ref={main} class="main" inert={!!s.guide}>
+      <main ref={main} class="main" inert={s.guide || !!s.restore}>
         <header class="top">
           <h1>{title}</h1>
           <span class="pill"><span class="dot" style={s.status.connected ? undefined : { background: 'var(--err)' }} />Compact · {conn}</span>
@@ -72,6 +73,7 @@ export function App() {
         {s.tab === 'settings' && <SettingsScreen />}
       </main>
       {s.guide && <ConnectGuide />}
+      {s.restore && <Restore />}
       {s.access && <AccessGate access={s.access} />}
       {s.egg && <Egg />}
       {s.toast && <div class="toast" role="status">{s.toast}</div>}

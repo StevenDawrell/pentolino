@@ -215,4 +215,35 @@ describe('Import: Gewürze, Formen und Stufen', () => {
     const r = recipe('200 g Erbsen', '200 g Erbsen in den Mixbehälter geben. 1 Minute 20 Sekunden/Stufe 5 pürieren.');
     expect(r.recipe!.steps.at(-1)).toMatchObject({ time_s: 80, speed: 5 });
   });
+
+  it('teilt eine Zutat richtig auf: „restliche … (300 g)“ und „restliche“ ohne Menge', () => {
+    const r = recipe('600 g Rindfleisch\n300 g Bohnen\n100 g Sahne',
+      '300 g Rindfleisch in den Mixbehälter geben. 5 Sekunden/Stufe 5 zerkleinern. Das restliche Rindfleisch (300 g) in den Mixbehälter geben. 300 g Bohnen dazugeben. 40 g Sahne dazugeben. 5 Sekunden/Stufe 3 verrühren. Die restliche Sahne dazugeben.');
+    expect(r.warnings).toEqual([]);
+    expect(weighed(r).map((x) => [x.ingredient, x.amount])).toEqual([['rindfleisch', 300], ['rindfleisch', 300], ['bohnen', undefined], ['sahne', 40], ['sahne', 60]]);
+  });
+
+  it('meldet, wenn nur ein Teil der Zutat vorkommt', () => {
+    const r = recipe('600 g Rindfleisch', '300 g Rindfleisch in den Mixbehälter geben.');
+    expect(r.warnings).toEqual([expect.objectContaining({ code: 'ingredient.partial', params: { name: 'Rindfleisch', used: 300, total: 600, unit: 'g' } })]);
+  });
+
+  it('Zutat nur im Handgriff: bereitstellen statt vergessen', () => {
+    const r = recipe('200 g Lauch\n8 Speckscheiben', '1\n8 Speckscheiben halbieren und die Röllchen damit umwickeln.\n2\n200 g Lauch in den Mixbehälter geben.\n3\nWeitere Ideen findest du im Magazin.');
+    expect(r.warnings).toEqual([]);
+    expect(r.recipe!.steps).toEqual([
+      expect.objectContaining({ type: 'weigh', ingredient: 'speckscheiben', where: 'aside', text: expect.stringContaining('umwickeln') }),
+      expect.objectContaining({ type: 'weigh', ingredient: 'lauch' }),
+    ]);
+  });
+
+  it('rechnet auf weniger Portionen herunter, wenn es nicht in den Topf passt', () => {
+    const [x] = importRecipes('Riesentopf\nZutaten\n4 Portionen\n1600 g Tomaten\nZubereitung\n800 g Tomaten in den Mixbehälter geben. 5 Sekunden/Stufe 5 zerkleinern. Die restlichen Tomaten dazugeben.');
+    expect(x!.result.errors).toEqual([]);
+    expect(x!.result.warnings).toEqual([]);
+    expect(x!.notes).toEqual([{ code: 'fill_reduced', params: { from: 4, to: 3, max: 1500 } }]);
+    expect(x!.result.recipe).toMatchObject({ servings: 3, ingredients: [{ amount: 1200 }] });
+    expect(weighed(x!.result).map((s) => s.amount)).toEqual([600, 600]);
+    expect(weighed(x!.result)[0]!.text).toContain('600 g Tomaten');
+  });
 });

@@ -29,13 +29,13 @@ export function Overview() {
           </div>
           {s.servings >= max && <div class="hint">{t('over.maxHint', { n: max })}</div>}
         </div>
-        <div class="hint blue" style={{ marginBottom: '12px' }}>{t('over.emptyBowl')}</div>
-        <div class="hint" style={{ marginBottom: '12px' }}>{t('over.safety')}</div>
+        <p class="sub ready">{t('over.emptyBowl')} {t('over.stay')}</p>
         {r.notes && (
-          <div class="hint" style={{ marginBottom: '12px', whiteSpace: 'pre-line' }}><b>{t('over.notes')}</b>{`\n${r.notes}`}</div>
+          <details class="legal"><summary>{t('over.notes')}</summary><p style={{ whiteSpace: 'pre-line' }}>{r.notes}</p></details>
         )}
         <div class="dock">
           <button type="button" class="go" onClick={() => void store.startCooking()}>{t('over.go')}</button>
+          <button type="button" class="ghost" onClick={() => { store.putInBasket(cur.id, s.servings); store.toast(t('shop.added')); }}>{t('shop.put')}</button>
         </div>
       </section>
       <section class="card">

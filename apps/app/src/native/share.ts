@@ -18,6 +18,28 @@ export async function shareBrief(text: string, fileName: string, intro: string):
   return o !== 'failed' ? o : (await copy(text)) ? 'copied' : 'failed'; // Fernseher haben oft nichts zum Teilen
 }
 
+export async function shareText(text: string, title: string): Promise<ShareOutcome> {
+  try {
+    await Share.share({ text, title });
+    return 'shared';
+  } catch (e) {
+    if (/cancel/i.test(String((e as Error | null)?.message))) return 'cancelled';
+    return (await copy(text)) ? 'copied' : 'failed';
+  }
+}
+
+/** Legt die Datei unter Dokumente/Pentolino ab. Sie bleibt dort, auch wenn man die App löscht. */
+export async function save(text: string, fileName: string): Promise<'downloads' | 'documents' | 'failed'> {
+  try {
+    await Filesystem.writeFile({ path: `Pentolino/${fileName}`, data: text, directory: Directory.Documents, encoding: Encoding.UTF8, recursive: true });
+    return 'documents';
+  } catch {
+    return 'failed';
+  }
+}
+
+export const sendFile = (text: string, fileName: string): Promise<ShareOutcome> => shareFile(text, fileName);
+
 export async function copy(text: string): Promise<boolean> {
   return Clipboard.write({ string: text }).then(() => true, () => false);
 }

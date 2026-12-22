@@ -24,7 +24,7 @@ export const ISSUE_CODES = [
   'steps.empty', 'step.type.unknown', 'step.ingredient.unknown', 'step.amount.invalid', 'step.where.invalid', 'step.percent.range', 'step.text.missing',
   'step.time.range', 'step.temp.range', 'step.temp.forbidden', 'step.target.range', 'step.reduce.temp',
   'step.turbo.hot', 'step.turbo.time', 'step.speed.range', 'step.ramp.invalid', 'step.reverse.type',
-  'step.cup.invalid', 'step.speed.hot', 'step.speed.afterhot', 'step.speed.capped', 'step.time.fast', 'ingredient.unused',
+  'step.cup.invalid', 'step.speed.hot', 'step.speed.afterhot', 'step.speed.capped', 'step.time.fast', 'ingredient.unused', 'ingredient.partial',
 ] as const;
 export type IssueCode = (typeof ISSUE_CODES)[number];
 
@@ -115,6 +115,8 @@ export function validateRecipe(input: string | unknown): ValidationResult {
   if (mass > LIMITS.fillMaxG) err('fill.exceeded', 'ingredients', { mass: Math.round(mass), max: LIMITS.fillMaxG });
   else if (mass > LIMITS.fillWarnG) warn('fill.high', 'ingredients', { mass: Math.round(mass), max: LIMITS.fillMaxG });
 
+  /** Verwogene Teilmengen je Zutat. NaN = einmal ganz. */
+  const portions = new Map<string, number>();
   // Schritte
   if (!Array.isArray(r.steps) || r.steps.length === 0) {
     err('steps.empty', 'steps');
@@ -133,6 +135,7 @@ export function validateRecipe(input: string | unknown): ValidationResult {
         const ref = s.ingredient;
         if (typeof ref !== 'string' || !uses.has(ref)) err('step.ingredient.unknown', `${p}.ingredient`, { ref: String(ref) });
         else uses.set(ref, (uses.get(ref) ?? 0) + 1);
+        if (type === 'weigh' && typeof ref === 'string') portions.set(ref, (portions.get(ref) ?? 0) + (typeof s.amount === 'number' ? s.amount : NaN));
         if (type === 'weigh') {
           if (s.amount !== undefined && !(typeof s.amount === 'number' && Number.isFinite(s.amount) && s.amount > 0)) err('step.amount.invalid', `${p}.amount`);
           if (s.where !== undefined && !(WHERE as readonly unknown[]).includes(s.where)) err('step.where.invalid', `${p}.where`, { allowed: WHERE.join(', ') });
@@ -192,6 +195,12 @@ export function validateRecipe(input: string | unknown): ValidationResult {
       }
       if (typeof t === 'number' && t >= LIMITS.hotThresholdC) hot = true;
     });
+    // Nur ein Teil kommt in den Topf oder mehr, als auf der Zutatenliste steht: beim Import oft ein Lesefehler.
+    for (const g of (Array.isArray(r.ingredients) ? r.ingredients : []) as { id?: string; name?: string; amount?: number; unit?: string }[]) {
+      const used = portions.get(g?.id ?? '');
+      if (!used || !g.amount || (g.unit !== 'g' && g.unit !== 'ml')) continue;
+      if (used < g.amount * 0.9 || used > g.amount * 1.1) warn('ingredient.partial', 'ingredients', { name: String(g.name), used: Math.round(used), total: Math.round(g.amount), unit: g.unit });
+    }
     uses.forEach((n, id) => {
       if (n === 0 && !optional.has(id)) {
         const g = (r.ingredients as { id?: unknown; name?: unknown }[]).find((x) => x.id === id);

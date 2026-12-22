@@ -9,6 +9,7 @@ export function IssueList({ item: { result, repaired, notes } }: { item: ImportI
   return (
     <div class="err-list" role="status">
       <div class={result.ok ? 'ok' : 'err'} style={{ marginBottom: '6px' }}>{head}</div>
+      {result.recipe && !result.warnings.some((w) => w.code.startsWith('ingredient.')) && result.recipe.ingredients.length > 0 && <div class="msg">✓ {t('rec.complete', { n: result.recipe.ingredients.length })}</div>}
       {repaired && <div class="msg warn">{t('rec.repaired')}</div>}
       {notes.map((n) => <div class="msg warn">ℹ {i.importNote(n)}</div>)}
       {result.errors.map((e) => (

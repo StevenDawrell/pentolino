@@ -2,6 +2,23 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [0.7.0] - 2026-12-22
+
+### Neu
+
+- **Sichern und übertragen:** Rezepte, Bewertungen, Einkaufsliste und Einstellungen in einer Datei, unter *Einstellungen → Allgemein*. Android-App und HTML-Fassung lesen dieselbe Datei, so ziehen Rezepte zwischen Handy und PC um. Beim Laden wird nichts gelöscht, die neuere Fassung gewinnt.
+- **Einkaufsliste** aus mehreren Rezepten unter *Rezepte → Einkauf*: rechnet Portionen um, zählt gleiche Zutaten zusammen, zum Abhaken und Teilen.
+- **Vollständigkeitsprüfung beim Import:** Die App bestätigt, dass alle Zutaten in den Schritten vorkommen, und warnt, wenn nur ein Teil einer Menge verwendet wird.
+- **Passt nicht in den Topf?** Der Import rechnet solche Rezepte auf weniger Portionen herunter, statt sie abzulehnen.
+
+### Geändert
+
+- Vor dem Kochen steht nur noch eine kurze Zeile statt drei Kästen. Tipps zum Rezept klappen auf Tippen auf.
+
+### Behoben
+
+- **Import:** „Das restliche Hackfleisch (300 g)“ wird erkannt, Zutaten aus reinen Handgriffen fehlen nicht mehr, und Werbesätze werden nicht mehr zu Schritten.
+
 ## [0.6.3] - 2026-12-22
 
 ### Neu

@@ -55,6 +55,8 @@ Jeden Maschinenschritt startest du mit der blinkenden Start-Taste am Gerät. Ohn
 Die App sagt, was als Nächstes in den Topf kommt. Du füllst ein, die Waage zählt mit, und sobald sie ruhig steht, geht es von selbst weiter. Ist zu viel drin, warnt die App und wartet.
 
 - **Dein Tempo:** „Automatisch weiter“ lässt sich beim Kochen ausschalten, und „Zurück“ führt zum vorigen Schritt.
+- **Einkaufsliste:** zählt die Zutaten mehrerer Rezepte zusammen.
+- **Sichern und übertragen:** alles in einer Datei, die auf Handy, Tablet und PC passt.
 - **Portionen umrechnen:** Mengen, Texte und Zielgewichte wandern mit.
 - **Zu viel erwischt?** Weicht die Hauptzutat ab, passt Pentolino die übrigen Zutaten an.
 - **Einkochen nach Gewicht:** Schluss ist, wenn genug verdampft ist, nicht wenn die Uhr abläuft.

@@ -31,7 +31,7 @@ export function Done() {
 
   const save = () => {
     if (cur && recipe) {
-      store.saveLibrary(store.state.library.map((e) => (e.id === cur.id ? { ...e, recipe, rating: { consistency: c ?? undefined, taste: tt ?? undefined } } : e)));
+      store.saveLibrary(store.state.library.map((e) => (e.id === cur.id ? { ...e, recipe, addedAt: Date.now(), rating: { consistency: c ?? undefined, taste: tt ?? undefined } } : e)));
     }
     if (tt === 'bland' || tt === 'salty') {
       const adj = Math.max(-0.3, Math.min(0.3, store.state.settings.saltAdj + (tt === 'bland' ? 0.1 : -0.1)));

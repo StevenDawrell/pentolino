@@ -5,7 +5,7 @@ import { hasBluetooth, pickCompact } from './bluetooth';
 import { buzz, type Haptic } from './haptics';
 import { devPreview, onBluetoothChange, probeAccess } from './access';
 import { createI18n, resolveLocale, type I18n, type MessageKey } from '@pentolino/i18n';
-import { sourceUrl, validateRecipe, WEIGH_TOLERANCE_PCT, type Recipe } from '@pentolino/recipe';
+import { mergeLibrary, readBackup, sourceUrl, validateRecipe, writeBackup, type Backup, type Basket, WEIGH_TOLERANCE_PCT, type Recipe } from '@pentolino/recipe';
 import example from '../../../examples/kuerbis-ingwer-suppe.json';
 import { speak } from './speech';
 import { record } from './protocol';
@@ -60,6 +60,10 @@ export interface State {
   toast: string | null;
   /** Text, der per „Teilen“ an die App kam (KI-Antwort). */
   incoming: string | null;
+  /** Rezepte auf der Einkaufsliste und was schon im Wagen liegt. */
+  basket: Basket;
+  /** Gelesene Sicherung, die auf Bestätigung wartet. */
+  restore: { backup: Backup; skipped: number } | null;
   /** Das kleine Geheimnis hinter dem Namen ist offen. */
   egg: boolean;
   /** Verbindungshilfe ist offen. */
@@ -70,6 +74,9 @@ export interface State {
 
 const LS_SETTINGS = 'pentolino.settings';
 const LS_LIBRARY = 'pentolino.library';
+const LS_BASKET = 'pentolino.basket';
+/** Was mit umzieht. Verbindung und Gerätename gehören zum Gerät, auf dem sie eingestellt sind. */
+const PORTABLE = ['locale', 'theme', 'voice', 'saltAdj', 'weighAuto', 'weighTolerancePct', 'wakeLock', 'vibrate', 'speechRate'] as const satisfies readonly (keyof Settings)[];
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -150,11 +157,13 @@ class Store {
     const ex = library.findIndex((e) => e.id === EXAMPLE_ID);
     if (ex >= 0) library[ex] = { ...library[ex]!, recipe: exampleEntry().recipe };
     if (!library.length) library.push(exampleEntry());
+    const kept = load<Partial<Basket> | null>(LS_BASKET, null);
+    const basket: Basket = { recipes: Array.isArray(kept?.recipes) ? kept.recipes : [], done: Array.isArray(kept?.done) ? kept.done : [] };
     this.i18n = createI18n(settings.locale);
     if (sim) sim.timeScale = settings.timeScale;
     this.state = {
       tab: 'cook', screen: 'home', settings, library, currentId: library[0]!.id,
-      servings: library[0]!.recipe.servings, status: link.status, cook: null, adapted: null, toast: null,
+      servings: library[0]!.recipe.servings, status: link.status, cook: null, adapted: null, toast: null, basket, restore: null,
       incoming: new URLSearchParams(location.search).get('text'), egg: false,
       access: null,
       // Ohne Web Bluetooth (z. B. iPhone) wäre die Frage beim Start nur im Weg.
@@ -300,6 +309,54 @@ class Store {
   saveLibrary(library: LibraryEntry[]): void {
     if (!persist(LS_LIBRARY, library)) this.toast(this.t('app.storageFull'));
     this.set({ library });
+  }
+
+  setBasket(p: Partial<Basket>): void {
+    const basket = { ...this.state.basket, ...p };
+    if (!basket.recipes.length) basket.done = [];
+    if (!persist(LS_BASKET, basket)) this.toast(this.t('app.storageFull'));
+    this.set({ basket });
+  }
+
+  /** Rezept auf die Einkaufsliste setzen, Portionen ändern oder mit 0 herunternehmen. */
+  putInBasket(id: string, servings: number): void {
+    const { recipes } = this.state.basket;
+    const at = recipes.findIndex((r) => r.id === id);
+    if (servings <= 0) return this.setBasket({ recipes: recipes.filter((r) => r.id !== id) });
+    this.setBasket({ recipes: at < 0 ? [...recipes, { id, servings }] : recipes.map((r) => (r.id === id ? { id, servings } : r)) });
+  }
+
+  backupText(): string {
+    const { library, basket, settings } = this.state;
+    return writeBackup({ createdAt: new Date().toISOString(), recipes: library, basket, settings: Object.fromEntries(PORTABLE.map((k) => [k, settings[k]])) });
+  }
+
+  /** Liest eine Sicherung und fragt erst nach, bevor sich etwas ändert. */
+  openBackup(text: string): void {
+    const restore = readBackup(text);
+    if (restore) this.set({ restore });
+    else this.toast(this.t('bak.bad'), 6000);
+  }
+
+  restoreBackup(withSettings: boolean): void {
+    const r = this.state.restore;
+    if (!r) return;
+    const { library, added, updated, ids } = mergeLibrary(this.state.library, r.backup.recipes);
+    this.set({ restore: null });
+    this.saveLibrary(library as LibraryEntry[]);
+    const basket = r.backup.basket;
+    if (basket?.recipes.length) {
+      const incoming = basket.recipes.flatMap((x) => { const id = ids.get(x.id); return id ? [{ id, servings: x.servings }] : []; });
+      const own = this.state.basket;
+      this.setBasket({ recipes: [...own.recipes.filter((x) => !incoming.some((y) => y.id === x.id)), ...incoming], done: [...new Set([...own.done, ...basket.done])] });
+    }
+    if (withSettings && r.backup.settings) {
+      const from = r.backup.settings;
+      // Nur Werte derselben Art übernehmen, eine veränderte Datei soll nichts kaputt machen.
+      this.settings(Object.fromEntries(PORTABLE.filter((k) => typeof from[k] === typeof defaultSettings[k]
+        && (k !== 'theme' || ['dark', 'salbei', 'markt', 'apri'].includes(String(from[k])))).map((k) => [k, from[k]])) as Partial<Settings>);
+    }
+    this.toast(this.t('bak.done', { added, updated }), 5000);
   }
 
   /** Speichert Rezepte. Eins von derselben Seite wird aktualisiert statt verdoppelt, Bewertung und Platz bleiben. */
