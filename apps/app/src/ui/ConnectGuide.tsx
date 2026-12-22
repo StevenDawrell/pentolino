@@ -20,7 +20,7 @@ export function ConnectGuide() {
   const [state, setState] = useState<'idle' | 'busy' | 'cancelled' | 'failed'>('idle');
   const main = useRef<HTMLButtonElement>(null);
   const linked = status.connected && status.transport === 'ble';
-  useEffect(() => main.current?.focus(), []);
+  useEffect(() => main.current?.focus({ preventScroll: true }), []);
   // Eine abgerissene Verbindung kann von selbst zurückkommen.
   useEffect(() => { if (linked) store.closeGuide(); }, [linked]);
 

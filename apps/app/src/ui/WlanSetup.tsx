@@ -46,7 +46,7 @@ export function WlanSetup({ onClose }: { onClose: () => void }) {
     prov.current = createProvisioner();
     void search();
   }, []);
-  useEffect(() => first.current?.focus(), [step]);
+  useEffect(() => first.current?.focus({ preventScroll: true }), [step]);
 
   const pick = (n: WifiNetwork) => {
     setSsid(n.ssid);

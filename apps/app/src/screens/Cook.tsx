@@ -106,7 +106,7 @@ export function Cook() {
             <IconBack /><span>{t('cook.backShort')}</span>
           </button>
           <button type="button" class={`go${v.phase === 'running' ? ' pause' : ''}`} disabled={v.phase === 'done' && v.kind === 'machine' && !waits} onClick={onGo}>{goLabel}</button>
-          <button type="button" class="ghost step" onClick={() => void store.session?.skip()}><IconSkip /><span>{t('cook.skip')}</span></button>
+          <button type="button" class="ghost step" aria-label={t('cook.skip')} onClick={() => void store.session?.skip()}><IconSkip /><span>{t('cook.skip')}</span></button>
         </div>
         {/* Demo-Modus: Simulator-Hände (Einfüllen, Deckel) */}
         {canHands && (

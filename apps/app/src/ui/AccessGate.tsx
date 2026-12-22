@@ -15,7 +15,7 @@ export function AccessGate({ access }: { access: NonNullable<State['access']> })
   const [checking, setChecking] = useState(false);
   const [copied, setCopied] = useState(false);
   const main = useRef<HTMLButtonElement>(null);
-  useEffect(() => main.current?.focus(), [problem]);
+  useEffect(() => main.current?.focus({ preventScroll: true }), [problem]);
 
   const retry = async () => {
     setChecking(true);

@@ -47,6 +47,7 @@ function DevicePage() {
   const [editing, setEditing] = useState(false);
   const [wlanOpen, setWlanOpen] = useState(false);
   const [alias, setAlias] = useState(st.deviceAlias ?? '');
+  const [askServer, setAskServer] = useState(false);
   const [serverUrl, setServerUrl] = useState(st.serverUrl ?? DEFAULT_SERVER_URL);
   const name = st.deviceAlias || info?.name || 'Monsieur Cuisine compact';
   const saveAlias = () => { store.settings({ deviceAlias: alias.trim() || undefined }); setEditing(false); };
@@ -91,14 +92,14 @@ function DevicePage() {
             <button type="button" class={`chip${onBle ? ' on' : ''}`} aria-pressed={onBle}
               onClick={() => { if (!onBle) store.askConnect(); }}>{t('conn.ble')}</button>
             <button type="button" class={`chip${onServer ? ' on' : ''}`} aria-pressed={onServer}
-              onClick={() => store.setConnection(onServer ? null : serverUrl)}>{t('dev.connServer')}</button>
+              aria-expanded={askServer || onServer} onClick={() => (onServer ? store.setConnection(null) : setAskServer(!askServer))}>{t('dev.connServer')}</button>
           </div>
-          <div class="row">
+          {(askServer || onServer) && <div class="row">
             <input class="field" value={serverUrl} aria-label={t('dev.serverUrl')} placeholder={`${DEFAULT_SERVER_URL}/?key=…`}
               onInput={(e) => setServerUrl((e.target as HTMLInputElement).value)} />
             <button type="button" class="go small" onClick={() => store.setConnection(serverUrl)}>{t('dev.connect')}</button>
-          </div>
-          <p class="sub" style={{ margin: 0 }}>{onServer ? t(s.status.connected ? 'dev.connServerActive' : 'reject.not_connected') : t('dev.connNote')}</p>
+          </div>}
+          {(askServer || onServer) && <p class="sub" style={{ margin: 0 }}>{onServer ? t(s.status.connected ? 'dev.connServerActive' : 'reject.not_connected') : t('dev.connNote')}</p>}
         </div>
         <div class="sect">
           <span class="lbl">{t('dev.wlanTitle')}</span>

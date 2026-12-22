@@ -1,5 +1,7 @@
 import type { ComponentChildren } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
 import { store, useStore, type Tab } from './store';
+import { tintSystemBars } from './systembars';
 import { IconAi, IconCook, IconManual, IconRecipes, IconSettings } from './ui/icons';
 import { Home } from './screens/Home';
 import { Overview } from './screens/Overview';
@@ -24,6 +26,9 @@ const TABS: { id: Tab; icon: () => ComponentChildren; key: 'nav.cook' | 'nav.man
 export function App() {
   const s = useStore();
   const t = store.t;
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => { main.current?.scrollTo(0, 0); }, [s.tab, s.screen]);
+  useEffect(() => tintSystemBars(s.settings.theme), [s.settings.theme]);
   const theme = s.settings.theme === 'dark' ? '' : ` t-${s.settings.theme}`;
   const title =
     s.tab === 'cook'
@@ -43,7 +48,7 @@ export function App() {
           </button>
         ))}
       </nav>
-      <main class="main" inert={!!s.guide}>
+      <main ref={main} class="main" inert={!!s.guide}>
         <header class="top">
           <h1>{title}</h1>
           <span class="pill"><span class="dot" style={s.status.connected ? undefined : { background: 'var(--err)' }} />Compact · {conn}</span>

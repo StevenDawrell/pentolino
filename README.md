@@ -45,7 +45,7 @@ Jeden Maschinenschritt startest du mit der blinkenden Start-Taste am Gerät. Ohn
 |---|---|---|
 | Windows | ✅ | ✅ Chrome geprüft, Edge sollte gehen |
 | macOS, Linux | sollte gehen | Chrome oder Edge, noch nicht geprüft |
-| Android-Handy | ✅ App geprüft | mit der App, noch nicht geprüft |
+| Android-Handy | ✅ App geprüft | ✅ mit der App geprüft |
 | Google TV | App im Emulator geprüft | mit der App, noch nicht geprüft |
 | iPhone, iPad | sollte gehen | ❌ Browser dort können kein Bluetooth |
 

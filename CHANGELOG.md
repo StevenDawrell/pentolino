@@ -2,6 +2,19 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [0.6.1] - 2026-12-22
+
+### Behoben
+
+- **Android-Handys mit randloser Anzeige:** Uhr und Akku liegen nicht mehr über Titel und STOPP, die untere Leiste hat ihre normale Höhe, und die Zeichen der Statusleiste passen zum Design.
+- **WLAN ändern:** Das Fenster ragt am Handy nicht mehr rechts aus dem Bild.
+- Auf kleinen Handys im Querformat steht die Menüleiste richtig an der Seite.
+
+### Geändert
+
+- **STOPP bleibt beim Scrollen immer im Bild.** Eine neue Seite beginnt immer oben.
+- Das Adressfeld für den lokalen Server erscheint erst, wenn man „Lokaler Server“ antippt.
+
 ## [0.6.0] - 2026-12-22
 
 ### Neu

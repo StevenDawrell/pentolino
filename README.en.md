@@ -45,7 +45,7 @@ You start every machine step with the flashing Start button on the machine. With
 |---|---|---|
 | Windows | ✅ | ✅ checked with Chrome, Edge should work |
 | macOS, Linux | should work | Chrome or Edge, not checked yet |
-| Android phone | ✅ app checked | with the app, not checked yet |
+| Android phone | ✅ app checked | ✅ checked with the app |
 | Google TV | app checked in the emulator | with the app, not checked yet |
 | iPhone, iPad | should work | ❌ browsers there have no Bluetooth |
 
