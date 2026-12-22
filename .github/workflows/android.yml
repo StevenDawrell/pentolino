@@ -64,7 +64,7 @@ jobs:
       matrix:
         include:
           - { name: handy, api: 35, target: google_apis, arch: x86_64, profile: pixel_6 }
-          - { name: tv, api: 34, target: android-tv, arch: x86, profile: tv_1080p }
+          - { name: tv, api: 34, target: google-tv, arch: x86, profile: tv_1080p }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,6 +83,8 @@ jobs:
           target: ${{ matrix.target }}
           arch: ${{ matrix.arch }}
           profile: ${{ matrix.profile }}
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           script: bash apps/app/android/smoke.sh ${{ matrix.name }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
