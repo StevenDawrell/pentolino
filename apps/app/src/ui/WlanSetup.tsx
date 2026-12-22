@@ -5,7 +5,7 @@ import {
   createProvisioner, signalBars, type WifiNetwork, type WifiSecurity, type WlanProvisioner,
 } from '../wlan';
 
-type Step = 'wifi' | 'working' | 'done' | 'error';
+type Step = 'wifi' | 'working' | 'done' | 'error' | 'ask' | 'gone';
 
 /** Kleines WLAN-Signal-Symbol mit 0–3 Balken. */
 function Signal({ rssi }: { rssi: number }) {
@@ -20,6 +20,7 @@ function Signal({ rssi }: { rssi: number }) {
 /**
  * „WLAN am Compact ändern“ über die bestehende Bluetooth-Verbindung, ohne Konto: Netz wählen,
  * Passwort eingeben, warten, bis das Gerät im neuen Netz ist. Das Passwort wird nirgends gespeichert.
+ * Oder das hinterlegte WLAN löschen, dann bleibt der Compact offline.
  */
 export function WlanSetup({ onClose }: { onClose: () => void }) {
   const t = store.t;
@@ -27,6 +28,9 @@ export function WlanSetup({ onClose }: { onClose: () => void }) {
   const [scan, setScan] = useState<'busy' | 'done' | 'failed'>('busy');
   const [auth, setAuth] = useState<number | undefined>();
   const [why, setWhy] = useState<WifiFailure>('timeout');
+  /** Hinterlegtes WLAN: `undefined` = unbekannt, `null` = keins. */
+  const [now, setNow] = useState<string | null | undefined>();
+  const [removing, setRemoving] = useState(false);
   const [nets, setNets] = useState<WifiNetwork[]>([]);
   const [ssid, setSsid] = useState('');
   const [pwd, setPwd] = useState('');
@@ -44,7 +48,7 @@ export function WlanSetup({ onClose }: { onClose: () => void }) {
   };
   useEffect(() => {
     prov.current = createProvisioner();
-    void search();
+    void prov.current.current().then(setNow, () => {}).then(search);
   }, []);
   useEffect(() => first.current?.focus({ preventScroll: true }), [step]);
 
@@ -55,12 +59,15 @@ export function WlanSetup({ onClose }: { onClose: () => void }) {
     if (n.security === 'open') setPwd('');
   };
 
-  const send = async () => {
+  const run = async (remove: boolean) => {
+    setRemoving(remove);
     setStep('working');
     try {
-      await prov.current!.provision({ ssid, password: pwd, security, auth });
+      if (remove) await prov.current!.forget();
+      else await prov.current!.provision({ ssid, password: pwd, security, auth });
       setPwd('');
-      setStep('done');
+      setNow(remove ? null : ssid);
+      setStep(remove ? 'gone' : 'done');
     } catch (e) {
       setWhy(e instanceof WifiError ? e.reason : 'timeout');
       setStep('error');
@@ -81,6 +88,16 @@ export function WlanSetup({ onClose }: { onClose: () => void }) {
 
         {step === 'wifi' && (
           <div class="wlan-body">
+            {now && (
+              <div class="sect">
+                <span class="lbl">{t('wlan.now')}</span>
+                <div class="row">
+                  <b class="wlan-ssid">{now}</b>
+                  <button type="button" class="ghost small" onClick={() => setStep('ask')}>{t('wlan.forget')}</button>
+                </div>
+              </div>
+            )}
+            {now === null && <p class="sub">{t('wlan.nowNone')}</p>}
             <p class="gate-lead">{t('wlan.wifi.title')}</p>
             <div class="sect">
               <span class="lbl">{t('wlan.wifi.networks')}</span>
@@ -125,15 +142,35 @@ export function WlanSetup({ onClose }: { onClose: () => void }) {
                 onChange={(e) => { setSecurity((e.target as HTMLInputElement).checked ? 'open' : 'wpa2'); setAuth(undefined); }} />
               <span class="sub" style={{ margin: 0 }}>{t('wlan.wifi.open')}</span>
             </label>
-            <button type="button" class="go" disabled={!canSend} onClick={() => void send()}>{t('wlan.wifi.send')}</button>
+            <button type="button" class="go" disabled={!canSend} onClick={() => void run(false)}>{t('wlan.wifi.send')}</button>
+          </div>
+        )}
+
+        {step === 'ask' && (
+          <div class="wlan-body wlan-center">
+            <p class="gate-lead">{t('wlan.forget.ask')}</p>
+            <p class="sub">{t('wlan.forget.text')}</p>
+            <div class="row">
+              <button ref={first} type="button" class="ghost small" onClick={() => setStep('wifi')}>{t('wlan.cancel')}</button>
+              <button type="button" class="go small" onClick={() => void run(true)}>{t('wlan.forget')}</button>
+            </div>
+          </div>
+        )}
+
+        {step === 'gone' && (
+          <div class="wlan-body wlan-center">
+            <span class="wlan-ok" aria-hidden="true">✓</span>
+            <p class="gate-lead">{t('wlan.gone.title')}</p>
+            <p class="sub">{t('wlan.gone.text')}</p>
+            <button ref={first} type="button" class="go" onClick={onClose}>{t('wlan.done.close')}</button>
           </div>
         )}
 
         {step === 'working' && (
           <div class="wlan-body wlan-center">
             <span class="wlan-spin" aria-hidden="true" />
-            <p class="gate-lead">{t('wlan.work.title')}</p>
-            <p class="sub">{t('wlan.work.hint')}</p>
+            <p class="gate-lead">{t(removing ? 'wlan.forget.work' : 'wlan.work.title')}</p>
+            {!removing && <p class="sub">{t('wlan.work.hint')}</p>}
           </div>
         )}
 
@@ -153,7 +190,7 @@ export function WlanSetup({ onClose }: { onClose: () => void }) {
             <p class="sub">{t(`wlan.err.${why}`)}</p>
             <div class="row">
               <button type="button" class="ghost small" onClick={onClose}>{t('wlan.cancel')}</button>
-              <button ref={first} type="button" class="go small" onClick={() => setStep('wifi')}>{t('wlan.err.retry')}</button>
+              <button ref={first} type="button" class="go small" onClick={() => (removing ? void run(true) : setStep('wifi'))}>{t('wlan.err.retry')}</button>
             </div>
           </div>
         )}

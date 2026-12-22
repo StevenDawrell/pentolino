@@ -2,6 +2,21 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [0.7.1] - 2026-12-22
+
+### Neu
+
+- **WLAN entfernen:** Unter *Einstellungen → Gerät* lässt sich das hinterlegte WLAN aus dem Compact löschen. Er ist dann offline und bekommt keine Updates mehr über das Internet. Kochen per Bluetooth geht weiter.
+
+### Geändert
+
+- Wer im laufenden Betrieb die Stufe ändern will, erfährt jetzt, welche Tasten am Gerät dafür da sind. Der Regler zeigt danach wieder die Stufe, die wirklich läuft.
+
+### Behoben
+
+- Werte, die in einer Pause geändert wurden, laufen mit der Restzeit weiter statt mit voller Zeit von vorn.
+- Wartet der Compact nicht mehr auf die Start-Taste, bittet die App nicht weiter um den Druck.
+
 ## [0.7.0] - 2026-12-22
 
 ### Neu

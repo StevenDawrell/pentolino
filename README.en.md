@@ -79,8 +79,8 @@ You start every machine step with the flashing Start button on the machine. With
 | Start | ✅ settings from the app, confirmed on the machine |
 | Turbo | ✅ hold the button on the machine, the app notices |
 | Heating and a complete recipe on the machine | ✅ checked on a real machine |
-| Changing settings while running | ⬜ on the machine only |
-| Changing the machine's Wi-Fi over Bluetooth | 🟡 built in, not checked yet |
+| Changing settings while running | ⬜ only possible on the machine, checked on a real machine |
+| Changing and removing the machine's Wi-Fi over Bluetooth | ✅ checked on a real machine |
 | FR, IT, ES and EN translations | 🟡 machine-translated |
 
 All changes are listed in the [changelog](CHANGELOG.md) (German).

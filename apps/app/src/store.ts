@@ -446,7 +446,7 @@ class Store {
   async send(cmd: Command): Promise<boolean> {
     const r = await link.send(cmd);
     if (!r.ok) {
-      this.toast(this.t(`reject.${r.reason}`));
+      this.toast(this.t(r.reason === 'unsupported' && cmd.kind === 'set' && cmd.speed !== undefined ? 'man.speedLive' : `reject.${r.reason}`));
       buzz('failed');
     } else if (r.confirm) {
       // Beim Start zeigt der Bildschirm den Hinweis selbst, solange das Gerät wartet.

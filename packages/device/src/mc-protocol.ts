@@ -17,6 +17,8 @@ export const MC_TAG = {
   NTC_TEMPERATURE: 0x0208,
   LID: 0x0209,
   ERR: 0x020b,
+  /** 0xFF = das Gerät wartet nicht mehr auf die Start-Taste und verwirft geänderte Werte. */
+  START_EXPIRED: 0x020e,
   TICK_TIME: 0x0211,
 } as const;
 

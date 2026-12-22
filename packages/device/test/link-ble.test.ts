@@ -19,6 +19,8 @@ class FakeCompact implements BlePort {
   opens = 0;
   mute = false;
   failOpen = false;
+  /** Antwort auf eine neue Stufe im Lauf. */
+  speed: 'ok' | 'rejected' | 'ignored' = 'ignored';
   onData?: (d: Uint8Array) => void;
   onClose?: () => void;
   async open() {
@@ -33,12 +35,18 @@ class FakeCompact implements BlePort {
     if (f.opcode === 0x20) return this.say(WEIGHT);
     this.sent.push(hex);
     if (this.mute) return;
-    this.say(encodeFrame({ opcode: 0x40, seq: f.seq, tags: f.tags.map(({ tag }) => ({ tag, value: [0] })) }));
+    this.say(encodeFrame({ opcode: 0x40, seq: f.seq, tags: f.tags.map(({ tag }) => ({ tag, value: [this.running && this.speed === 'rejected' ? 1 : 0] })) }));
+    if (this.speed === 'ok' && this.running && f.tags.length > 1) this.say(encodeFrame({ opcode: 0x1a, seq: 3, tags: f.tags.filter((t) => t.tag === 0x0202) }));
     const state = f.tags.find((t) => t.tag === 0x0205)?.value[0];
     if (state === 2) this.say(PAUSED);
     if (state === 3) this.say(STOPPED);
   }
-  say(hex: string) { this.onData?.(bytes(hex)); }
+  running = false;
+  say(hex: string) {
+    if (hex === RUNNING) this.running = true;
+    if (hex === PAUSED || hex === STOPPED) this.running = false;
+    this.onData?.(bytes(hex));
+  }
 }
 
 let dev: FakeCompact;
@@ -109,7 +117,38 @@ describe('BleLink', () => {
 
   it('verspricht nichts, was das Gerät nicht kann', async () => {
     dev.say(RUNNING);
-    expect(await link.send({ kind: 'set', speed: 5 })).toEqual({ ok: false, reason: 'unsupported' });
+    expect(await link.send({ kind: 'set', temp_c: 50 })).toEqual({ ok: false, reason: 'unsupported' });
+    expect(await link.send({ kind: 'set', speed: 2, time_s: 90 })).toEqual({ ok: false, reason: 'unsupported' });
+    expect(dev.sent).toEqual([]);
+  });
+
+  it('merkt, wenn das Gerät nicht mehr auf die Start-Taste wartet, und überträgt dann neu', async () => {
+    await link.send({ kind: 'set', temp_c: null, speed: 1, reverse: false, time_s: 60 });
+    await link.send({ kind: 'start' });
+    dev.say(RUNNING);
+    await link.send({ kind: 'pause' });
+    await link.send({ kind: 'set', speed: 2 });
+    await link.send({ kind: 'start' });
+    expect(link.status.awaitingStart).toBe(true);
+    dev.say('5AA58D11670400010E0201FF'); // Mitschnitt, 10 s nach der Übertragung
+    expect(link.status.awaitingStart).toBe(false);
+    const n = dev.sent.length;
+    await link.send({ kind: 'start' });
+    expect(dev.sent).toHaveLength(n + 1);
+    expect(link.status.awaitingStart).toBe(true);
+  });
+
+  it('läuft nach einer Pause mit geänderter Stufe nur die Restzeit weiter', async () => {
+    await link.send({ kind: 'set', temp_c: null, speed: 1, reverse: false, time_s: 60 });
+    await link.send({ kind: 'start' });
+    dev.say(RUNNING);
+    await link.send({ kind: 'pause' });
+    await link.send({ kind: 'set', speed: 2 });
+    await link.send({ kind: 'start' });
+    expect(parseFrame(dev.sent.at(-1)!).tags[3]!.value).toEqual([35, 0, 0]);
+    await link.send({ kind: 'set', time_s: 90 });
+    await link.send({ kind: 'start' });
+    expect(parseFrame(dev.sent.at(-1)!).tags[3]!.value).toEqual([90, 0, 0]);
   });
 
   it('sendet nur, was das Gerät laut Anleitung wirklich ausführt', async () => {

@@ -1,7 +1,7 @@
 import { isMachineError } from '@pentolino/device';
 import { LIMITS, maxSpeed } from '@pentolino/recipe';
 import { useState } from 'preact/hooks';
-import { sim as simLink, store, useStore } from '../store';
+import { link, sim as simLink, store, useStore } from '../store';
 
 const TEMPS = [null, 50, 70, 90, 100, 120] as const;
 const TIMES = [30, 60, 300, 600, 1200, 1800];
@@ -36,7 +36,12 @@ export function Manual() {
   };
   const chT = (v: number | null) => { setTemp(v); send({ temp_c: v }); };
   const chTime = (v: number) => { const x = Math.max(0, Math.min(LIMITS.timeMaxS, v)); setTime(x); send({ time_s: x }); };
-  const chSpeed = (v: number) => { const x = Math.max(1, Math.min(speedMax, v)); setSpeed(x); send({ speed: x }); };
+  const chSpeed = (v: number) => {
+    const x = Math.max(1, Math.min(speedMax, v));
+    setSpeed(x);
+    // Nimmt das laufende Gerät die Stufe nicht an, zeigt der Regler wieder, was wirklich läuft.
+    if (st.connected) void store.send({ kind: 'set', speed: x }).then((ok) => { if (!ok && link.status.running) setSpeed(link.status.speed || x); });
+  };
   const toggle = async () => {
     if (st.running) return void store.send({ kind: 'pause' });
     // Nur starten, wenn die Werte angekommen sind. Sonst liefe das Gerät mit alten.

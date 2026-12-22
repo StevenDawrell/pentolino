@@ -74,7 +74,7 @@ const AUTH: Record<WifiSecurity, number> = { open: 0, wpa: 2, wpa2: 3, wpa3: 6 }
 /** Adresse des Herstellers ab Werk. Nur falls das Gerät keine nennt; wir ändern sie nie. */
 const FACTORY_URL = 'https://mc-esp-api.tecpal.com/';
 
-export type WifiFailure = 'timeout' | 'rejected' | 'notJoined';
+export type WifiFailure = 'timeout' | 'rejected' | 'notJoined' | 'notRemoved';
 export class WifiError extends Error {
   constructor(readonly reason: WifiFailure) { super(reason); }
 }
@@ -111,6 +111,30 @@ export class BlufiClient {
   private async status(): Promise<{ ssid?: string; ip_addr?: string; serverUrl?: string }> {
     const p = (await this.request('/query_status', {}, 5000)).params;
     return typeof p === 'object' && p !== null ? p : {};
+  }
+
+  /** Name des hinterlegten WLANs, `null` wenn keins hinterlegt ist. */
+  async current(): Promise<string | null> {
+    return (await this.status()).ssid?.trim() || null;
+  }
+
+  /** Löscht die Zugangsdaten im Gerät und fragt nach, ob sie wirklich weg sind. */
+  async forget(): Promise<void> {
+    // Bleibt die Quittung aus, entscheidet trotzdem die Nachfrage.
+    const r = await this.request('/delete_wifi', {}, 8000).catch((e: unknown) => {
+      if (e instanceof WifiError) return null;
+      throw e;
+    });
+    if (r?.result) throw new WifiError('rejected');
+    let answered = false;
+    for (let i = 0; i < 5; i++) {
+      await this.wait(2000);
+      const s = await this.status().catch(() => null);
+      if (!s) continue;
+      answered = true;
+      if (!s.ssid?.trim() && (!s.ip_addr || s.ip_addr === '0.0.0.0')) return;
+    }
+    throw new WifiError(answered ? 'notRemoved' : 'timeout');
   }
 
   /** Sichtbare Netze, stärkstes zuerst, jedes nur einmal. */

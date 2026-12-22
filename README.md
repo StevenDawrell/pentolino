@@ -102,8 +102,8 @@ Deutsch, Französisch, Italienisch, Spanisch und Englisch, mit regionalen Varian
 | Start | ✅ Werte aus der App, Bestätigung am Gerät |
 | Turbo | ✅ Taste am Gerät halten, die App erkennt es |
 | Heizen und ganzes Rezept am Gerät | ✅ am echten Gerät geprüft |
-| Werte im laufenden Betrieb ändern | ⬜ nur am Gerät |
-| WLAN des Geräts per Bluetooth ändern | 🟡 eingebaut, noch nicht geprüft |
+| Werte im laufenden Betrieb ändern | ⬜ nur am Gerät möglich, am echten Gerät geprüft |
+| WLAN des Geräts per Bluetooth ändern und entfernen | ✅ am echten Gerät geprüft |
 | Übersetzungen FR, IT, ES, EN | 🟡 maschinell übersetzt |
 
 Alle Änderungen stehen im [Changelog](CHANGELOG.md).

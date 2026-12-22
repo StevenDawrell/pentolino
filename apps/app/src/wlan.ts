@@ -4,13 +4,17 @@ import { link } from './store';
 export type { WifiNetwork, WifiSecurity };
 export interface ProvisionInput { ssid: string; password: string; security: WifiSecurity; /** Rohwert aus der Netzsuche. */ auth?: number }
 
-/** Die Schritte hinter „WLAN ändern“. */
+/** Die Schritte hinter „WLAN ändern oder entfernen“. */
 export interface WlanProvisioner {
   /** `true` im Demo-Modus: Es wird kein Gerät angesprochen. */
   readonly preview: boolean;
   scanNetworks(): Promise<WifiNetwork[]>;
   /** Fertig, wenn das Gerät im neuen Netz ist. Wirft sonst `WifiError`. */
   provision(input: ProvisionInput): Promise<void>;
+  /** Name des hinterlegten WLANs oder `null`. */
+  current(): Promise<string | null>;
+  /** Löscht die Zugangsdaten im Gerät. Wirft `WifiError`, wenn sie danach noch da sind. */
+  forget(): Promise<void>;
 }
 
 class BluetoothProvisioner implements WlanProvisioner {
@@ -24,12 +28,15 @@ class BluetoothProvisioner implements WlanProvisioner {
   }
   async scanNetworks(): Promise<WifiNetwork[]> { return (await this.open()).scan(); }
   async provision(n: ProvisionInput): Promise<void> { return (await this.open()).join(n); }
+  async current(): Promise<string | null> { return (await this.open()).current(); }
+  async forget(): Promise<void> { return (await this.open()).forget(); }
 }
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 class DemoProvisioner implements WlanProvisioner {
   readonly preview = true;
+  private net: string | null = 'Küche';
   async scanNetworks(): Promise<WifiNetwork[]> {
     await wait(1200);
     return [
@@ -38,7 +45,9 @@ class DemoProvisioner implements WlanProvisioner {
       { ssid: 'Gäste', rssi: -80, security: 'open', auth: 0 },
     ];
   }
-  async provision(): Promise<void> { await wait(1800); }
+  async provision(n: ProvisionInput): Promise<void> { await wait(1800); this.net = n.ssid; }
+  async current(): Promise<string | null> { return this.net; }
+  async forget(): Promise<void> { await wait(1800); this.net = null; }
 }
 
 /** Setzt eine Bluetooth-Verbindung voraus, sonst Demo. */

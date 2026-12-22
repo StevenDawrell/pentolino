@@ -72,7 +72,7 @@ Am Gerät beobachtet:
 - Es zeigt eine Firmware-Version im Format `v2.1.04` und eine Hardware-Version im Format `v2158`.
 - Seine WLAN-Zugangsdaten bekommt es per Bluetooth.
 
-„WLAN ändern“ schickt Name und Passwort per Bluetooth ans Gerät und speichert beides nicht. Zum Kochen per Bluetooth braucht das Gerät kein WLAN.
+„WLAN ändern oder entfernen“ schickt Name und Passwort per Bluetooth ans Gerät und speichert beides nicht. Zum Kochen per Bluetooth braucht das Gerät kein WLAN.
 
 ## Fehlende Freigaben (Bluetooth, WLAN)
 

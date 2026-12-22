@@ -69,6 +69,7 @@ export class BleLink implements DeviceLink {
   private retryMs = 1000;
   /** Zuletzt übertragenes Programm. */
   private sent = '';
+  private sentTimeS = -1;
 
   constructor(port: BlePort, o: BleOptions = {}) {
     this.port = port;
@@ -126,10 +127,11 @@ export class BleLink implements DeviceLink {
         this.update({ scaleG: 0 });
         return { ok: true };
       case 'set': {
+        // Neue Werte quittiert das laufende Gerät, übernimmt sie aber nicht (gemessen). Das ehrlich sagen.
+        if (this._status.running) return { ok: false, reason: 'unsupported' };
         const { kind: _, ...values } = cmd;
         for (const [k, v] of Object.entries(values)) if (v !== undefined) Object.assign(this.next, { [k]: v });
-        // Während des Laufs lassen sich Werte nur am Gerät ändern. Das ehrlich sagen.
-        return this._status.running ? { ok: false, reason: 'unsupported' } : { ok: true };
+        return { ok: true };
       }
       case 'turbo': // Läuft nur, solange jemand die Turbo-Taste hält, und nur bis 60 °C.
         if (!this._status.lidClosed) return { ok: false, reason: 'lid_open' };
@@ -150,9 +152,13 @@ export class BleLink implements DeviceLink {
         const key = JSON.stringify(program);
         // Nach einer Pause sind unveränderte Werte noch im Gerät, es fehlt nur der Tastendruck.
         if (!this.paused || key !== this.sent) {
-          const r = await this.command((seq) => encodeManualStart(program, seq));
+          // Geänderte Werte laufen mit der Restzeit weiter, außer es wurde eine neue Zeit gewählt.
+          const left = this._status.remainingS;
+          const rest = this.paused && left > 0 && this.sentTimeS === program.timeS;
+          const r = await this.command((seq) => encodeManualStart(rest ? { ...program, timeS: Math.min(left, program.timeS) } : program, seq));
           if (!r.ok) return r;
           this.sent = key;
+          this.sentTimeS = program.timeS;
         }
         this.update({ awaitingStart: !this._status.running });
         const wanted = this.next.speed;
@@ -249,6 +255,10 @@ export class BleLink implements DeviceLink {
       const next = applyMcStatus(this._status, mc);
       next.scaleG = this.rawScaleG - this.tareG;
       if (next.running) next.awaitingStart = false;
+      if (next.awaitingStart && frame.tags.some((t) => t.tag === MC_TAG.START_EXPIRED && t.value[0] === 0xff)) {
+        next.awaitingStart = false;
+        this.sent = ''; // beim nächsten Start neu übertragen
+      }
       this.update(next);
     }
   }

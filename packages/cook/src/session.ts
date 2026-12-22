@@ -425,7 +425,7 @@ export class CookSession {
     this.emit();
   }
 
-  /** Der Compact nimmt im Lauf keine neue Stufe von der App an. Am Gerät selbst geht es, also einmal darum bitten. */
+  /** Nimmt das Gerät die neue Stufe nicht an, einmal darum bitten, sie dort einzustellen. */
   private askToRaise(index: number): void {
     const step = this.steps[index];
     if (this.raiseByHand || index !== this.index || this.phase !== 'running' || !step || !isMachineStep(step) || !step.ramp_to) return;
@@ -512,7 +512,7 @@ export class CookSession {
           const limit = s.tempC > LIMITS.hotThresholdC ? LIMITS.hotSpeedMax : LIMITS.speedMax;
           if (this.curSpeed <= limit) {
             const at = this.index;
-            void this.link.send({ kind: 'set', speed: this.curSpeed }).then((r) => { if (!r.ok && r.reason === 'unsupported') this.askToRaise(at); });
+            void this.link.send({ kind: 'set', speed: this.curSpeed }).then((r) => { if (!r.ok && r.reason !== 'not_connected') this.askToRaise(at); });
           }
           this.rampAt = this.curSpeed < step.ramp_to ? now + this.rampEvery(step) : null;
         }
