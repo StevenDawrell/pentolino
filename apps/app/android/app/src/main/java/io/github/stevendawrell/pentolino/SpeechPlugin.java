@@ -15,9 +15,9 @@ import java.io.IOException;
 import java.util.Locale;
 
 /**
- * Spricht die Ansagen mit der Stimme des Systems. Diese Stimme ist eine eigene App, und die darf Android ab Version 17
- * stumm schalten, wenn Pentolino nicht zu sehen ist. Dann schreibt sie den Satz nur in eine Datei, und Pentolino spielt
- * ihn selbst ab: Solange der Status läuft, ist das erlaubt.
+ * Spricht die Ansagen mit der Stimme des Systems. Diese Stimme ist eine eigene App ohne Fenster, und Android 17 schränkt
+ * Ton aus dem Hintergrund ein. Deshalb schreibt sie den Satz nur in eine Datei, und Pentolino spielt ihn selbst ab:
+ * Solange die App zu sehen ist oder der Status läuft, ist das erlaubt.
  */
 @CapacitorPlugin(name = "Speech")
 public class SpeechPlugin extends Plugin {
@@ -26,7 +26,6 @@ public class SpeechPlugin extends Plugin {
     private TextToSpeech voice;
     private MediaPlayer player;
     private boolean ready;
-    private boolean visible = true;
     /** Die letzte Ansage. Nur sie zählt, eine neue löst die alte ab. */
     private Speech last;
     private int count;
@@ -49,16 +48,6 @@ public class SpeechPlugin extends Plugin {
     @Override
     public void load() {
         connect();
-    }
-
-    @Override
-    protected void handleOnStart() {
-        visible = true;
-    }
-
-    @Override
-    protected void handleOnStop() {
-        visible = false;
     }
 
     @Override
@@ -101,9 +90,10 @@ public class SpeechPlugin extends Plugin {
         // Lieber still als mit der Stimme einer anderen Sprache.
         if (voice.setLanguage(s.locale) == TextToSpeech.LANG_NOT_SUPPORTED) return;
         voice.setSpeechRate(s.rate);
-        if (visible || voice.synthesizeToFile(s.text, new Bundle(), file(), s.id) != TextToSpeech.SUCCESS) aloud(s);
+        if (voice.synthesizeToFile(s.text, new Bundle(), file(), s.id) != TextToSpeech.SUCCESS) aloud(s);
     }
 
+    /** Falls es mit der Datei nicht klappt. */
     private void aloud(Speech s) {
         voice.speak(s.text, TextToSpeech.QUEUE_FLUSH, null, ALOUD);
     }
