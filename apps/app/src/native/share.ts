@@ -29,7 +29,7 @@ export async function shareText(text: string, title: string): Promise<ShareOutco
 }
 
 /** Legt die Datei unter Dokumente/Pentolino ab. Sie bleibt dort, auch wenn man die App löscht. */
-export async function save(text: string, fileName: string): Promise<'downloads' | 'documents' | 'failed'> {
+export async function save(text: string, fileName: string): Promise<'downloads' | 'documents' | 'shared' | 'failed'> {
   try {
     await Filesystem.writeFile({ path: `Pentolino/${fileName}`, data: text, directory: Directory.Documents, encoding: Encoding.UTF8, recursive: true });
     return 'documents';

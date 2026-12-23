@@ -43,7 +43,7 @@ describe('Freigaben prüfen', () => {
   });
 
   it('gibt passende Schritte je Plattform', () => {
-    expect(accessSteps('unsupported', { platform: 'ios', native: false })).toEqual(['ios']);
+    expect(accessSteps('unsupported', { platform: 'ios', native: false })).toEqual(['ios', 'iosBluefy', 'copyLink']);
     expect(accessSteps('unsupported', { platform: 'desktop', native: false })).toEqual(['otherBrowser', 'copyLink']);
     expect(accessSteps('denied', { platform: 'android', native: false })).toEqual(['site', 'androidBrowser', 'retry']);
     expect(accessSteps('denied', { platform: 'android', native: true })).toEqual(['androidApp', 'retry']);

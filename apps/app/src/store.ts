@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useLayoutEffect, useState } from 'preact/hooks';
 import { CookSession, type AnnounceCode, type CookEvent, type CookView } from '@pentolino/cook';
 import { BleLink, NoLink, SimLink, WlanLink, accessFromError, accessSteps, assessAccess, normalizeServerUrl, type AccessProblem, type AccessStep, type Command, type DeviceLink, type DeviceStatus, type LinkKind, type Platform } from '@pentolino/device';
 import { hasBluetooth, pickCompact } from './bluetooth';
@@ -62,7 +62,7 @@ export interface State {
   /** Letzte Anpassung der Hauptzutat, für den Hinweis im Kochbildschirm. */
   adapted: { factor: number; name: string } | null;
   toast: string | null;
-  /** Text, der per „Teilen“ an die App kam (KI-Antwort). */
+  /** Text, der per „Teilen“ an die App kam. */
   incoming: string | null;
   /** Rezepte auf der Einkaufsliste und was schon im Wagen liegt. */
   basket: Basket;
@@ -72,6 +72,8 @@ export interface State {
   egg: boolean;
   /** Verbindungshilfe ist offen. */
   guide: boolean;
+  /** Pentolino lässt sich hier installieren: per Knopf oder am iPhone von Hand. */
+  install: 'prompt' | 'ios' | null;
   /** Fehlende Freigabe für Bluetooth oder WLAN. Dann ist die App hier nicht nutzbar. */
   access: { problem: AccessProblem; steps: AccessStep[]; platform: Platform } | null;
 }
@@ -182,15 +184,10 @@ class Store {
     this.state = {
       tab: 'cook', screen: 'home', settings, library, currentId: library[0]!.id,
       servings: library[0]!.recipe.servings, status: link.status, cook: null, adapted: null, toast: null, basket, restore: null,
-      incoming: new URLSearchParams(location.search).get('text'), egg: false,
-      access: null,
+      incoming: null, egg: false, install: null, access: null,
       // Ohne Web Bluetooth (z. B. iPhone) wäre die Frage beim Start nur im Weg.
-      guide: link instanceof NoLink && hasBluetooth() && !query.get('text'),
+      guide: link instanceof NoLink && hasBluetooth(),
     };
-    if (this.state.incoming) {
-      this.state.tab = 'ai';
-      history.replaceState(null, '', location.pathname); // sonst käme der Text bei jedem Neuladen wieder
-    }
     this.unlisten = link.subscribe((status) => this.set({ status }));
     void link.connect();
     void this.checkAccess();
@@ -524,6 +521,7 @@ export const store = new Store();
 /** Rendert die Komponente neu, sobald sich der Zustand ändert. */
 export function useStore(): State {
   const [, force] = useState(0);
-  useEffect(() => store.subscribe(() => force((n) => n + 1)), []);
+  // Gleich beim Einbau anmelden: Eine Änderung direkt nach dem ersten Zeichnen (Schnellzugriff) ginge sonst verloren.
+  useLayoutEffect(() => store.subscribe(() => force((n) => n + 1)), []);
   return store.state;
 }

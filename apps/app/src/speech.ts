@@ -1,3 +1,10 @@
+// iPhones sprechen von selbst erst, wenn einmal nach einem Tipp gesprochen wurde. Ein stummer Satz genügt.
+if ('speechSynthesis' in window) window.addEventListener('click', () => {
+  const u = new SpeechSynthesisUtterance(' ');
+  u.volume = 0;
+  window.speechSynthesis.speak(u);
+}, { once: true, capture: true });
+
 /** Sprachansagen offline über die Stimmen des Geräts. */
 export function speak(text: string, lang: string, rate = 1): void {
   try {

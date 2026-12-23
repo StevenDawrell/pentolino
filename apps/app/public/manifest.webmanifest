@@ -1,23 +1,49 @@
 {
+  "id": "./",
   "name": "Pentolino – Bildschirm für den Monsieur Cuisine compact",
   "short_name": "Pentolino",
-  "description": "Offline kochen mit dem Monsieur Cuisine compact: Waage, Schritte, Sprachansagen und KI-Rezepte ohne Konto.",
-  "start_url": "./",
+  "description": "Geführt kochen mit dem Monsieur Cuisine compact: Waage, Schritte, Sprachansagen und KI-Rezepte. Ohne Konto, auch ohne Internet.",
+  "lang": "de",
+  "dir": "ltr",
+  "start_url": "./?go=start",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
+  "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
   "background_color": "#121417",
   "theme_color": "#121417",
   "categories": ["food", "lifestyle", "utilities"],
+  "prefer_related_applications": false,
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-mono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome" },
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ],
+  "shortcuts": [
+    { "name": "Einkaufsliste", "url": "./?go=shop", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Selbst steuern", "url": "./?go=manual", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Rezept einspielen", "url": "./?go=import", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "KI-Koch", "url": "./?go=ai", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
   "share_target": {
-    "action": "./",
-    "method": "GET",
-    "params": { "title": "title", "text": "text", "url": "url" }
-  }
+    "action": "./share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [{ "name": "files", "accept": ["application/json", "text/plain", "text/markdown", "text/html", ".json", ".txt", ".md", ".html"] }]
+    }
+  },
+  "screenshots": [
+    { "src": "screens/phone-weigh.png", "sizes": "780x1560", "type": "image/png", "form_factor": "narrow", "label": "Einfüllen: Der Ring füllt sich mit der Waage" },
+    { "src": "screens/phone-overview.png", "sizes": "780x1560", "type": "image/png", "form_factor": "narrow", "label": "Rezept öffnen und Portionen wählen" },
+    { "src": "screens/phone-shop.png", "sizes": "780x1560", "type": "image/png", "form_factor": "narrow", "label": "Einkaufsliste für mehrere Rezepte" },
+    { "src": "screens/phone-ai.png", "sizes": "780x1560", "type": "image/png", "form_factor": "narrow", "label": "Auftrag für deine eigene KI" },
+    { "src": "screens/desktop-dark.png", "sizes": "2560x1280", "type": "image/png", "form_factor": "wide", "label": "Geführtes Kochen am PC, Design Dunkel" },
+    { "src": "screens/desktop-apri.png", "sizes": "2560x1280", "type": "image/png", "form_factor": "wide", "label": "Geführtes Kochen am PC, Design Aprikose" }
+  ]
 }

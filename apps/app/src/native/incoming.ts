@@ -1,5 +1,6 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { withSource } from '@pentolino/recipe';
+import { sharedLink } from '../links';
 import { store } from '../store';
 
 interface PentolinoPlugin {
@@ -11,12 +12,6 @@ const native = registerPlugin<PentolinoPlugin>('Pentolino');
 
 /** Wählt wie das Lesezeichen die genauere Ansicht „Schritte“, falls es sie gibt. */
 const PREPARE = `(()=>{const b=[...document.querySelectorAll('button,a,span,div,p,label')].filter(e=>!e.children.length&&e.textContent.trim()==='Schritte').pop();if(b)b.click()})()`;
-
-/** Browser teilen meist Titel und Link. Steht mehr da, ist es schon das Rezept selbst. */
-export function sharedLink(text: string): string | null {
-  const url = /https:\/\/[^\s"<>]+/.exec(text)?.[0];
-  return url && text.replace(url, '').trim().length < 300 ? url : null;
-}
 
 export async function resolveText(text: string): Promise<string | null> {
   const url = sharedLink(text);

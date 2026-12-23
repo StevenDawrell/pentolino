@@ -49,6 +49,29 @@ apps/app ──► @pentolino/cook ──► @pentolino/device (DeviceLink)
 - **Server:** nur mit Schlüssel, standardmäßig nur auf diesem Rechner erreichbar. Warum, steht in [`packages/server/README.md`](../packages/server/README.md).
 - **App-Auslieferung:** strenge Content-Security-Policy; der Service Worker lädt beim ersten Öffnen alle Dateien (`apps/app/offline.ts`).
 
+## Web-App
+
+[pentolino.pages.dev](https://pentolino.pages.dev/) ist dieselbe App wie `pentolino.html`, nur installierbar. Das Manifest steht in `apps/app/public`, der Service Worker in `apps/app/sw.js`, die Gegenseite in `apps/app/src/pwa.ts`.
+
+- **Offline:** Der Service Worker lädt alle Dateien einer Version auf einmal und liefert nur daraus. Passt die Startseite nicht zu den Programmdateien, etwa mitten in einer Veröffentlichung, übernimmt er die Version nicht und versucht es später wieder.
+- **Neue Version:** wird beim Start und beim Zurückkehren gesucht, höchstens einmal pro Stunde. Neu geladen wird nur, wenn die App verdeckt ist, kein Gerät verbunden ist und nichts offen ist. Sonst gilt sie ab dem nächsten Start.
+- **Start bei offener App:** Schnellzugriffe (`?go=`) und „Teilen“ (`POST ./share`) fängt der Service Worker ab. Läuft Pentolino schon als App, bekommt sie nur eine Nachricht, und die Antwort 204 lässt die Seite stehen. Neu laden würde das Kochen und die Bluetooth-Verbindung beenden.
+- **Teilen:** Text, JSON, Markdown und HTML kommen in den Import, eine Sicherung öffnet sich zum Laden. Ein bloßer Link reicht nicht, denn eine Webseite darf keine andere lesen; das kann nur die Android-App.
+- **Speicher:** Die App bittet den Browser, die Daten auch bei wenig Platz zu behalten. Safari löscht Daten von Webseiten nach sieben Tagen ohne Besuch, bei Apps auf dem Home-Bildschirm nicht.
+
+| | Android (Chrome) | iPhone, iPad |
+|---|---|---|
+| Installieren | Knopf in der App | von Hand über „Teilen“ |
+| Offline, eigenes Startbild, Bildschirm bleibt an | ja | ja |
+| Bluetooth | ja | nein |
+| Teilen an Pentolino, Schnellzugriffe, Vibrieren | ja | nein |
+| Meldungen und Zahl am Symbol | Meldungen ja, Zahl je nach Startbildschirm | nur installiert, ab iOS 16.4 |
+| Läuft bei gesperrtem Handy weiter | nein | nein |
+
+Die Tabelle folgt den Angaben der Browser-Hersteller. Geprüft ist die Web-App in Chrome am PC, auch mit nachgebildetem Teilen-Menü. Auf einem echten Handy ist sie noch nicht geprüft.
+
+**Veröffentlichen:** `.github/workflows/web.yml` baut nach jedem Release (oder von Hand) und legt das Ergebnis auf GitHub Pages. `pentolino.pages.dev` ist ein kleiner Worker bei Cloudflare Pages (`apps/app/cloudflare/_worker.js`), der diese Dateien durchreicht und Sicherheitskopfzeilen ergänzt. Er muss nur neu hochgeladen werden, wenn er sich selbst ändert.
+
 ## Im Hintergrund
 
 `Watch` (`apps/app/src/live.ts`) verfolgt Koch-Engine und Gerätestatus und entscheidet, was als Status dasteht und was gemeldet wird. Wie es angezeigt wird, steckt in `notify.ts`: einmal für Browser, einmal unter `native/` für Android.
@@ -93,7 +116,7 @@ Fehlt eine Freigabe, die die Verbindung wirklich braucht, deckt ein großer Hinw
 
 | Problem | Erkannt durch | Lösungsschritte |
 |---|---|---|
-| `unsupported` | kein `navigator.bluetooth` (Firefox, Safari, alle Browser auf iPhone/iPad) | in Chrome oder Edge öffnen, Link kopieren; auf iPhone/iPad ein anderes Gerät nehmen |
+| `unsupported` | kein `navigator.bluetooth` (Firefox, Safari, alle Browser auf iPhone/iPad) | in Chrome oder Edge öffnen, Link kopieren; auf iPhone/iPad ein anderes Gerät oder den Browser Bluefy nehmen |
 | `insecure` | kein `isSecureContext` | über https oder die installierte App öffnen |
 | `off` | `bluetooth.getAvailability()` ist `false`, oder beim Koppeln „adapter not available“ | Bluetooth einschalten; auf Android zusätzlich die Browser-Freigabe „Geräte in der Nähe“ prüfen |
 | `denied` | Permissions-API `denied`, oder beim Koppeln `NotAllowedError`/`SecurityError` | Website-Berechtigung erlauben; auf Android „Geräte in der Nähe“ für Browser oder App zulassen |

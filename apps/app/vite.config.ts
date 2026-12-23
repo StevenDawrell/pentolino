@@ -11,7 +11,7 @@ const native = {
 };
 
 export default defineConfig(({ mode }) => ({
-  plugins: mode === 'android' ? [offline()] : [offline(), standalone()],
+  plugins: mode === 'android' ? [offline(false)] : [offline(true), standalone()],
   resolve: { alias: mode === 'android' ? [native] : [] },
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },

@@ -33,7 +33,7 @@ Pentolino hat **keinen eigenen KI-Zugang** und braucht keinen API-Schlüssel. St
 
 | Plattform | Auftrag senden | Antwort zurück |
 |---|---|---|
-| Android (Chrome-PWA) | System-Teilen mit Datei | Teilen an Pentolino (`share_target`) oder Einfügen |
+| Android (App oder Web-App) | System-Teilen mit Datei | Teilen an Pentolino (`share_target`) oder Einfügen |
 | iOS / iPadOS | System-Teilen | Einfügen |
 | Desktop | Kopieren oder als Datei speichern | Einfügen oder Datei wählen |
 

@@ -12,6 +12,7 @@ import { link, sim as simLink, store, useStore, type Theme } from '../store';
 import { save, sendFile } from '../share';
 import { hasProtocol, saveProtocol } from '../protocol';
 import { eggTap } from '../ui/Egg';
+import { InstallBox } from '../ui/Install';
 import { Seg } from '../ui/Seg';
 import { WlanSetup } from '../ui/WlanSetup';
 
@@ -52,7 +53,7 @@ function NotifyBox({ on }: { on: boolean }) {
       {on && state === 'blocked' && (notifyIsNative
         ? <div class="row"><button type="button" class="go small" onClick={openNotifySettings}>{t('set.notifyAllow')}</button></div>
         : <div class="hint">{t('set.notifyBlocked')}</div>)}
-      {on && state === 'none' && !notifyIsNative && <div class="hint">{t('set.notifyNone')}</div>}
+      {on && state === 'none' && !notifyIsNative && <div class="hint">{t(platform() === 'ios' ? 'set.notifyIos' : 'set.notifyNone')}</div>}
     </Toggle>
   );
 }
@@ -64,6 +65,7 @@ function BackupBox() {
   const onSave = async () => {
     const name = file();
     const where = await save(store.backupText(), name);
+    if (where === 'shared') return; // iPhone: Das Teilen-Menü hat schon alles gesagt
     store.toast(t(where === 'failed' ? 'bak.saveFailed' : where === 'documents' ? 'bak.savedDocs' : 'bak.savedDown', { name }), 7000);
   };
   const onFile = async (e: Event) => {
@@ -252,6 +254,7 @@ export function SettingsScreen() {
             </div>
             <p class="sub" style={{ margin: 0 }}>{t('set.weighTolHint', { target: 50, max: Math.floor(weighWindow(50, st.weighTolerancePct).max) })}</p>
           </div>
+          <InstallBox />
           <BackupBox />
           <details class="legal">
             <summary>{t('set.legal')}</summary>

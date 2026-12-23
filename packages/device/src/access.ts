@@ -58,7 +58,7 @@ export function accessFromError(err: unknown): AccessProblem | null {
 }
 
 export type AccessStep =
-  | 'otherBrowser' | 'copyLink' | 'ios' | 'https'
+  | 'otherBrowser' | 'copyLink' | 'ios' | 'iosBluefy' | 'https'
   | 'btOnPhone' | 'btOnPc' | 'site' | 'androidBrowser' | 'androidApp'
   | 'lanSite' | 'retry';
 
@@ -67,7 +67,7 @@ export function accessSteps(problem: AccessProblem, p: Pick<AccessProbe, 'platfo
   const androidWeb = p.platform === 'android' && !p.native;
   switch (problem) {
     case 'unsupported':
-      return p.platform === 'ios' ? ['ios'] : ['otherBrowser', 'copyLink'];
+      return p.platform === 'ios' ? ['ios', 'iosBluefy', 'copyLink'] : ['otherBrowser', 'copyLink'];
     case 'insecure':
       return ['https'];
     case 'off':

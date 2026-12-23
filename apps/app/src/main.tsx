@@ -1,23 +1,26 @@
+import { isBackup } from '@pentolino/recipe';
 import { render } from 'preact';
 import { App } from './app';
 import { onShared, resolveText } from './incoming';
-import { showImport } from './screens/Recipes';
+import { showPage } from './screens/Recipes';
 import { enableDpad } from './native/dpad';
+import { startPwa } from './pwa';
 import { store } from './store';
 import './styles.css';
 
+/** Aus einer anderen App geteilt: gleich in die Rezeptprüfung, eine Sicherung direkt zum Laden. */
+async function take(shared: string): Promise<void> {
+  store.set({ guide: false });
+  if (isBackup(shared)) return store.openBackup(shared);
+  const incoming = await resolveText(shared);
+  if (incoming === null) return;
+  showPage('import');
+  store.set({ tab: 'recipes', incoming: incoming || null });
+}
+
 document.documentElement.lang = store.i18n.locale.code;
 render(<App />, document.getElementById('app')!);
+onShared((shared) => void take(shared));
 if (import.meta.env.MODE === 'android') enableDpad();
-// Aus einer anderen App geteilt: gleich in die Rezeptprüfung.
-onShared((shared) => void resolveText(shared).then((incoming) => {
-  if (!incoming) return;
-  showImport();
-  store.set({ tab: 'recipes', guide: false, incoming });
-}));
-
-// Service Worker nur über http(s) – nicht beim Öffnen als Datei (file://).
-// Die Android-App bringt alle Dateien selbst mit.
-if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE !== 'android' && location.protocol.startsWith('http')) {
-  void navigator.serviceWorker.register('./sw.js');
-}
+// Nur über http(s), nicht beim Öffnen als Datei (file://). Die Android-App bringt alles selbst mit.
+else if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol.startsWith('http')) startPwa((shared) => void take(shared));

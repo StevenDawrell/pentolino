@@ -15,8 +15,9 @@ import { useImport } from '../ui/useImport';
 
 type Page = 'library' | 'shop' | 'import';
 let lastPage: Page = 'library';
-/** Für den Schnellzugriff „Rezept einspielen“ auf der Startseite. */
-export const showImport = () => { lastPage = 'import'; };
+let mounted: ((p: Page) => void) | null = null;
+/** Wählt den Unterreiter von außen, auch wenn „Rezepte“ schon offen ist. */
+export const showPage = (p: Page) => { lastPage = p; mounted?.(p); };
 
 export function Recipes() {
   const s = useStore();
@@ -25,8 +26,9 @@ export function Recipes() {
   const imp = useImport();
   const [page, setPageState] = useState<Page>(lastPage);
   const setPage = (p: Page) => { lastPage = p; setPageState(p); };
+  useEffect(() => { mounted = setPageState; return () => { mounted = null; }; }, []);
 
-  /** Ein Link wird in der Android-App erst zur Seite, sonst wird der Text direkt geprüft. */
+  /** Ein Link wird in der Android-App erst zur Seite, im Browser sagt `resolveText`, wie es geht. */
   const read = async (input: string) => {
     if (isBackup(input)) return store.openBackup(input);
     const txt = await resolveText(input);

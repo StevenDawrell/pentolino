@@ -49,3 +49,11 @@ jobs:
           sha256sum pentolino.html pentolino.apk > SHA256SUMS.txt
           gh release create "$TAG" pentolino.html pentolino.apk SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Pentolino ${TAG#v}" --notes-file ../../../notes.md
+
+  web:
+    needs: release
+    uses: ./.github/workflows/web.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

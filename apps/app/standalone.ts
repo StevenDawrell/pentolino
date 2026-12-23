@@ -7,7 +7,7 @@ import { cspMeta } from './offline.ts';
  * Erzeugt zusätzlich `dist/pentolino.html`: eine einzelne Datei mit eingebettetem
  * JS, CSS und (lateinischen) Schriften. Die lässt sich per Doppelklick öffnen –
  * Browser blockieren unter `file://` sonst das Nachladen von Modulen (CORS).
- * Die normale `index.html` bleibt für Server, GitHub Pages und PWA unverändert.
+ * Die normale `index.html` bleibt für die Web-App unverändert.
  */
 export function standalone(fileName = 'pentolino.html'): Plugin {
   return {
@@ -55,7 +55,7 @@ export function standalone(fileName = 'pentolino.html'): Plugin {
       }
       out = out
         .replace(/<link rel="modulepreload"[^>]*>/g, '')
-        .replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>/g, '')
+        .replace(/<link rel="(?:manifest|apple-touch-icon|canonical)"[^>]*>/g, '')
         .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, () => cspMeta(hashes.join(' ')))
         .replace('href="icon.svg"', () => `href="data:image/svg+xml;base64,${readFileSync(new URL('public/icon.svg', import.meta.url)).toString('base64')}"`)
         // Als Funktion: Im Programmtext vorkommende `$&` oder `$'` würden sonst ersetzt.

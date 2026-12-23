@@ -2,6 +2,21 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Neu
+
+- **Pentolino im Netz:** [pentolino.pages.dev](https://pentolino.pages.dev/) öffnet die App direkt. Nach dem ersten Mal läuft sie ohne Internet.
+- **Als App installieren:** auf Android und am PC mit einem Tipp in Pentolino, auf iPhone und iPad mit kurzer Anleitung. Die App hält sich selbst aktuell und lädt dafür nie beim Kochen neu.
+- **Teilen an die Web-App (Android):** Rezepte als Text oder Datei und Sicherungen landen direkt in Pentolino, auch wenn es schon offen ist.
+- **Schnellzugriffe:** Ein langer Druck auf das Symbol führt zu Einkaufsliste, Handsteuerung, Import und KI-Koch.
+- iPhone und iPad: Dateien sichern über „Teilen“, passendes Symbol und Startbild. Fehlt Bluetooth, nennt die App jetzt auch den Browser Bluefy als Möglichkeit (mit Pentolino nicht geprüft).
+- Kommt beim Import nur ein Link an, sagt die App im Browser, wie es weitergeht.
+
+### Behoben
+
+- Die installierte Web-App konnte nach einer neuen Version eine Startseite zeigen, deren Dateien schon fehlten.
+
 ## [0.7.4] - 2026-12-23
 
 ### Neu

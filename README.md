@@ -9,6 +9,7 @@
 
 Geführt kochen mit Waage und Sprachansagen. Per Bluetooth direkt zum Gerät, ohne Konto und ohne Cloud.
 
+[![Web-App](https://img.shields.io/badge/Web--App-%C3%B6ffnen-FF8A3D)](https://pentolino.pages.dev/)
 [![Release](https://img.shields.io/badge/Release-herunterladen-2F9E5B)](https://github.com/StevenDawrell/pentolino/releases/latest)
 [![CI](https://github.com/StevenDawrell/pentolino/actions/workflows/ci.yml/badge.svg)](https://github.com/StevenDawrell/pentolino/actions/workflows/ci.yml)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT-FF8A3D)](LICENSE)
@@ -29,7 +30,7 @@ Geführt kochen mit Waage und Sprachansagen. Per Bluetooth direkt zum Gerät, oh
 
 ## Loslegen
 
-1. **[pentolino.html herunterladen](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.html)** und in Chrome oder Edge öffnen. Eine Datei, keine Installation.<br>Android-Handy, Tablet oder Google TV: **[pentolino.apk](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.apk)** installieren (ab Android 8, für alle Prozessoren).
+1. **[pentolino.pages.dev](https://pentolino.pages.dev/)** in Chrome oder Edge öffnen. Danach läuft es auch ohne Internet.<br>Android-Handy, Tablet oder Google TV: am besten die App **[pentolino.apk](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.apk)** installieren (ab Android 8, für alle Prozessoren).<br>Lieber eine Datei? **[pentolino.html](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.html)** herunterladen und in Chrome oder Edge öffnen.
 2. Den Compact einschalten und die Taste mit den drei Linien etwa 3 Sekunden halten, bis die Kochmütze blau blinkt.
 3. In Pentolino auf **„Gerät suchen“** tippen und „MCCompact…“ auswählen.
 
@@ -49,7 +50,16 @@ Jeden Maschinenschritt startest du mit der blinkenden Start-Taste am Gerät. Ohn
 | macOS, Linux | sollte gehen | Chrome oder Edge, noch nicht geprüft |
 | Android-Handy | ✅ App geprüft | ✅ mit der App geprüft |
 | Google TV | App im Emulator geprüft | mit der App, noch nicht geprüft |
-| iPhone, iPad | sollte gehen | ❌ Browser dort können kein Bluetooth |
+| iPhone, iPad | sollte gehen, noch nicht geprüft | ❌ Safari und Chrome dort können kein Bluetooth. Der Browser Bluefy kann es, mit Pentolino nicht geprüft |
+
+### 📲 Als App installieren
+
+[pentolino.pages.dev](https://pentolino.pages.dev/) lässt sich wie eine App installieren: eigenes Symbol, ganzer Bildschirm, läuft ohne Internet und aktualisiert sich selbst.
+
+- **Android und PC:** in Pentolino auf *Als App installieren* tippen. Ein langer Druck auf das Symbol führt direkt zu Einkaufsliste, Handsteuerung, Import und KI-Koch. Auf Android taucht Pentolino außerdem im Teilen-Menü auf und nimmt Rezepte und Sicherungen an.
+- **iPhone und iPad:** im Browser *Teilen → Zum Home-Bildschirm*. Rezepte, Einkauf und KI-Koch gehen dort, die Verbindung zum Gerät nicht.
+
+Für das Kochen mit gesperrtem Handy brauchst du die Android-App (APK). Eine Web-App hält das System dabei an.
 
 ## 🎨 Vier Designs, hell und dunkel
 
@@ -108,7 +118,7 @@ Pentolino behält das Gerät im Blick, auch wenn du etwas anderes machst.
 Gemeldet wird, was dich braucht: der nächste Schritt, das Ende der Zeit, eine Störung oder eine verlorene Verbindung. Abschalten lässt es sich unter *Einstellungen → Allgemein*.
 
 ### 📋 Rezepte aus dem Netz
-Rezepttext kopieren, einfügen, fertig. Pentolino erkennt Zutaten, Mengen, Zeiten, Temperaturen und Stufen und macht daraus geführte Schritte. In der Android-App teilst du die Seite einfach an Pentolino, am PC kopiert ein Lesezeichen sie mit einem Klick. [So funktioniert der Import](docs/REZEPT-IMPORT.md)
+Rezepttext kopieren, einfügen, fertig. Pentolino erkennt Zutaten, Mengen, Zeiten, Temperaturen und Stufen und macht daraus geführte Schritte. In der Android-App (APK) teilst du die Seite einfach an Pentolino, am PC kopiert ein Lesezeichen sie mit einem Klick. [So funktioniert der Import](docs/REZEPT-IMPORT.md)
 
 ### ✨ Rezepte von deiner eigenen KI
 Sag, worauf du Lust hast und was im Haus ist. Pentolino schreibt daraus einen Auftrag für ChatGPT, Claude, Gemini oder eine andere KI. Die Antwort fügst du wieder ein, ganz ohne API-Schlüssel.
@@ -145,7 +155,7 @@ Du brauchst [Node.js](https://nodejs.org) ab Version 20.
 npm install
 npm run dev      # App starten, mit ?demo in der Adresse als Demo
 npm run check    # Typprüfung und alle Tests
-npm run build    # PWA und pentolino.html in apps/app/dist
+npm run build    # Web-App und pentolino.html in apps/app/dist
 
 # APK, braucht Java 21 und das Android-SDK
 npm run build:android -w @pentolino/app && cd apps/app/android && ./gradlew assembleRelease

@@ -1,6 +1,7 @@
 import { store, useStore } from '../store';
 import { estimateMinutes } from '../recipeInfo';
-import { showImport } from './Recipes';
+import { InstallItem } from '../ui/Install';
+import { showPage } from './Recipes';
 
 export function Home() {
   const s = useStore();
@@ -33,10 +34,11 @@ export function Home() {
             <span class="n">≡</span>
             <span class="t"><b>{t('home.quick.manual')}</b><br /><span class="sub">{t('home.quick.manualSub')}</span></span>
           </button>
-          <button type="button" class="item" onClick={() => { showImport(); store.set({ tab: 'recipes' }); }}>
+          <button type="button" class="item" onClick={() => { showPage('import'); store.set({ tab: 'recipes' }); }}>
             <span class="n">+</span>
             <span class="t"><b>{t('home.quick.import')}</b><br /><span class="sub">{t('home.quick.importSub')}</span></span>
           </button>
+          <InstallItem />
         </div>
       </section>
       <section class="card wide-card tall">

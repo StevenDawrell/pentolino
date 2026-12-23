@@ -43,7 +43,7 @@ export function showLive(live: Live | null): void {
 export async function notice(title: string, text: string, silent: boolean): Promise<boolean> {
   if (!away() || (await notifyState()) !== 'on') return false;
   const web = location.protocol.startsWith('http');
-  const options = { body: text, tag: TAG, silent, renotify: !silent, lang: document.documentElement.lang, ...(web ? { icon: 'icon-192.png' } : {}) } as NotificationOptions;
+  const options = { body: text, tag: TAG, silent, renotify: !silent, lang: document.documentElement.lang, ...(web ? { icon: 'icon-192.png', badge: 'icon-mono-512.png' } : {}) } as NotificationOptions;
   try {
     const sw = await registration();
     if (sw?.active) {

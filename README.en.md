@@ -9,6 +9,7 @@
 
 Guided cooking with a scale and spoken steps. Direct Bluetooth connection, no account and no cloud.
 
+[![Web app](https://img.shields.io/badge/Web%20app-open-FF8A3D)](https://pentolino.pages.dev/)
 [![Release](https://img.shields.io/badge/Release-download-2F9E5B)](https://github.com/StevenDawrell/pentolino/releases/latest)
 [![CI](https://github.com/StevenDawrell/pentolino/actions/workflows/ci.yml/badge.svg)](https://github.com/StevenDawrell/pentolino/actions/workflows/ci.yml)
 [![Licence](https://img.shields.io/badge/Licence-MIT-FF8A3D)](LICENSE)
@@ -29,7 +30,7 @@ Guided cooking with a scale and spoken steps. Direct Bluetooth connection, no ac
 
 ## Get started
 
-1. **[Download pentolino.html](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.html)** and open it in Chrome or Edge. One file, no installation.<br>Android phone, tablet or Google TV: install **[pentolino.apk](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.apk)** (Android 8 or later, all processors).
+1. Open **[pentolino.pages.dev](https://pentolino.pages.dev/)** in Chrome or Edge. After that it also works without internet.<br>Android phone, tablet or Google TV: best install the app **[pentolino.apk](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.apk)** (Android 8 or later, all processors).<br>Prefer a single file? Download **[pentolino.html](https://github.com/StevenDawrell/pentolino/releases/latest/download/pentolino.html)** and open it in Chrome or Edge.
 2. Switch the compact on and hold the button with the three lines for about 3 seconds until the chef's hat flashes blue.
 3. Search for the device in Pentolino and pick “MCCompact…”.
 
@@ -49,7 +50,16 @@ You start every machine step with the flashing Start button on the machine. With
 | macOS, Linux | should work | Chrome or Edge, not checked yet |
 | Android phone | ✅ app checked | ✅ checked with the app |
 | Google TV | app checked in the emulator | with the app, not checked yet |
-| iPhone, iPad | should work | ❌ browsers there have no Bluetooth |
+| iPhone, iPad | should work, not checked yet | ❌ Safari and Chrome there have no Bluetooth. The browser Bluefy does, not checked with Pentolino |
+
+### 📲 Install it as an app
+
+[pentolino.pages.dev](https://pentolino.pages.dev/) can be installed like an app: its own icon, full screen, works without internet and keeps itself up to date.
+
+- **Android and PC:** tap *Install as an app* in Pentolino. A long press on the icon leads straight to the shopping list, manual control, import and AI chef. On Android, Pentolino also appears in the share menu and accepts recipes and backups.
+- **iPhone and iPad:** *Share → Add to Home Screen* in the browser. Recipes, shopping and AI chef work there, the connection to the machine does not.
+
+Cooking with the phone locked needs the Android app (APK). The system pauses a web app in that case.
 
 ## 🎨 Four themes, light and dark
 
@@ -121,7 +131,7 @@ You need [Node.js](https://nodejs.org) 20 or later.
 npm install
 npm run dev     # start the app, add ?demo to the address for the demo
 npm run check   # type check and all tests
-npm run build   # PWA and pentolino.html in apps/app/dist
+npm run build   # web app and pentolino.html in apps/app/dist
 
 # APK, needs Java 21 and the Android SDK
 npm run build:android -w @pentolino/app && cd apps/app/android && ./gradlew assembleRelease

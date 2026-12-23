@@ -1,0 +1,42 @@
+name: Web-App
+
+# Baut die Web-App und stellt sie auf GitHub Pages. https://pentolino.pages.dev reicht sie durch (apps/app/cloudflare).
+# Läuft nach jedem Release und auf Knopfdruck.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web
+  cancel-in-progress: false
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: https://pentolino.pages.dev/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false # was online geht, wird immer frisch gebaut
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: rm apps/app/dist/pentolino.html # die Datei zum Herunterladen gehört ins Release
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: apps/app/dist
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

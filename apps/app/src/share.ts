@@ -1,3 +1,5 @@
+import { platform } from './access';
+
 /**
  * Teilen an KI-Apps. Android und iOS zeigen das System-Teilen-Menü; dort tauchen
  * ChatGPT, Claude, Gemini & Co. auf. Ohne Teilen-Funktion (Desktop) wird kopiert.
@@ -34,9 +36,22 @@ export async function shareText(text: string, title: string): Promise<ShareOutco
   return (await copy(text)) ? 'copied' : 'failed';
 }
 
+/** iPhones laden aus installierten Web-Apps nichts herunter. Dort speichert man über „Teilen → In Dateien sichern“. */
+async function viaShare(text: string, fileName: string, type: string): Promise<boolean> {
+  const files = [new File([text], fileName, { type })];
+  if (platform() !== 'ios' || !navigator.canShare?.({ files })) return false;
+  try {
+    await navigator.share({ files });
+  } catch (e) {
+    return e instanceof DOMException && e.name === 'AbortError';
+  }
+  return true;
+}
+
 /** Speichert dauerhaft auf dem Gerät. Im Browser landet die Datei bei den Downloads. */
-export async function save(text: string, fileName: string): Promise<'downloads' | 'documents' | 'failed'> {
-  download(text, fileName, 'application/json');
+export async function save(text: string, fileName: string): Promise<'downloads' | 'documents' | 'shared' | 'failed'> {
+  if (await viaShare(text, fileName, 'application/json')) return 'shared';
+  toDownloads(text, fileName, 'application/json');
   return 'downloads';
 }
 
@@ -81,7 +96,11 @@ export async function paste(): Promise<string | null> {
   }
 }
 
-export function download(text: string, fileName: string, type = 'text/plain'): void {
+export function download(text: string, fileName: string): void {
+  void viaShare(text, fileName, 'text/plain').then((done) => { if (!done) toDownloads(text, fileName, 'text/plain'); });
+}
+
+function toDownloads(text: string, fileName: string, type: string): void {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a');
   a.href = url;
