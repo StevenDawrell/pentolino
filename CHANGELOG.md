@@ -6,7 +6,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Neu
 
-- **Dampfgaren sagt, dass es noch aufheizt:** Der Compact zählt die Zeit erst nach dem Aufheizen herunter, auch bei 120 °C noch ein paar Minuten lang nicht. Solange zeigt die App „heizt auf“ und meldet sich, wenn die Zeit losläuft.
+- **Dampfgaren sagt, dass es noch aufheizt:** Der Compact heizt erst auf, meist rund 10 Minuten, und zählt die Zeit erst danach herunter, auch wenn schon 120 °C angezeigt werden. Solange zeigt die App „heizt auf“ und meldet sich, wenn die Zeit losläuft.
+
+### Behoben
+
+- Die geschätzte Dauer eines Rezepts rechnet beim Dampfgaren das Aufheizen mit.
 
 ## [0.7.3] - 2026-12-23
 

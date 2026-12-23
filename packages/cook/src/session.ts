@@ -603,7 +603,7 @@ export class CookSession {
 
   /**
    * Beim Dampfgaren heizt das Gerät erst auf und hält die Zeit so lange an, auch noch eine Weile
-   * nach Erreichen der 120 °C. Das sieht aus wie ein Hänger, deshalb sagt die App es dazu.
+   * nach Erreichen der 120 °C, meist rund 10 Minuten. Das sieht aus wie ein Hänger, deshalb sagt die App es dazu.
    */
   private watchSteam(s: DeviceStatus): void {
     if (this.phase !== 'running' || this.steps[this.index]?.type !== 'steam' || !s.connected || !s.running || s.remainingS <= 0) {

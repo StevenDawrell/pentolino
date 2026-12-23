@@ -55,7 +55,7 @@ Ein kleines physikalisches Modell des Compact mit diesen Werten:
 
 - 1100 W, davon 85 % im Topf; Wärmekapazität Inhalt 3,9 J/gK, Topf 320 J/K; Verlust 2,4 W/K.
 - Sieden bei 99,5 °C mit 2260 J/g Verdampfung. Mit Messbecher entweicht nur ein Viertel des Dampfs.
-- Dampfgaren zählt erst herunter, wenn das Wasser kocht. Am echten Gerät dauert es noch etwas länger.
+- Dampfgaren zählt erst herunter, wenn das Wasser kocht. Das echte Gerät wartet länger: Die Anleitung der Édition Plus nennt feste 10 Minuten Aufheizzeit, in der die Zeit steht.
 - Rauschen der Waage beim Rühren, Deckelschalter.
 
 Damit lassen sich die Koch-Engine und die UI ohne Gerät ehrlich testen.
