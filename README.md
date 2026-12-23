@@ -130,7 +130,7 @@ Deutsch, Französisch, Italienisch, Spanisch und Englisch, mit regionalen Varian
 | Start | ✅ Werte aus der App, Bestätigung am Gerät |
 | Turbo | ✅ Taste am Gerät halten, die App erkennt es |
 | Heizen und ganzes Rezept am Gerät | ✅ am echten Gerät geprüft |
-| Restzeit, Meldungen und Ansagen bei gesperrtem Handy | 🟡 im Emulator geprüft, mit echtem Gerät noch nicht |
+| Restzeit, Meldungen und Ansagen bei gesperrtem Handy | 🟡 im Emulator bei ausgeschaltetem Bildschirm geprüft, mit echtem Gerät noch nicht |
 | Werte im laufenden Betrieb ändern | ⬜ nur am Gerät möglich, am echten Gerät geprüft |
 | WLAN des Geräts per Bluetooth ändern und entfernen | ✅ am echten Gerät geprüft |
 | Übersetzungen FR, IT, ES, EN | 🟡 maschinell übersetzt |

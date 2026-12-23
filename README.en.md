@@ -106,7 +106,7 @@ On first start Pentolino follows your system: Dark or Apricot. Switch any time u
 | Start | ✅ settings from the app, confirmed on the machine |
 | Turbo | ✅ hold the button on the machine, the app notices |
 | Heating and a complete recipe on the machine | ✅ checked on a real machine |
-| Time left, notifications and announcements with the phone locked | 🟡 checked in the emulator, not yet with a real machine |
+| Time left, notifications and announcements with the phone locked | 🟡 checked in the emulator with the screen off, not yet with a real machine |
 | Changing settings while running | ⬜ only possible on the machine, checked on a real machine |
 | Changing and removing the machine's Wi-Fi over Bluetooth | ✅ checked on a real machine |
 | FR, IT, ES and EN translations | 🟡 machine-translated |
