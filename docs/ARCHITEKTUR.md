@@ -68,7 +68,7 @@ apps/app ──► @pentolino/cook ──► @pentolino/device (DeviceLink)
 | Meldungen und Zahl am Symbol | Meldungen ja, Zahl je nach Startbildschirm | nur installiert, ab iOS 16.4 |
 | Läuft bei gesperrtem Handy weiter | nein | nein |
 
-Die Tabelle folgt den Angaben der Browser-Hersteller. Geprüft ist die Web-App in Chrome am PC, auch mit nachgebildetem Teilen-Menü. Auf einem echten Handy ist sie noch nicht geprüft.
+Die Tabelle folgt den Angaben der Browser-Hersteller. Geprüft ist die Web-App unter pentolino.pages.dev in Chrome am PC, auch mit nachgebildetem Teilen-Menü. Auf einem echten Handy ist sie noch nicht geprüft.
 
 **Veröffentlichen:** `.github/workflows/web.yml` baut nach jedem Release (oder von Hand) und legt das Ergebnis auf GitHub Pages. `pentolino.pages.dev` ist ein kleiner Worker bei Cloudflare Pages (`apps/app/cloudflare/_worker.js`), der diese Dateien durchreicht und Sicherheitskopfzeilen ergänzt. Er muss nur neu hochgeladen werden, wenn er sich selbst ändert.
 
