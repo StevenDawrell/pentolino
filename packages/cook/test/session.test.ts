@@ -254,35 +254,48 @@ describe('Waage: Toleranz', () => {
     return { s, add, wait, said };
   }
 
-  it('etwas herausgenommen: zeigt das Minus, sagt es an und zählt nach dem Zurücklegen weiter', async () => {
+  it('etwas herausgenommen: zählt von selbst neu ab 0, damit nicht zu viel nachgefüllt wird', async () => {
     const { s, add, wait, said } = await second();
-    add(-20); wait(20);
-    expect(s.view()).toMatchObject({ got: -20, removed: 20, progress: 0, phase: 'filling' });
+    add(-20); wait(6);
+    expect(s.view()).toMatchObject({ index: 1, got: 0, target: 100, removed: 20, phase: 'filling' });
     expect(said).toEqual(['removed 20']);
-    add(20); wait(2);
-    expect(s.view().removed).toBeUndefined();
-    add(-10); wait(6);
-    expect(said).toEqual(['removed 20', 'removed 10']);
-    add(110); wait(6);
+    add(-10); wait(6); // noch ein Löffel
+    expect(s.view()).toMatchObject({ got: 0, removed: 30 });
+    add(100); wait(2);
+    expect(s.view().got).toBe(100);
+    wait(6);
     expect(s.phase).toBe('finished');
   });
 
-  it('„Ab hier zählen“ lässt das Herausgenommene draußen, auch für „Zurück“', async () => {
+  it('kurzes Rütteln am Topf stellt nichts um', async () => {
     const { s, add, wait, said } = await second();
-    add(-20); wait(6);
-    await s.confirm();
-    expect(s.index).toBe(1);
-    expect(s.view()).toMatchObject({ got: 0, target: 100 });
-    expect(said).toEqual(['removed 20', 'weigh 100']);
-    await s.back();
-    expect(s.view()).toMatchObject({ index: 0, got: 30, target: 50 });
+    add(-20); wait(1);
+    add(20); wait(10);
+    expect(s.view()).toMatchObject({ index: 1, got: 0, phase: 'filling' });
+    expect(said).toEqual([]);
+  });
+
+  it('mehr herausgenommen, als hineinsoll, und wieder zurückgelegt: gilt nicht als eingefüllt', async () => {
+    const link = new SimLink({ autoTick: false });
+    await link.connect();
+    const s = new CookSession({ ...recipe, steps: [...recipe.steps].reverse() }, link);
+    await s.start();
+    const go = (g: number, n: number) => { link.hands((sim) => sim.addContent(g)); for (let i = 0; i < n; i++) link.tick(1); };
+    go(100, 6); // Zucker ist drin, 50 g Mehl sind dran
+    go(-80, 6);
+    go(80, 8);
+    expect(s.view()).toMatchObject({ index: 1, got: 0, phase: 'filling' });
+    go(50, 6);
+    expect(s.phase).toBe('finished');
   });
 
   it('herausgenommen und „Zurück“: Der vorige Schritt zeigt, was wirklich drin ist', async () => {
-    const { s, add, wait } = await second();
-    add(-20); wait(2);
-    await s.back();
-    expect(s.view()).toMatchObject({ index: 0, got: 30 });
+    for (const rest of [1, 6]) { // vor und nach dem Umstellen
+      const { s, add, wait } = await second();
+      add(-20); wait(rest);
+      await s.back();
+      expect(s.view()).toMatchObject({ index: 0, got: 30, target: 50 });
+    }
   });
 
   it('Schwanken der Waage ist kein Herausnehmen', async () => {

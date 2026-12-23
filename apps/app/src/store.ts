@@ -139,7 +139,7 @@ export let sim: SimLink | null = link instanceof SimLink ? link : null;
 
 /** Wie sich eine Ansage anfühlt. Alles andere ist ein normaler Schrittwechsel. */
 const HAPTICS: Partial<Record<AnnounceCode, Haptic>> = {
-  finished: 'finished', lid_open: 'lidOpen', too_much: 'tooMuch', removed: 'tooMuch', press_start: 'pressStart', hold_turbo: 'pressStart', step_done: 'done',
+  finished: 'finished', lid_open: 'lidOpen', too_much: 'tooMuch', press_start: 'pressStart', hold_turbo: 'pressStart', step_done: 'done',
 };
 
 class Store {

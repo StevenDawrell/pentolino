@@ -2,6 +2,13 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [0.7.3] - 2026-12-23
+
+### Geändert
+
+- **Herausgenommenes gilt als gewollt:** Nimmst du beim Wiegen etwas aus dem Topf, stellt sich die App von selbst auf 0 und sagt, was jetzt hineinkommt. So wird nicht zu viel nachgefüllt, und es braucht keinen Tipp. „Ab hier zählen“ entfällt.
+- Legst du mehr zurück, als im Schritt hineinsoll, zählt genau das Zurückgelegte nicht als eingefüllt.
+
 ## [0.7.2] - 2026-12-23
 
 ### Neu

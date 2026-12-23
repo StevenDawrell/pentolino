@@ -26,7 +26,7 @@ apps/app ──► @pentolino/cook ──► @pentolino/device (DeviceLink)
 - **Abwiegen:** `weighWindow()` legt fest, was als getroffen gilt: nach unten 2 % (mindestens 2 g, bei winzigen Mengen weniger), nach oben die eingestellte Toleranz (Standard 10 %, mindestens 2 g).
   - Die Waage muss erst 3 s ruhig stehen. Danach geht es von selbst weiter, oder nach „Weiter“, wenn die Automatik aus ist.
   - Liegt zu viel darauf, bleibt die App im Schritt (Phase `over`), warnt per Ansage, nach jeder Änderung der Menge neu, und wartet. Wer etwas herausnimmt, kommt von selbst weiter; „Trotzdem weiter“ bestätigt.
-  - Wird etwas herausgenommen (ab 3 g), zeigt der Schritt das Minus. „Ab hier zählen“ setzt den Anfang auf das jetzige Gewicht. Mehr als 200 g unter leer heißt: Der Topf fehlt.
+  - Wird etwas herausgenommen (ab 3 g), gilt das als gewollt: Steht die Waage 1,5 s ruhig, zählt der Schritt ab dem jetzigen Gewicht neu von 0. Mehr als 200 g unter leer heißt: Der Topf fehlt.
   - Toleranz und Automatik stehen unter *Einstellungen → Allgemein* und wirken sofort, auch mitten im Rezept.
 - **Zurück:** `back()` hält ein laufendes Gerät zuerst an und geht einen Schritt zurück. Kommt der Stopp nicht an, bleibt die App im Schritt.
   - Je Wiegeschritt merkt sich die Engine, was darin eingefüllt wurde. Zurück und wieder vor zählt also richtig weiter, auch der Faktor der Hauptzutat.
