@@ -75,7 +75,8 @@ export function createI18n(code: string): I18n {
   const nf = new Map<number, Intl.NumberFormat>();
   const num = (n: number, digits = 0) => {
     if (!nf.has(digits)) nf.set(digits, new Intl.NumberFormat(locale.code, { maximumFractionDigits: digits }));
-    return nf.get(digits)!.format(n);
+    // Eine leere Waage schwankt um null, das soll nicht als „-0“ dastehen.
+    return nf.get(digits)!.format(Math.abs(n) < 0.5 / 10 ** digits ? 0 : n);
   };
   const t = (key: MessageKey, params: Record<string, string | number> = {}) =>
     post(

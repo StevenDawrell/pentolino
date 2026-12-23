@@ -37,6 +37,8 @@ describe('Sprachen', () => {
     expect(createI18n('de-CH').num(1234.5, 1)).toBe("1'234.5"); // Schweiz: Apostroph und Punkt
     expect(createI18n('fr-FR').num(0.9, 1)).toBe('0,9');
     expect(createI18n('en-GB').num(0.9, 1)).toBe('0.9');
+    expect(createI18n('de-DE').num(-0.3)).toBe('0'); // leere Waage
+    expect(createI18n('de-DE').num(-3)).toBe('-3');
   });
 
   it('übersetzt Prüf-Funde mit Werten', () => {
