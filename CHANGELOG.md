@@ -15,6 +15,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ### Behoben
 
 - Die geschätzte Dauer eines Rezepts rechnet beim Dampfgaren das Aufheizen mit.
+- Eine leere Waage zeigt nicht mehr „-0 g“.
 
 ## [0.7.3] - 2026-12-23
 

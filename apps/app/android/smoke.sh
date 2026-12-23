@@ -105,7 +105,7 @@ if [ "$1" != tv ]; then
   tap "Demo without a machine" || ok=1
   if [ "${LONG:-}" = true ]; then tap "Time-lapse ×1" || ok=1; fi
   tap "Manual" || ok=1
-  if [ "${LONG:-}" = true ]; then tap "Time left.*" && tap "10:00" && first=9 wait=700 || ok=1; else first=4 wait=60; fi
+  if [ "${LONG:-}" = true ]; then first=9 wait=700; tap 'Time left[^"]*' && tap "10:00" || ok=1; else first=4 wait=60; fi
   tap "Start" || ok=1
   began=$SECONDS
   shot "$1" 5-manuell
