@@ -8,7 +8,7 @@ shot() { adb exec-out screencap -p > "shots/$1-$2.png"; }
 sees() {
   for _ in $(seq 1 15); do
     screen=$(adb exec-out uiautomator dump /dev/tty 2>/dev/null || true)
-    if grep -qF "$1" <<<"$screen"; then echo "sichtbar: $1"; return 0; fi
+    if grep -q "${2:--F}" "$1" <<<"$screen"; then echo "sichtbar: $1"; return 0; fi
     # Hängt sich eine andere App auf, ihr Fenster schließen („Close app“ ist der erste Knopf). Unser eigenes nie.
     if grep -qE "isn.{1,6}t responding" <<<"$screen" && ! grep -qE "Pentolino isn" <<<"$screen"; then
       echo "fremdes Fehlerfenster geschlossen"
@@ -18,6 +18,33 @@ sees() {
     sleep 2
   done
   echo "::error::nicht gefunden: $1"
+  return 1
+}
+# Tippt auf den letzten Knopf, dessen Aufschrift ganz auf dieses Muster passt, Groß- und Kleinschreibung egal.
+tap() {
+  sees "$1" -iE || return 1
+  local box x1 y1 x2 y2
+  box=$(grep -oiE "text=\"$1\"[^>]*bounds=\"[^\"]*" <<<"$screen" | tail -1 | sed 's/.*bounds="//; s/\]\[/,/; s/[][]//g')
+  IFS=, read -r x1 y1 x2 y2 <<<"$box"
+  adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+  sleep 1
+}
+# Titel und Text der Meldungen von Pentolino in einem Kanal: „live“ ist der laufende Status, „news“ sind Ereignisse.
+notes() {
+  adb shell dumpsys notification --noredact | awk -v app="pkg=$app " -v ch="channel=$1 " '
+    /NotificationRecord\(/ { on = index($0, app) && index($0, ch) }
+    on && /android\.(title|text)=|flags=|when=/'
+}
+# Wartet höchstens $3 Sekunden, bis $2 im Kanal $1 steht.
+told() {
+  local seen
+  for _ in $(seq 1 "$3"); do
+    seen=$(notes "$1")
+    if grep -E "$2" <<<"$seen"; then echo "gemeldet nach $((SECONDS - began)) s"; return 0; fi
+    sleep 1
+  done
+  echo "::error::nicht gemeldet: $2"
+  adb shell dumpsys notification --noredact | grep -A25 "NotificationRecord(.*$app" || true
   return 1
 }
 # Ein frisches System aktualisiert zuerst Play Store und Play-Dienste und schließt dabei fremde Apps.
@@ -67,6 +94,37 @@ adb shell input keyevent KEYCODE_DPAD_DOWN
 sleep 1
 shot "$1" 4-weiter
 send() { adb shell "am start -W -a android.intent.action.SEND -t text/plain -n $app/.MainActivity --es android.intent.extra.TEXT '$1'"; }
+if [ "$1" != tv ]; then
+  # Kochen bei gesperrtem Handy, mit dem virtuellen Compact: Status, Betrieb und Meldung am Ende.
+  # LONG=true läuft ohne Zeitraffer über 10 Minuten. So lange dauert es, bis Android und Chromium Seiten im Hintergrund bremsen.
+  adb shell pm grant "$app" android.permission.BLUETOOTH_CONNECT
+  adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS
+  tap "Settings" && tap "Device" || ok=1
+  adb shell input swipe 540 1500 540 700 # der Schalter liegt sonst hinter der unteren Leiste
+  sleep 1
+  tap "Demo without a machine" || ok=1
+  if [ "${LONG:-}" = true ]; then tap "Time-lapse ×1" || ok=1; fi
+  tap "Manual" || ok=1
+  if [ "${LONG:-}" = true ]; then tap "Time left.*" && tap "10:00" && first=9 wait=700 || ok=1; else first=4 wait=60; fi
+  tap "Start" || ok=1
+  began=$SECONDS
+  shot "$1" 5-manuell
+  adb shell input keyevent KEYCODE_SLEEP
+  told live "android.title=.*$first min left" 90 || ok=1
+  adb shell dumpsys activity services "$app" | grep -E "CookService|isForeground|foregroundId" | tee "shots/$1-dienst.txt"
+  grep -q "isForeground=true" "shots/$1-dienst.txt" || { echo "::error::Der Dienst läuft nicht im Vordergrund"; ok=1; }
+  told news "android.text=.*Time is up" "$wait" || ok=1
+  adb shell dumpsys power | grep -m1 "mWakefulness=" # muss noch Asleep oder Dozing sein
+  adb shell input keyevent KEYCODE_WAKEUP
+  sleep 2
+  shot "$1" 6-sperrbildschirm
+  adb shell wm dismiss-keyguard
+  sleep 1
+  adb shell cmd statusbar expand-notifications
+  sleep 2
+  shot "$1" 7-meldungen
+  adb shell cmd statusbar collapse
+fi
 if [ "$1" = handy ]; then
   # Ein geteiltes Rezept muss ohne weiteres Zutun in der Prüfung landen (selbst erfundener Text).
   send 'Testsuppe
@@ -76,11 +134,11 @@ Zutaten
 Zubereitung
 300 g Kartoffeln in den Mixbehälter geben und 100 °C/5 Minuten/Stufe 1 garen.'
   sees "Testsuppe" || ok=1
-  shot "$1" 5-geteilt
+  shot "$1" 8-geteilt
   # Ein Link öffnet die Seite in der App.
   send 'Beispiel https://example.com/'
   sees "Take this recipe" || ok=1
-  shot "$1" 6-seite
+  shot "$1" 9-seite
 fi
 adb logcat -d > "shots/$1-log.txt"
 adb shell pidof "$app" || { echo "::error::App läuft nicht mehr"; ok=1; }

@@ -2,8 +2,12 @@ import licenses from '../../../../THIRD-PARTY-LICENSES.txt?raw';
 import { LOCALES } from '@pentolino/i18n';
 import { DEFAULT_SERVER_URL } from '@pentolino/device';
 import { weighWindow } from '@pentolino/recipe';
-import { useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+import { platform } from '../access';
 import { buzz } from '../haptics';
+import type { NotifyState } from '../live';
+import { askNotify, notifyIsNative, notifyState, openNotifySettings } from '../notify';
 import { link, sim as simLink, store, useStore, type Theme } from '../store';
 import { save, sendFile } from '../share';
 import { hasProtocol, saveProtocol } from '../protocol';
@@ -15,14 +19,41 @@ const THEMES: Theme[] = ['dark', 'salbei', 'markt', 'apri'];
 const SPEEDS = [1, 10, 30, 60];
 const RATES = [['set.rate.slow', 0.85], ['set.rate.normal', 1], ['set.rate.fast', 1.2]] as const;
 
-function Toggle({ label, on, set }: { label: string; on: boolean; set: (v: boolean) => void }) {
+function Toggle({ label, on, set, children }: { label: string; on: boolean; set: (v: boolean) => void; children?: ComponentChildren }) {
   return (
     <div class="sect">
       <label class="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
         <span class="lbl" style={{ margin: 0 }}>{label}</span>
         <input type="checkbox" class="switch" checked={on} onChange={(e) => set((e.target as HTMLInputElement).checked)} />
       </label>
+      {children}
     </div>
+  );
+}
+
+/** Schalter für Meldungen und Hintergrundbetrieb. Fehlt die Freigabe, steht der Weg dorthin gleich darunter. */
+function NotifyBox({ on }: { on: boolean }) {
+  const t = store.t;
+  const [state, setState] = useState<NotifyState | null>(null);
+  useEffect(() => {
+    const check = () => void notifyState().then(setState);
+    check();
+    // Aus den Systemeinstellungen zurück: gleich neu nachsehen.
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    return () => { window.removeEventListener('focus', check); document.removeEventListener('visibilitychange', check); };
+  }, []);
+  const ask = () => void askNotify().then((x) => { setState(x); if (x === 'on') store.settings({ notify: true }); });
+  const phone = !notifyIsNative && platform() !== 'desktop';
+  return (
+    <Toggle label={t('set.notify')} on={on} set={(notify) => { store.settings({ notify }); if (notify && state === 'ask') ask(); }}>
+      <span class="sub">{t(notifyIsNative ? 'set.notifyApp' : phone ? 'set.notifyPhone' : 'set.notifyWeb')}</span>
+      {on && state === 'ask' && <div class="row"><button type="button" class="go small" onClick={ask}>{t('set.notifyAllow')}</button></div>}
+      {on && state === 'blocked' && (notifyIsNative
+        ? <div class="row"><button type="button" class="go small" onClick={openNotifySettings}>{t('set.notifyAllow')}</button></div>
+        : <div class="hint">{t('set.notifyBlocked')}</div>)}
+      {on && state === 'none' && !notifyIsNative && <div class="hint">{t('set.notifyNone')}</div>}
+    </Toggle>
   );
 }
 
@@ -201,6 +232,7 @@ export function SettingsScreen() {
             </div>
           )}
           <Toggle label={t('set.wake')} on={st.wakeLock} set={(v) => store.settings({ wakeLock: v })} />
+          <NotifyBox on={st.notify} />
           <Toggle label={t('set.vibrate')} on={st.vibrate} set={(v) => { store.settings({ vibrate: v }); buzz('hit'); }} />
           <div class="sect">
             <span class="lbl">{t('set.salt')}</span>

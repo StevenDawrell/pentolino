@@ -64,6 +64,7 @@ export class BleLink implements DeviceLink {
 
   private queue: Promise<unknown> = Promise.resolve();
   private polling = false;
+  private polledAt = 0;
   private pollTimer: ReturnType<typeof setInterval> | undefined;
   private retryTimer: ReturnType<typeof setTimeout> | undefined;
   private retryMs = 1000;
@@ -222,6 +223,7 @@ export class BleLink implements DeviceLink {
     this.retryMs = 1000;
     this.lastHeard = Date.now();
     this.update({ connected: true, error: null });
+    this.polledAt = Date.now();
     this.pollTimer = setInterval(() => void this.poll(), this.o.scalePollMs);
   }
 
@@ -234,6 +236,7 @@ export class BleLink implements DeviceLink {
     // Eine Abfrage zur Zeit, damit sich vor einem Stopp nie eine Schlange bildet.
     if (this.polling) return;
     this.polling = true;
+    this.polledAt = Date.now();
     try {
       // Immer nur ein Wert: Sammelabfragen beantwortet das Gerät fehlerhaft.
       await this.write(encodeRead(MC_TAG.SCALE_WEIGHT, this.nextSeq()));
@@ -261,6 +264,9 @@ export class BleLink implements DeviceLink {
       }
       this.update(next);
     }
+    // Im Hintergrund bremst der Browser Zeitgeber auf bis zu einen Takt pro Minute, Meldungen vom Gerät nicht.
+    // Dann fragt die App die Waage in deren Takt ab, sonst liefe das Einkochen über das Ziel hinaus.
+    if (this.online && Date.now() - this.polledAt >= this.o.scalePollMs * 2) void this.poll();
   }
 
   private lost(): void {

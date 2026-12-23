@@ -3,6 +3,11 @@ name: Android
 # Baut die APK, prüft Signatur und Architektur und startet sie auf Handy- und TV-Emulator.
 on:
   workflow_dispatch:
+    inputs:
+      long:
+        description: 10 Minuten bei gesperrtem Handy kochen, ohne Zeitraffer
+        type: boolean
+        default: false
   workflow_call:
 
 permissions:
@@ -58,12 +63,13 @@ jobs:
   start:
     needs: apk
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
         include:
           - { name: handy, api: 35, target: google_apis, arch: x86_64, profile: pixel_6 }
+          - { name: handy-neu, api: 36, target: google_apis, arch: x86_64, profile: pixel_6 }
           - { name: tv, api: 34, target: google-tv, arch: x86, profile: tv_1080p }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,6 +84,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          LONG: ${{ inputs.long }}
         with:
           api-level: ${{ matrix.api }}
           target: ${{ matrix.target }}

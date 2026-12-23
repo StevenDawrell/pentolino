@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Topf aus dem App-Symbol, einfarbig für die Statusleiste. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M4,13h16v3.5a4.5,4.5 0 0 1,-4.5 4.5h-7a4.5,4.5 0 0 1,-4.5 -4.5z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M3,9.5h18a1.25,1.25 0 0 1,0 2.5h-18a1.25,1.25 0 0 1,0 -2.5z" />
+    <path
+        android:pathData="M8.5,7.5c0,-1.8 1.4,-1.8 1.4,-3.8M13.3,7.5c0,-1.8 1.4,-1.8 1.4,-3.8"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.6" />
+</vector>

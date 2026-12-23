@@ -115,6 +115,17 @@ describe('BleLink', () => {
     expect(dev.sent).toHaveLength(2);
   });
 
+  it('liest die Waage im Takt der Meldungen, wenn der Browser im Hintergrund die Zeitgeber bremst', async () => {
+    const write = vi.spyOn(dev, 'write');
+    dev.say(RUNNING);
+    expect(write).not.toHaveBeenCalled();
+    vi.setSystemTime(Date.now() + 1000); // die Zeit vergeht, aber kein Zeitgeber läuft
+    dev.say(RUNNING);
+    dev.say(RUNNING);
+    await Promise.resolve();
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
   it('verspricht nichts, was das Gerät nicht kann', async () => {
     dev.say(RUNNING);
     expect(await link.send({ kind: 'set', temp_c: 50 })).toEqual({ ok: false, reason: 'unsupported' });

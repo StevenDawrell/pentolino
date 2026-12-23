@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { isMachineError } from '@pentolino/device';
 import { isMachineStep, stepIngredient, type MachineStep, type Step } from '@pentolino/recipe';
+import { stepTitle } from '../live';
 import { IconBack, IconSkip } from '../ui/icons';
 import { sim as simLink, store, useStore } from '../store';
 
@@ -17,11 +18,7 @@ export function Cook() {
   const step = v.step;
   const ms = step && isMachineStep(step) ? step : null;
   const weighLike = v.kind === 'weigh' || v.kind === 'season' || v.kind === 'topup';
-  const name =
-    v.kind === 'topup' ? t('cook.topupName')
-    : weighLike ? (v.ingredient?.name ?? '')
-    : v.kind === 'manual' ? (step && 'text' in step ? step.text ?? '' : '')
-    : i.stepName(step?.type ?? '');
+  const name = stepTitle(v, i);
   const kindLabel = i.stepName(v.kind === 'topup' ? 'topup' : step?.type ?? 'manual');
   const pct = Math.round(v.progress * 100);
   const canHands = simLink !== null;

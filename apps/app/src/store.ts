@@ -3,6 +3,8 @@ import { CookSession, type AnnounceCode, type CookEvent, type CookView } from '@
 import { BleLink, NoLink, SimLink, WlanLink, accessFromError, accessSteps, assessAccess, normalizeServerUrl, type AccessProblem, type AccessStep, type Command, type DeviceLink, type DeviceStatus, type LinkKind, type Platform } from '@pentolino/device';
 import { hasBluetooth, pickCompact } from './bluetooth';
 import { buzz, type Haptic } from './haptics';
+import { Joiner, Watch } from './live';
+import { askNotify, notice, showLive } from './notify';
 import { devPreview, onBluetoothChange, probeAccess } from './access';
 import { createI18n, resolveLocale, type I18n, type MessageKey } from '@pentolino/i18n';
 import { mergeLibrary, readBackup, sourceUrl, validateRecipe, writeBackup, type Backup, type Basket, WEIGH_TOLERANCE_PCT, type Recipe } from '@pentolino/recipe';
@@ -29,6 +31,8 @@ export interface Settings {
   timeScale: number;
   /** Bildschirm beim Kochen anlassen (Screen Wake Lock). */
   wakeLock: boolean;
+  /** Status, Meldungen und Ansagen auch, wenn die App nicht zu sehen ist. */
+  notify: boolean;
   /** Kurz vibrieren, wenn ein Schritt wechselt. */
   vibrate: boolean;
   /** Sprechtempo der Ansagen, 0,85 … 1,2. */
@@ -75,8 +79,9 @@ export interface State {
 const LS_SETTINGS = 'pentolino.settings';
 const LS_LIBRARY = 'pentolino.library';
 const LS_BASKET = 'pentolino.basket';
+const LS_ASKED = 'pentolino.notifyAsked';
 /** Was mit umzieht. Verbindung und Gerätename gehören zum Gerät, auf dem sie eingestellt sind. */
-const PORTABLE = ['locale', 'theme', 'voice', 'saltAdj', 'weighAuto', 'weighTolerancePct', 'wakeLock', 'vibrate', 'speechRate'] as const satisfies readonly (keyof Settings)[];
+const PORTABLE = ['locale', 'theme', 'voice', 'saltAdj', 'weighAuto', 'weighTolerancePct', 'wakeLock', 'notify', 'vibrate', 'speechRate'] as const satisfies readonly (keyof Settings)[];
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -116,6 +121,7 @@ const defaultSettings: Settings = {
   weighTolerancePct: WEIGH_TOLERANCE_PCT,
   timeScale: 10,
   wakeLock: true,
+  notify: true,
   vibrate: true,
   speechRate: 1,
 };
@@ -137,6 +143,9 @@ export let link: DeviceLink = initialServerUrl
 /** Nur im Demo-Modus gesetzt (für Simulator-Hände, Zeitraffer). */
 export let sim: SimLink | null = link instanceof SimLink ? link : null;
 
+/** So lange braucht der Ton der Meldung. Erst danach spricht die Ansage, sonst übertönt er sie. */
+const CHIME_MS = 900;
+
 /** Wie sich eine Ansage anfühlt. Alles andere ist ein normaler Schrittwechsel. */
 const HAPTICS: Partial<Record<AnnounceCode, Haptic>> = {
   finished: 'finished', lid_open: 'lidOpen', too_much: 'tooMuch', press_start: 'pressStart', hold_turbo: 'pressStart', step_done: 'done',
@@ -148,6 +157,15 @@ class Store {
   session: CookSession | null = null;
   private listeners = new Set<() => void>();
   private unlisten = () => {};
+  private readonly joiner = new Joiner();
+  /** Wartet auf das Ende des Meldungstons. Was bis dahin dazukommt, wird mitgesprochen. */
+  private afterChime = '';
+  private readonly watch = new Watch({
+    i18n: () => this.i18n,
+    show: (live) => { if (this.state.settings.notify) showLive(live); },
+    tell: (text) => this.tell(text),
+    scale: () => sim?.timeScale ?? 1,
+  });
 
   constructor() {
     const settings = { ...defaultSettings, ...storedSettings };
@@ -208,6 +226,7 @@ class Store {
   private useLink(next: DeviceLink): void {
     if (this.session) this.endCooking();
     this.unlisten();
+    this.watch.reset();
     void link.disconnect();
     link = next;
     sim = next instanceof SimLink ? next : null;
@@ -273,6 +292,7 @@ class Store {
 
   set(p: Partial<State>): void {
     this.state = { ...this.state, ...p };
+    if (p.status || p.cook !== undefined) this.watch.update({ cook: this.state.cook, status: this.state.status, recipe: this.current?.recipe.title ?? '' });
     for (const l of this.listeners) l();
   }
 
@@ -292,6 +312,8 @@ class Store {
     if (p.wakeLock !== undefined && this.session) keepAwake(p.wakeLock);
     document.documentElement.lang = this.i18n.locale.code;
     this.set({ settings });
+    if (p.notify === false) showLive(null);
+    else if (p.notify || p.locale) this.watch.refresh();
   }
 
   /**
@@ -391,6 +413,7 @@ class Store {
       this.askConnect(() => void this.startCooking());
       return;
     }
+    this.askOnce();
     this.session?.dispose();
     // Läuft noch etwas (z. B. aus „Manuell“), erst anhalten. Neues Rezept, sauberer Anfang.
     if (link.status.running && !(await this.send({ kind: 'stop' }))) return;
@@ -415,6 +438,31 @@ class Store {
     await s.start();
   }
 
+  /** Fragt beim ersten Kochen einmal, ob Pentolino Meldungen zeigen darf. Später geht es in den Einstellungen. */
+  private askOnce(): void {
+    if (!this.state.settings.notify || load(LS_ASKED, false)) return;
+    persist(LS_ASKED, true);
+    void askNotify().then((state) => { if (state === 'on') this.watch.refresh(); });
+  }
+
+  /** Sagt etwas an. Ist die App nicht zu sehen, steht es zusätzlich als Meldung im System. */
+  private tell(text: string): void {
+    const { voice, notify, speechRate } = this.state.settings;
+    const say = (what: string) => { if (voice) speak(what, this.i18n.locale.voice, speechRate); };
+    if (!notify) return say(text);
+    const { text: all, silent } = this.joiner.add(text);
+    const title = this.session ? this.current?.recipe.title : undefined;
+    void notice(title ?? 'Pentolino', all, silent).then((shown) => {
+      if (!shown) this.joiner.clear();
+      if (this.afterChime) this.afterChime = all;
+      else if (!shown || silent) say(text);
+      else {
+        this.afterChime = all;
+        setTimeout(() => { say(this.afterChime); this.afterChime = ''; }, CHIME_MS);
+      }
+    });
+  }
+
   /** Vom Abschluss zurück zum letzten Schritt. */
   async stepBack(): Promise<void> {
     if (!this.session) return;
@@ -429,7 +477,7 @@ class Store {
       if (typeof params.unit === 'string') params.unit = params.unit === 'g' || params.unit === 'ml' ? i.t(`unit.say.${params.unit}`) : i.unit(params.unit as never);
       if (typeof params.amount === 'number') params.amount = i.num(params.amount, 2); // sonst würde ein Viertel zu „0,3“
       if (typeof params.kind === 'string') params.kind = i.stepName(params.kind);
-      if (this.state.settings.voice) speak(i.t(`say.${e.code}` as MessageKey, params), i.locale.voice, this.state.settings.speechRate);
+      this.tell(i.t(`say.${e.code}` as MessageKey, params));
       buzz(HAPTICS[e.code] ?? 'next');
     } else if (e.type === 'adapted') {
       const g = this.current?.recipe.ingredients.find((x) => x.id === e.ingredient);
@@ -444,6 +492,7 @@ class Store {
 
   /** Befehl ans Gerät. Eine Ablehnung sieht der Nutzer immer, sie verschwindet nie still. */
   async send(cmd: Command): Promise<boolean> {
+    if (cmd.kind === 'start') this.askOnce();
     const r = await link.send(cmd);
     if (!r.ok) {
       this.toast(this.t(r.reason === 'unsupported' && cmd.kind === 'set' && cmd.speed !== undefined ? 'man.speedLive' : `reject.${r.reason}`));
