@@ -184,7 +184,7 @@ export function validateRecipe(input: string | unknown): ValidationResult {
 
       const top = Math.max(typeof s.speed === 'number' ? s.speed : 0, typeof s.ramp_to === 'number' ? s.ramp_to : 0);
       if (typeof t === 'number' && t > LIMITS.hotThresholdC && top > LIMITS.hotSpeedMax) {
-        err('step.speed.hot', `${p}.speed`, { speed: top, temp: t, max: LIMITS.hotSpeedMax });
+        err('step.speed.hot', `${p}.speed`, { speed: top, temp: t, max: maxSpeed(t) });
       } else if (hot && top > LIMITS.hotSpeedMax) {
         warn('step.speed.afterhot', `${p}.speed`, { speed: top });
       }

@@ -26,7 +26,7 @@ export type CookEvent =
 
 export type AnnounceCode =
   | 'weigh' | 'weigh_count' | 'weigh_taste' | 'season' | 'topup' | 'machine' | 'cup_on' | 'cup_off'
-  | 'manual' | 'step_done' | 'finished' | 'lid_open' | 'adapted' | 'too_much' | 'press_start' | 'hold_turbo' | 'already_thick' | 'raise_speed';
+  | 'manual' | 'step_done' | 'finished' | 'lid_open' | 'adapted' | 'too_much' | 'removed' | 'press_start' | 'hold_turbo' | 'already_thick' | 'raise_speed';
 
 export interface CookOptions {
   servings?: number;
@@ -55,6 +55,12 @@ export interface CookView {
   got?: number;
   /** Gramm über dem Ziel, nur in der Phase „over“. */
   excess?: number;
+  /** So viel g wurden seit Schrittbeginn aus dem Topf genommen. „Weiter“ zählt dann ab hier neu. */
+  removed?: number;
+  /** Der Topf steht nicht auf dem Gerät. */
+  potOff?: boolean;
+  /** Restzeit in s, sobald der Maschinenschritt begonnen hat, auch beim Warten nach „Fortsetzen“. */
+  remainingS?: number;
   /** 0–1 für den Ring. */
   progress: number;
   /** false bei Stück, EL, TL, Prise und allem außerhalb des Topfs: dann „Erledigt“ statt Waage. */
@@ -76,6 +82,10 @@ export interface CookView {
 }
 
 const SMOOTH_N = 6;
+/** Ab so viel weniger gilt etwas als herausgenommen, darunter schwankt nur die Waage. */
+const REMOVED_MIN_G = 3;
+/** So weit unter der leeren Waage kommt man nur ohne Topf. */
+const POT_OFF_G = -200;
 
 /** Kann die Waage im Gerät diesen Schritt messen? */
 const onScale = (step: Step, g: ScaledIngredient): boolean => countsAsMass(g.unit) && !('where' in step && !inBowl(step.where));
@@ -103,9 +113,13 @@ export class CookSession {
   private raiseByHand = false;
   private readings: number[] = [];
   private sawRunning = false;
-  /** Die Warnung „zu viel“ wurde in diesem Schritt schon angesagt. */
+  /** Die Warnung „zu viel“ wurde für die Menge, die gerade drin ist, schon angesagt. */
   private warned = false;
+  /** Etwas wurde herausgenommen: Gewicht, seit wann es ruhig steht und ob es schon angesagt wurde. */
+  private low: { g: number; since: number; said: boolean } | null = null;
   private returned = false;
+  /** Nach einer Pause geht es weiter: Es gilt die Restzeit, nicht die volle Zeit. */
+  private resuming = false;
   /** Faktor zu Beginn dieses Schritts. */
   private factorBefore = 1;
   /** Je Schritt: was darin eingefüllt wurde und welcher Faktor vorher galt. Nur so stimmt die Menge nach „Zurück“. */
@@ -178,13 +192,14 @@ export class CookSession {
       if (this.starting) return;
       this.starting = true;
       try {
-        await this.runMachine(this.phase === 'paused');
+        await this.runMachine(this.phase === 'paused' || (this.phase === 'armed' && this.resuming));
       } finally {
         this.starting = false;
       }
       return;
     }
-    if (this.phase === 'running') return;
+    if (this.phase === 'running' || this.potOff()) return;
+    if (this.removed()) return this.recount();
     this.finishStep();
   }
 
@@ -231,6 +246,7 @@ export class CookSession {
     const to = this.index - 1;
     if (!(await this.halt())) return;
     this.remember();
+    this.takeOut();
     this.factor = this.filled.get(to)?.factor ?? this.factor;
     this.enter(to, true);
   }
@@ -248,21 +264,49 @@ export class CookSession {
     this.filled.set(this.index, { got: this.got(), factor: this.factorBefore });
   }
 
+  /** Herausgenommenes gehört zu den vorigen Schritten: dort abziehen, das Letzte zuerst. */
+  private takeOut(): void {
+    let g = this.removed() ?? 0;
+    for (let i = this.index - 1; i >= 0 && g > 0; i--) {
+      const f = this.filled.get(i);
+      if (!f) continue;
+      const cut = Math.min(f.got, g);
+      f.got -= cut;
+      g -= cut;
+    }
+  }
+
+  /** Was herausgenommen wurde, bleibt draußen: Dieser Schritt zählt ab dem jetzigen Gewicht. */
+  private recount(): void {
+    this.takeOut();
+    this.startG = this.contentG();
+    this.low = null;
+    const step = this.steps[this.index];
+    const g = step && 'ingredient' in step ? this.ingredients.get(step.ingredient) : undefined;
+    if (step?.type === 'season') {
+      this.target = seasonGrams(this.startG, step.percent, this.o.saltAdj);
+      this.say('season', { amount: this.target, name: g?.name ?? '' });
+    } else if (step?.type === 'weigh' && g) this.say('weigh', { amount: this.target, unit: g.unit, name: g.name });
+    this.emit();
+  }
+
   view(): CookView {
     const step = this.steps[this.index] ?? null;
     const ing = this.ingredients;
     const all = step && 'ingredient' in step ? ing.get(step.ingredient) : undefined;
     const g = all && step?.type === 'weigh' ? stepIngredient(step, all) : all;
-    const got = this.got();
+    const removed = this.removed();
+    const potOff = this.potOff();
+    const got = removed || potOff ? this.delta() : this.got();
     const measurable = this.kind !== 'weigh' || (g && step ? onScale(step, g) : false);
     const ms = step && isMachineStep(step) ? step : null;
     let progress = 0;
     if (this.phase === 'finished') progress = 1;
-    else if (this.kind === 'weigh' || this.kind === 'season' || this.kind === 'topup') progress = this.target ? Math.min(1, got / this.target) : 0;
+    else if (this.kind === 'weigh' || this.kind === 'season' || this.kind === 'topup') progress = this.target ? Math.min(1, Math.max(0, got) / this.target) : 0;
     else if (ms?.type === 'reduce') {
       const span = Math.max(1, this.startG - (ms.target_g ?? 0));
       progress = Math.min(1, Math.max(0, (this.startG - this.contentG()) / span));
-    } else if (this.st.timerS > 0 && (this.phase === 'running' || this.phase === 'paused')) progress = 1 - this.st.remainingS / this.st.timerS;
+    } else if (this.st.timerS > 0 && (this.phase === 'running' || this.phase === 'paused' || (this.phase === 'armed' && this.resuming))) progress = 1 - this.st.remainingS / this.st.timerS;
     else if (this.phase === 'done') progress = 1;
 
     const view: CookView = {
@@ -274,6 +318,11 @@ export class CookSession {
     if (this.kind === 'weigh' || this.kind === 'season' || this.kind === 'topup') view.target = this.target;
     else if (ms?.type === 'reduce') view.target = ms.target_g;
     if (this.phase === 'over') view.excess = Math.round(got - this.target);
+    if (ms && (this.phase === 'running' || this.phase === 'paused')) view.remainingS = this.st.remainingS;
+    // Beim Fortsetzen wartet das Gerät mit der Restzeit auf den Tastendruck.
+    else if (this.phase === 'armed' && this.resuming && this.st.remainingS > 0) view.remainingS = this.st.remainingS;
+    if (removed) view.removed = removed;
+    if (potOff) view.potOff = true;
     if (ms?.cup) view.cup = ms.cup;
     if (this.raiseByHand && this.phase === 'running' && ms?.ramp_to && this.st.speed < ms.ramp_to) view.raiseTo = ms.ramp_to;
     return view;
@@ -282,7 +331,16 @@ export class CookSession {
   // ——— intern ———
 
   private contentG(): number { return this.st.scaleG; }
-  private got(): number { return Math.max(0, this.st.scaleG - this.startG); }
+  private delta(): number { return this.st.scaleG - this.startG; }
+  private got(): number { return Math.max(0, this.delta()); }
+  /** Zählt die Waage in diesem Schritt gerade mit? */
+  private weighing(): boolean { return this.kind !== 'machine' && this.target > 0 && this.st.connected && this.phase !== 'finished'; }
+  private potOff(): boolean { return this.weighing() && this.st.scaleG <= POT_OFF_G; }
+  /** Beim Auffüllen auf ein Zielgewicht zählt ohnehin alles im Topf, dort gibt es nichts neu zu zählen. */
+  private removed(): number | undefined {
+    const g = Math.round(-this.delta());
+    return this.weighing() && this.kind !== 'topup' && !this.potOff() && g >= REMOVED_MIN_G ? g : undefined;
+  }
   private say(code: AnnounceCode, params: Record<string, string | number> = {}): void { this.o.onEvent({ type: 'announce', code, params }); }
 
   private enter(i: number, returned = false): void {
@@ -297,6 +355,7 @@ export class CookSession {
     this.readings = [];
     this.sawRunning = false;
     this.warned = false;
+    this.low = null;
     const step = this.steps[i];
     const before = step?.type === 'weigh' || step?.type === 'season' ? this.filled.get(i)?.got ?? 0 : 0;
     this.startG = this.contentG() - before;
@@ -369,6 +428,7 @@ export class CookSession {
   private missing(): boolean { return this.got() < weighWindow(this.target, this.o.weighTolerancePct).min; }
 
   private async runMachine(resume: boolean): Promise<void> {
+    this.resuming = resume;
     const step = this.steps[this.index] as MachineStep;
     if (!this.st.lidClosed) {
       this.say('lid_open');
@@ -540,9 +600,14 @@ export class CookSession {
       this.returned = false;
       this.phase = 'filling';
       this.advanceAt = null;
+      this.warned = false;
+      this.watchRemoved(s);
       return;
     }
+    this.low = null;
     const moved = Math.abs(s.scaleG - this.lastG) > 2;
+    // Neue Menge, neue Ansage. Ein Zittern um die Grenze herum zählt nicht.
+    if (moved) this.warned = false;
     const verdictChanged = this.phase === 'over' ? got <= max : (this.phase === 'done' || this.phase === 'ready') && got > max;
     if (this.phase === 'filling' || moved || verdictChanged) {
       this.phase = 'settling';
@@ -564,6 +629,17 @@ export class CookSession {
         this.advanceAt = auto ? now + this.o.advanceDelayS : null;
       }
     } else if (this.phase === 'done' && this.advanceAt !== null && now >= this.advanceAt) this.finishStep();
+  }
+
+  /** Etwas herausgenommen statt eingefüllt: ansagen, sobald die Waage ruhig steht, und nach jeder Änderung neu. */
+  private watchRemoved(s: DeviceStatus): void {
+    const grams = this.removed();
+    if (!grams) this.low = null;
+    else if (!this.low || Math.abs(s.scaleG - this.low.g) > 2) this.low = { g: s.scaleG, since: s.clockS, said: false };
+    else if (!this.low.said && s.clockS - this.low.since >= this.o.settleS) {
+      this.low.said = true;
+      this.say('removed', { grams });
+    }
   }
 
   private stepDone(now: number, stop = false): void {

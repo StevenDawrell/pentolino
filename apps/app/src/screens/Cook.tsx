@@ -49,7 +49,7 @@ export function Cook() {
     big = i.num(v.contentG);
     sub = t('cook.reduceTo', { target: i.num(ms.target_g ?? 0) });
   } else if (ms) {
-    big = v.phase === 'running' || v.phase === 'paused' ? i.time(s.status.remainingS) : v.phase === 'done' ? '✓' : i.time(ms.time_s);
+    big = v.remainingS !== undefined ? i.time(v.remainingS) : v.phase === 'done' ? '✓' : i.time(ms.time_s);
     sub = s.status.running ? `${i.num(s.status.tempC)} °C` : '';
   }
 
@@ -59,8 +59,13 @@ export function Cook() {
     v.kind === 'machine'
       ? v.phase === 'running' ? t('cook.pause') : v.phase === 'paused' ? t('cook.resume') : v.phase === 'armed' ? t('cook.resend') : v.phase === 'done' ? (waits ? t('cook.next') : '✓') : t('cook.start')
       : v.phase === 'over' ? t('cook.overNext')
+    : v.removed ? t('cook.recount')
     : v.kind === 'manual' || !v.measurable ? t('cook.doneBtn') : t('cook.next');
   const onGo = () => (v.phase === 'running' ? void store.session?.pause() : void store.session?.confirm());
+  // Stimmt die Menge nicht, steht das direkt über den Tasten und ist auch auf kleinen Bildschirmen zu sehen.
+  const scaleHint = v.potOff ? t('cook.potOff')
+    : v.removed ? t('cook.removed', { grams: v.removed })
+    : v.phase === 'over' ? t('cook.over', { excess: v.excess ?? 0 }) : '';
   const adapt = s.adapted && v.factor !== 1 ? s.adapted : null;
 
   return (
@@ -85,11 +90,10 @@ export function Cook() {
             </div>
           </div>
         ) : null}
-        <span class="sub">{note(v.kind, step, v)}</span>
+        {!scaleHint && <span class="sub">{note(v.kind, step, v)}</span>}
         {step?.type === 'weigh' && step.where && <div class="hint blue">{t(`cook.where.${step.where}`)}</div>}
         {!s.status.connected && <div class="hint" role="alert">{t('reject.not_connected')}</div>}
         {isMachineError(s.status.error) && <div class="hint" role="alert">{t(`err.${s.status.error}`)}</div>}
-        {v.phase === 'over' && <div class="hint" role="alert">{t('cook.over', { excess: v.excess ?? 0 })}</div>}
         {weighLike && v.measurable && v.phase === 'ready' && <div class="hint blue">{t('cook.weighOk')}</div>}
         {waits && <div class="hint blue">{t('cook.doneNext')}</div>}
         {v.returned && v.kind === 'machine' && v.phase === 'ready' && <div class="hint">{t('cook.returned')}</div>}
@@ -102,11 +106,12 @@ export function Cook() {
         )}
         <div class="dock steps">
           {v.phase === 'armed' && <div class="hint blue press" role="alert">{step?.type === 'turbo' ? t('cook.holdTurbo', { seconds: step.time_s }) : t(v.status.awaitingStart === false ? 'cook.startExpired' : 'cook.pressStart')}</div>}
+          {scaleHint && <div class="hint press still" role="alert">{scaleHint}</div>}
           {v.raiseTo && <div class="hint blue press" role="alert">{t('cook.raiseSpeed', { speed: v.raiseTo })}</div>}
           <button type="button" class="ghost step" disabled={!v.canBack} aria-label={t('cook.back')} title={t('cook.back')} onClick={() => void store.session?.back()}>
             <IconBack /><span>{t('cook.backShort')}</span>
           </button>
-          <button type="button" class={`go${v.phase === 'running' ? ' pause' : ''}`} disabled={v.phase === 'done' && v.kind === 'machine' && !waits} onClick={onGo}>{goLabel}</button>
+          <button type="button" class={`go${v.phase === 'running' ? ' pause' : ''}`} disabled={(v.phase === 'done' && v.kind === 'machine' && !waits) || v.potOff} onClick={onGo}>{goLabel}</button>
           <button type="button" class="ghost step" aria-label={t('cook.skip')} onClick={() => void store.session?.skip()}><IconSkip /><span>{t('cook.skip')}</span></button>
         </div>
         {/* Demo-Modus: Simulator-Hände (Einfüllen, Deckel) */}

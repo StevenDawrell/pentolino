@@ -252,8 +252,8 @@ select{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--
 .wlan-net.on{border-color:var(--acc);background:var(--hintbg)}
 .wlan-ssid{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .wlan-sec{font-size:12px;color:var(--muted);flex:none}
-.wlan-lock{width:13px;height:13px;flex:none;border:2px solid var(--muted);border-radius:3px;border-top:0;position:relative}
-.wlan-lock::before{content:'';position:absolute;left:1px;top:-6px;width:7px;height:7px;border:2px solid var(--muted);border-bottom:0;border-radius:4px 4px 0 0}
+.wlan-lock{width:14px;height:10px;margin-top:6px;flex:none;background:var(--muted);border-radius:3px;position:relative}
+.wlan-lock::before{content:'';box-sizing:border-box;position:absolute;left:2px;top:-7px;width:10px;height:8px;border:2px solid var(--muted);border-bottom:0;border-radius:5px 5px 0 0}
 .wlan-sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}
 .wlan-sig i{width:4px;background:var(--div);border-radius:1px}
 .wlan-sig i:nth-child(1){height:6px}.wlan-sig i:nth-child(2){height:11px}.wlan-sig i:nth-child(3){height:16px}
@@ -288,6 +288,7 @@ select{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--
 /* „Drücke die Start-Taste“ klebt am Hauptknopf und ist so immer im Bild. */
 .dock:has(.press){flex-wrap:wrap}
 .press{flex:1 0 100%;text-align:center;font-size:17px;font-weight:700;animation:press 1.2s ease-in-out infinite}
+.press.still{animation:none;font-size:15px;padding:8px 12px}
 @keyframes press{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--blue) 35%,transparent)}}
 
 /* Kochen: Schritt und „Automatisch weiter“ in einer Zeile, „Zurück“ und „Überspringen“ neben dem Hauptknopf */

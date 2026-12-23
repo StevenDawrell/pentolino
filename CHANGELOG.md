@@ -2,6 +2,20 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [0.7.2] - 2026-12-23
+
+### Neu
+
+- **Etwas herausgenommen statt eingefüllt:** Der Ring zeigt jetzt das Minus, und die App sagt an, wie viel fehlt. Zurücklegen, oder mit „Ab hier zählen“ ab dem jetzigen Gewicht weitermachen. Steht der Topf nicht auf dem Gerät, bittet die App darum, ihn wieder einzusetzen.
+
+### Behoben
+
+- Die Ansage „zu viel“ kommt nach jeder Änderung der Menge wieder, nicht nur beim ersten Mal.
+- Nach „Fortsetzen“ steht gleich die Restzeit in der App und nicht kurz wieder die volle Zeit.
+- „Zurück“ zeigt im vorigen Schritt, was noch im Topf ist, auch wenn inzwischen etwas herausgenommen wurde.
+- Die Rezeptprüfung nennt bei Hitze die richtige Höchststufe 3.
+- Das Schloss in der WLAN-Liste sitzt wieder richtig.
+
 ## [0.7.1] - 2026-12-22
 
 ### Neu

@@ -220,6 +220,78 @@ describe('Waage: Toleranz', () => {
     expect(s.index).toBe(1);
   });
 
+  it('warnt nach jedem neuen Zuviel, nicht nur beim ersten Mal', async () => {
+    const { s, add, wait, warnings } = await start();
+    add(60); wait(6);
+    add(-20); wait(6);
+    expect(s.phase).toBe('filling');
+    add(20); wait(20);
+    expect(warnings).toEqual([10, 10]);
+    add(-4); wait(20); // weniger, aber immer noch zu viel
+    expect(warnings).toEqual([10, 10, 6]);
+  });
+
+  it('kurz in den erlaubten Bereich und wieder zu viel: warnt auch dann neu', async () => {
+    const { add, wait, warnings } = await start();
+    add(60); wait(6);
+    add(-8); wait(1);
+    add(8); wait(20);
+    expect(warnings).toEqual([10, 10]);
+  });
+
+  /** 50 g Mehl sind drin, Zucker ist dran. */
+  async function second() {
+    const link = new SimLink({ autoTick: false });
+    await link.connect();
+    const said: string[] = [];
+    const s = new CookSession(recipe, link, { onEvent: (e) => { if (e.type === 'announce') said.push(`${e.code} ${e.params.grams ?? e.params.amount ?? ''}`.trim()); } });
+    await s.start();
+    const add = (g: number) => link.hands((sim) => sim.addContent(g));
+    const wait = (n: number) => { for (let i = 0; i < n; i++) link.tick(1); };
+    add(50); wait(6);
+    expect(s.index).toBe(1);
+    said.length = 0;
+    return { s, add, wait, said };
+  }
+
+  it('etwas herausgenommen: zeigt das Minus, sagt es an und zählt nach dem Zurücklegen weiter', async () => {
+    const { s, add, wait, said } = await second();
+    add(-20); wait(20);
+    expect(s.view()).toMatchObject({ got: -20, removed: 20, progress: 0, phase: 'filling' });
+    expect(said).toEqual(['removed 20']);
+    add(20); wait(2);
+    expect(s.view().removed).toBeUndefined();
+    add(-10); wait(6);
+    expect(said).toEqual(['removed 20', 'removed 10']);
+    add(110); wait(6);
+    expect(s.phase).toBe('finished');
+  });
+
+  it('„Ab hier zählen“ lässt das Herausgenommene draußen, auch für „Zurück“', async () => {
+    const { s, add, wait, said } = await second();
+    add(-20); wait(6);
+    await s.confirm();
+    expect(s.index).toBe(1);
+    expect(s.view()).toMatchObject({ got: 0, target: 100 });
+    expect(said).toEqual(['removed 20', 'weigh 100']);
+    await s.back();
+    expect(s.view()).toMatchObject({ index: 0, got: 30, target: 50 });
+  });
+
+  it('herausgenommen und „Zurück“: Der vorige Schritt zeigt, was wirklich drin ist', async () => {
+    const { s, add, wait } = await second();
+    add(-20); wait(2);
+    await s.back();
+    expect(s.view()).toMatchObject({ index: 0, got: 30 });
+  });
+
+  it('Schwanken der Waage ist kein Herausnehmen', async () => {
+    const { s, add, wait, said } = await second();
+    add(-2); wait(20);
+    expect(s.view()).toMatchObject({ got: 0 });
+    expect(said).toEqual([]);
+  });
+
   it('6 g zu viel: „Trotzdem weiter“ bestätigt', async () => {
     const { s, add, wait } = await start();
     add(56);
@@ -303,6 +375,18 @@ describe('Echtes Gerät: Start per Taste', () => {
     link.tick(10);
     await send({ kind: 'pause' });
     expect(s.phase).toBe('paused');
+    const left = s.view().remainingS!;
+    expect(left).toBeLessThan(60);
+    // Fortsetzen, auch ein zweites Mal: bis zum Tastendruck steht die Restzeit da, nicht die volle Zeit.
+    const sent: string[] = [];
+    const armed = link.send;
+    link.send = async (c: Command) => { sent.push(c.kind); return armed(c); };
+    for (let i = 0; i < 2; i++) {
+      await s.confirm();
+      expect(s.view()).toMatchObject({ phase: 'armed', remainingS: left });
+      expect(s.view().progress).toBeGreaterThan(0);
+    }
+    expect(sent).toEqual(['start', 'start']);
     await send({ kind: 'start' });
     link.tick(60);
     link.tick(2);
