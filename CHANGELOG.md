@@ -2,11 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [0.7.4] - 2026-12-23
 
 ### Neu
 
-- **Handy weglegen beim Kochen (Android-App):** Die Restzeit steht oben in der Statusleiste und auf dem Sperrbildschirm. Bluetooth, Ansagen und Meldungen laufen auch bei gesperrtem Handy weiter, zum Beispiel wenn die Zeit um ist oder der nächste Schritt dran ist.
+- **Handy weglegen beim Kochen (Android-App):** Die Restzeit steht oben in der Statusleiste und auf dem Sperrbildschirm. Bluetooth, Ansagen und Meldungen laufen auch bei gesperrtem Handy weiter, zum Beispiel wenn die Zeit um ist oder der nächste Schritt dran ist. Geprüft im Emulator, mit echtem Gerät noch nicht.
 - **Meldungen vom System am PC (HTML-Version):** Ist ein anderes Fenster vorn, meldet sich Pentolino über Windows, macOS oder Linux. Die Restzeit steht im Titel des Tabs.
 - Störungen und eine verlorene Verbindung werden jetzt auch angesagt, ebenso das Ende der Zeit bei *Manuell*.
 - Das alles lässt sich unter *Einstellungen → Allgemein* mit einem Schalter abstellen.
