@@ -256,7 +256,7 @@ export const en: Messages = {
   'live.news': 'Cooking alerts',
   'set.notify': 'Keep running and alert in the background',
   'set.notifyApp': 'Time left in the status bar, plus alerts and announcements, even when the phone is locked.',
-  'set.notifyWeb': 'System notifications while another window is in front. Pentolino has to stay open.',
+  'set.notifyWeb': 'System notifications while another window is in front. Pentolino has to stay open, and your system has to allow notifications from the browser.',
   'set.notifyPhone': 'System notifications as long as the browser keeps running. With the phone locked, this only works in the Android app.',
   'set.notifyAllow': 'Allow notifications',
   'set.notifyBlocked': 'Your browser blocks notifications. Tap the icon to the left of the address and allow them.',

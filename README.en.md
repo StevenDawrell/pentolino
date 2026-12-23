@@ -86,6 +86,7 @@ On first start Pentolino follows your system: Dark or Apricot. Switch any time u
 
 - **Hands-free flow:** Pentolino says what goes in next. Once the scale settles, it moves on by itself. If there is too much, it warns you and waits.
 - **Your pace:** switch off “Auto-continue” while cooking, and go “Back” to the previous step.
+- **Put the phone away:** the Android app shows the time left in the status bar and on the lock screen, and it notifies and speaks even when the phone is locked. In Chrome or Edge on a PC, the tab title shows the time left and system notifications appear as long as Pentolino stays open. In a phone browser this only works while the browser keeps running.
 - **Shopping list:** adds up the ingredients of several recipes.
 - **Back up and transfer:** everything in one file that works on phone, tablet and PC.
 - **Rescaling:** amounts, step texts and target weights follow the number of servings, and the rest adapts if you add too much of the main ingredient.
@@ -105,6 +106,7 @@ On first start Pentolino follows your system: Dark or Apricot. Switch any time u
 | Start | ✅ settings from the app, confirmed on the machine |
 | Turbo | ✅ hold the button on the machine, the app notices |
 | Heating and a complete recipe on the machine | ✅ checked on a real machine |
+| Time left, notifications and announcements with the phone locked | 🟡 checked in the emulator, not yet with a real machine |
 | Changing settings while running | ⬜ only possible on the machine, checked on a real machine |
 | Changing and removing the machine's Wi-Fi over Bluetooth | ✅ checked on a real machine |
 | FR, IT, ES and EN translations | 🟡 machine-translated |

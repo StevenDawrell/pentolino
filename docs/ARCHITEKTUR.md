@@ -49,6 +49,16 @@ apps/app ──► @pentolino/cook ──► @pentolino/device (DeviceLink)
 - **Server:** nur mit Schlüssel, standardmäßig nur auf diesem Rechner erreichbar. Warum, steht in [`packages/server/README.md`](../packages/server/README.md).
 - **App-Auslieferung:** strenge Content-Security-Policy; der Service Worker lädt beim ersten Öffnen alle Dateien (`apps/app/offline.ts`).
 
+## Im Hintergrund
+
+`Watch` (`apps/app/src/live.ts`) verfolgt Koch-Engine und Gerätestatus und entscheidet, was als Status dasteht und was gemeldet wird. Wie es angezeigt wird, steckt in `notify.ts`: einmal für Browser, einmal unter `native/` für Android.
+
+- **Status:** Schritt, Restzeit und Fortschritt. Neu gesendet wird nur, wenn sich etwas ändert, spätestens alle 2 Minuten. Nach 30 Minuten ohne laufendes Gerät und ohne neuen Schritt endet der Status, damit der Akku hält.
+- **Meldungen:** jede Ansage, dazu Störungen, eine seit 15 s verlorene Verbindung und das Ende der Zeit bei *Manuell*. Sie erscheinen nur, wenn die App nicht zu sehen ist. Was kurz nacheinander passiert, steht in einer Meldung. Gesprochen wird nach dem Meldungston.
+- **Android:** `LivePlugin` zeigt die Restzeit an, ab Android 16 als Live-Aktualisierung mit laufender Uhr, davor als Minutenzahl im Symbol der Statusleiste. `CookService` ist ein Vordergrunddienst vom Typ `connectedDevice`. Er und eine Wachsperre laufen nur, solange der Status steht.
+- **`LiveWebView`:** Chromium bremst verdeckte Seiten, und nach etwa 5 Minuten kommen dort keine Bluetooth-Meldungen mehr an. Solange der Status steht, gilt die Seite deshalb weiter als sichtbar. `document.hidden` bleibt dann `false`; ob die App zu sehen ist, weiß nur `LivePlugin`.
+- **Browser:** Meldungen kommen über den Service Worker, bei `pentolino.html` als Datei direkt. Zeitgeber laufen in verdeckten Tabs nur noch einmal pro Minute, deshalb fragt `BleLink` die Waage auch im Takt der Gerätemeldungen ab. Sperrt sich das Handy, hält das System den Browser an.
+
 ## Simulator (`@pentolino/device`)
 
 Ein kleines physikalisches Modell des Compact mit diesen Werten:

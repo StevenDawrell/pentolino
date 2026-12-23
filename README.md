@@ -96,6 +96,17 @@ Die App sagt, was als Nächstes in den Topf kommt. Du füllst ein, die Waage zä
 - **Würzen in Prozent:** Salz passt zur Menge, die wirklich im Topf ist.
 - **Lernt mit:** Ein Tipp auf „zu dünn“ oder „zu salzig“, und das nächste Mal wird besser.
 
+### 🔔 Handy weglegen
+Pentolino behält das Gerät im Blick, auch wenn du etwas anderes machst.
+
+| | Restzeit | Meldung und Ansage |
+|---|---|---|
+| Android-App | in der Statusleiste und auf dem Sperrbildschirm | ✅ auch bei gesperrtem Handy |
+| Chrome oder Edge am PC | im Titel des Tabs | ✅ solange Pentolino offen ist |
+| Browser am Handy | im Titel des Tabs | nur solange der Browser weiterläuft |
+
+Gemeldet wird, was dich braucht: der nächste Schritt, das Ende der Zeit, eine Störung oder eine verlorene Verbindung. Abschalten lässt es sich unter *Einstellungen → Allgemein*.
+
 ### 📋 Rezepte aus dem Netz
 Rezepttext kopieren, einfügen, fertig. Pentolino erkennt Zutaten, Mengen, Zeiten, Temperaturen und Stufen und macht daraus geführte Schritte. In der Android-App teilst du die Seite einfach an Pentolino, am PC kopiert ein Lesezeichen sie mit einem Klick. [So funktioniert der Import](docs/REZEPT-IMPORT.md)
 
@@ -119,6 +130,7 @@ Deutsch, Französisch, Italienisch, Spanisch und Englisch, mit regionalen Varian
 | Start | ✅ Werte aus der App, Bestätigung am Gerät |
 | Turbo | ✅ Taste am Gerät halten, die App erkennt es |
 | Heizen und ganzes Rezept am Gerät | ✅ am echten Gerät geprüft |
+| Restzeit, Meldungen und Ansagen bei gesperrtem Handy | 🟡 im Emulator geprüft, mit echtem Gerät noch nicht |
 | Werte im laufenden Betrieb ändern | ⬜ nur am Gerät möglich, am echten Gerät geprüft |
 | WLAN des Geräts per Bluetooth ändern und entfernen | ✅ am echten Gerät geprüft |
 | Übersetzungen FR, IT, ES, EN | 🟡 maschinell übersetzt |

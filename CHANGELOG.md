@@ -6,6 +6,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Neu
 
+- **Handy weglegen beim Kochen (Android-App):** Die Restzeit steht oben in der Statusleiste und auf dem Sperrbildschirm. Bluetooth, Ansagen und Meldungen laufen auch bei gesperrtem Handy weiter, zum Beispiel wenn die Zeit um ist oder der nächste Schritt dran ist.
+- **Meldungen vom System am PC (HTML-Version):** Ist ein anderes Fenster vorn, meldet sich Pentolino über Windows, macOS oder Linux. Die Restzeit steht im Titel des Tabs.
+- Störungen und eine verlorene Verbindung werden jetzt auch angesagt, ebenso das Ende der Zeit bei *Manuell*.
+- Das alles lässt sich unter *Einstellungen → Allgemein* mit einem Schalter abstellen.
 - **Dampfgaren sagt, dass es noch aufheizt:** Der Compact heizt erst auf, meist rund 10 Minuten, und zählt die Zeit erst danach herunter, auch wenn schon 120 °C angezeigt werden. Solange zeigt die App „heizt auf“ und meldet sich, wenn die Zeit losläuft.
 
 ### Behoben

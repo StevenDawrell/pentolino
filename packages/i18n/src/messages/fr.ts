@@ -256,7 +256,7 @@ export const fr: Messages = {
   'live.news': 'Alertes de cuisson',
   'set.notify': 'Continuer et prévenir en arrière-plan',
   'set.notifyApp': 'Temps restant dans la barre d’état, alertes et annonces, même quand le téléphone est verrouillé.',
-  'set.notifyWeb': 'Notifications du système quand une autre fenêtre est devant. Pentolino doit rester ouvert.',
+  'set.notifyWeb': 'Notifications du système quand une autre fenêtre est devant. Pentolino doit rester ouvert et ton système doit autoriser les notifications du navigateur.',
   'set.notifyPhone': 'Notifications du système tant que le navigateur continue de tourner. Téléphone verrouillé, cela ne marche qu’avec l’application Android.',
   'set.notifyAllow': 'Autoriser les notifications',
   'set.notifyBlocked': 'Ton navigateur bloque les notifications. Touche l’icône à gauche de l’adresse et autorise-les.',

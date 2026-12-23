@@ -256,7 +256,7 @@ export const it: Messages = {
   'live.news': 'Avvisi di cottura',
   'set.notify': 'Continuare e avvisare in background',
   'set.notifyApp': 'Tempo rimasto nella barra di stato, avvisi e annunci, anche con il telefono bloccato.',
-  'set.notifyWeb': 'Notifiche di sistema quando un’altra finestra è davanti. Pentolino deve restare aperto.',
+  'set.notifyWeb': 'Notifiche di sistema quando un’altra finestra è davanti. Pentolino deve restare aperto e il sistema deve consentire le notifiche del browser.',
   'set.notifyPhone': 'Notifiche di sistema finché il browser resta attivo. Con il telefono bloccato funziona solo con l’app Android.',
   'set.notifyAllow': 'Consenti le notifiche',
   'set.notifyBlocked': 'Il browser blocca le notifiche. Tocca l’icona a sinistra dell’indirizzo e consentile.',

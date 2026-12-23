@@ -255,7 +255,7 @@ export const de = {
   'live.news': 'Meldungen beim Kochen',
   'set.notify': 'Im Hintergrund weiterlaufen und melden',
   'set.notifyApp': 'Restzeit in der Statusleiste, dazu Meldungen und Ansagen, auch bei gesperrtem Handy.',
-  'set.notifyWeb': 'Meldungen vom System, wenn ein anderes Fenster vorn ist. Pentolino muss dafür offen bleiben.',
+  'set.notifyWeb': 'Meldungen vom System, wenn ein anderes Fenster vorn ist. Pentolino muss dafür offen bleiben, und dein System muss Benachrichtigungen des Browsers zulassen.',
   'set.notifyPhone': 'Meldungen vom System, solange der Browser weiterläuft. Bei gesperrtem Handy geht das nur mit der Android-App.',
   'set.notifyAllow': 'Meldungen erlauben',
   'set.notifyBlocked': 'Dein Browser blockiert die Meldungen. Tippe links neben der Adresse auf das Symbol und erlaube Benachrichtigungen.',
