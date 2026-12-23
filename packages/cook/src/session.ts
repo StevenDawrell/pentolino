@@ -26,7 +26,8 @@ export type CookEvent =
 
 export type AnnounceCode =
   | 'weigh' | 'weigh_count' | 'weigh_taste' | 'season' | 'topup' | 'machine' | 'cup_on' | 'cup_off'
-  | 'manual' | 'step_done' | 'finished' | 'lid_open' | 'adapted' | 'too_much' | 'removed' | 'press_start' | 'hold_turbo' | 'already_thick' | 'raise_speed';
+  | 'manual' | 'step_done' | 'finished' | 'lid_open' | 'adapted' | 'too_much' | 'removed' | 'press_start' | 'hold_turbo' | 'already_thick' | 'raise_speed'
+  | 'steam_heating' | 'steam_ready';
 
 export interface CookOptions {
   servings?: number;
@@ -61,6 +62,8 @@ export interface CookView {
   potOff?: boolean;
   /** Restzeit in s, sobald der Maschinenschritt begonnen hat, auch beim Warten nach „Fortsetzen“. */
   remainingS?: number;
+  /** Dampfgaren: Das Gerät läuft, zählt aber noch nicht herunter. */
+  heating?: boolean;
   /** 0–1 für den Ring. */
   progress: number;
   /** false bei Stück, EL, TL, Prise und allem außerhalb des Topfs: dann „Erledigt“ statt Waage. */
@@ -86,6 +89,8 @@ const SMOOTH_N = 6;
 const REMOVED_MIN_G = 3;
 /** So lange muss die Waage dafür ruhig stehen, damit ein Rütteln am Topf nicht zählt. */
 const REMOVED_REST_S = 1.5;
+/** Der Compact meldet die Restzeit jede Sekunde. Steht sie beim Dampfgaren so lange, heizt er noch auf. */
+const STEAM_STILL_S = 4;
 /** So weit unter der leeren Waage kommt man nur ohne Topf. */
 const POT_OFF_G = -200;
 
@@ -121,6 +126,9 @@ export class CookSession {
   private low: { g: number; since: number } | null = null;
   /** Gewicht zu Beginn des Schritts, wenn danach etwas herausgenommen wurde. */
   private outFrom: number | null = null;
+  /** Dampfgaren: Restzeit und seit wann sie steht. */
+  private still: { left: number; since: number } | null = null;
+  private heating = false;
   private returned = false;
   /** Nach einer Pause geht es weiter: Es gilt die Restzeit, nicht die volle Zeit. */
   private resuming = false;
@@ -323,6 +331,7 @@ export class CookSession {
     // Beim Fortsetzen wartet das Gerät mit der Restzeit auf den Tastendruck.
     else if (this.phase === 'armed' && this.resuming && this.st.remainingS > 0) view.remainingS = this.st.remainingS;
     if (this.outFrom !== null && this.phase === 'filling' && !potOff) view.removed = Math.round(this.outFrom - this.startG);
+    if (this.heating && this.phase === 'running') view.heating = true;
     if (potOff) view.potOff = true;
     if (ms?.cup) view.cup = ms.cup;
     if (this.raiseByHand && this.phase === 'running' && ms?.ramp_to && this.st.speed < ms.ramp_to) view.raiseTo = ms.ramp_to;
@@ -358,6 +367,8 @@ export class CookSession {
     this.warned = false;
     this.low = null;
     this.outFrom = null;
+    this.still = null;
+    this.heating = false;
     const step = this.steps[i];
     const before = step?.type === 'weigh' || step?.type === 'season' ? this.filled.get(i)?.got ?? 0 : 0;
     this.startG = this.contentG() - before;
@@ -587,6 +598,27 @@ export class CookSession {
       // Meldet das Gerät „steht“ einen Moment vor „Zeit abgelaufen“, sah das Ende kurz wie eine Pause aus.
       this.stepDone(now);
     } else if (this.phase === 'done' && this.advanceAt !== null && now >= this.advanceAt) this.enter(this.index + 1);
+    this.watchSteam(s);
+  }
+
+  /**
+   * Beim Dampfgaren heizt das Gerät erst auf und hält die Zeit so lange an, auch noch eine Weile
+   * nach Erreichen der 120 °C. Das sieht aus wie ein Hänger, deshalb sagt die App es dazu.
+   */
+  private watchSteam(s: DeviceStatus): void {
+    if (this.phase !== 'running' || this.steps[this.index]?.type !== 'steam' || !s.connected || !s.running || s.remainingS <= 0) {
+      this.still = null;
+      this.heating = false;
+    } else if (s.remainingS !== this.still?.left) {
+      if (this.heating && this.still && s.remainingS < this.still.left) {
+        this.heating = false;
+        this.say('steam_ready');
+      }
+      this.still = { left: s.remainingS, since: s.clockS };
+    } else if (!this.heating && s.clockS - this.still.since >= STEAM_STILL_S) {
+      this.heating = true;
+      this.say('steam_heating');
+    }
   }
 
   /**

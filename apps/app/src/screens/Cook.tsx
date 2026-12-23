@@ -50,7 +50,7 @@ export function Cook() {
     sub = t('cook.reduceTo', { target: i.num(ms.target_g ?? 0) });
   } else if (ms) {
     big = v.remainingS !== undefined ? i.time(v.remainingS) : v.phase === 'done' ? '✓' : i.time(ms.time_s);
-    sub = s.status.running ? `${i.num(s.status.tempC)} °C` : '';
+    sub = v.heating ? t('cook.heating', { temp: i.num(s.status.tempC) }) : s.status.running ? `${i.num(s.status.tempC)} °C` : '';
   }
 
   // Programm fertig und „Automatisch weiter“ aus: Der Knopf wartet auf den Nutzer.
@@ -105,6 +105,7 @@ export function Cook() {
         <div class="dock steps">
           {v.phase === 'armed' && <div class="hint blue press" role="alert">{step?.type === 'turbo' ? t('cook.holdTurbo', { seconds: step.time_s }) : t(v.status.awaitingStart === false ? 'cook.startExpired' : 'cook.pressStart')}</div>}
           {scaleHint && <div class="hint press still" role="alert">{scaleHint}</div>}
+          {v.heating && <div class="hint blue press still" role="status">{t('cook.steamWait')}</div>}
           {v.raiseTo && <div class="hint blue press" role="alert">{t('cook.raiseSpeed', { speed: v.raiseTo })}</div>}
           <button type="button" class="ghost step" disabled={!v.canBack} aria-label={t('cook.back')} title={t('cook.back')} onClick={() => void store.session?.back()}>
             <IconBack /><span>{t('cook.backShort')}</span>

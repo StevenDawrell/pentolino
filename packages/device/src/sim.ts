@@ -190,7 +190,8 @@ export class SimulatedCompact {
 
     if (this.running) {
       this.speed = this.allowedSpeed();
-      if (this.timerS > 0) {
+      // Wie am Gerät: Beim Dampfgaren zählt die Zeit erst, wenn es kocht.
+      if (this.timerS > 0 && (this.mode !== 'steam' || this.tempC >= BOIL_C - 0.5)) {
         this.remainingS -= h;
         if (this.remainingS <= 0) {
           this.remainingS = 0;

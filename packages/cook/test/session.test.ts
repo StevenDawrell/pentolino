@@ -607,3 +607,67 @@ describe('Schritt zurück', () => {
     expect(s.index).toBe(1);
   });
 });
+
+describe('Dampfgaren: erst aufheizen, dann zählen', () => {
+  const setup = async (type: 'steam' | 'cook' = 'steam', ambientC = 22) => {
+    const link = new SimLink({ autoTick: false, ambientC });
+    await link.connect();
+    link.hands((x) => x.addContent(1000));
+    const events: CookEvent[] = [];
+    const step = type === 'steam' ? { type, time_s: 600 } as const : { type, time_s: 600, temp_c: 100, speed: 1 } as const;
+    const s = new CookSession({ schema: 'mc-compact-recipe/1', title: 'T', servings: 1, ingredients: [], steps: [step] }, link, { onEvent: (e) => events.push(e) });
+    await s.start();
+    await s.confirm();
+    const said = (code: string) => events.filter((e) => e.type === 'announce' && e.code === code).length;
+    const run = (seconds: number) => { for (let i = 0; i < seconds; i++) link.tick(1); };
+    return { link, s, said, run };
+  };
+
+  it('sagt, dass die Zeit noch steht, und meldet sich einmal, wenn sie losläuft', async () => {
+    const { s, said, run } = await setup();
+    run(3);
+    expect(s.view().heating).toBeUndefined();
+    run(60);
+    expect(s.view()).toMatchObject({ phase: 'running', heating: true, remainingS: 600 });
+    expect([said('steam_heating'), said('steam_ready')]).toEqual([1, 0]);
+    while (s.view().heating) run(1);
+    expect(s.view().remainingS).toBeLessThan(600);
+    run(60);
+    expect([said('steam_heating'), said('steam_ready')]).toEqual([1, 1]);
+    run(600);
+    expect(s.phase).toBe('finished');
+  });
+
+  it('Wasser kocht schon: Zählt die Zeit gleich, gibt es keinen Hinweis', async () => {
+    const { s, said, run } = await setup('steam', 99.4);
+    run(30);
+    expect(s.view().remainingS).toBeLessThan(600);
+    expect(s.view().heating).toBeUndefined();
+    expect([said('steam_heating'), said('steam_ready')]).toEqual([0, 0]);
+  });
+
+  it('andere Programme bekommen den Hinweis nie', async () => {
+    const { s, said, run } = await setup('cook');
+    run(120);
+    expect(s.view().heating).toBeUndefined();
+    expect(said('steam_heating')).toBe(0);
+  });
+
+  it('nach einer Pause oder einem Verbindungsabbruch beginnt das Warten neu', async () => {
+    const { link, s, said, run } = await setup();
+    run(10);
+    expect(s.view().heating).toBe(true);
+    await s.pause();
+    expect(s.view().heating).toBeUndefined();
+    await s.confirm();
+    run(2);
+    expect(s.view().heating).toBeUndefined();
+    run(5);
+    expect(s.view().heating).toBe(true);
+    await link.disconnect();
+    expect(s.view().heating).toBeUndefined();
+    await link.connect();
+    expect(s.view().heating).toBeUndefined();
+    expect(said('steam_ready')).toBe(0);
+  });
+});
