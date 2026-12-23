@@ -35,11 +35,13 @@ Guided cooking with a scale and spoken steps. Direct Bluetooth connection, no ac
 
 You start every machine step with the flashing Start button on the machine. Without a machine, use the demo under *Settings → Device*.
 
-<p align="center">
-  <img src="docs/media/phone-connect.png" width="30%" alt="Connection guide showing which buttons to press">
-  <img src="docs/media/phone-weigh.png" width="30%" alt="Weighing on a phone: 350 of 500 g">
-  <img src="docs/media/phone-manual.png" width="30%" alt="Manual control on a phone: 64 °C, target 90 °C, 3:25 left, speed 2">
-</p>
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top"><img src="docs/media/phone-connect.png" width="100%" alt="Connection guide showing which buttons to press"><br><sub><b>Connect</b><br>The app shows which button to press</sub></td>
+    <td width="33%" align="center" valign="top"><img src="docs/media/phone-overview.png" width="100%" alt="Recipe overview with servings and ingredients"><br><sub><b>Open a recipe</b><br>Pick the servings, get the ingredients ready</sub></td>
+    <td width="33%" align="center" valign="top"><img src="docs/media/phone-weigh.png" width="100%" alt="Weighing on a phone: 350 of 500 g of pumpkin"><br><sub><b>Fill</b><br>The ring follows the scale</sub></td>
+  </tr>
+</table>
 
 | Device | Recipes and demo | Bluetooth to the compact |
 |---|---|---|
@@ -49,7 +51,38 @@ You start every machine step with the flashing Start button on the machine. With
 | Google TV | app checked in the emulator | with the app, not checked yet |
 | iPhone, iPad | should work | ❌ browsers there have no Bluetooth |
 
+## 🎨 Four themes, light and dark
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/media/desktop-dark.png" width="100%" alt="Theme Dark: weighing on a PC"><br>🌙 <b>Dark</b></td>
+    <td width="50%" align="center"><img src="docs/media/desktop-apri.png" width="100%" alt="Theme Apricot: weighing on a PC"><br>☀️ <b>Apricot</b> · light</td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/media/desktop-salbei.png" width="100%" alt="Theme Eggshell &amp; sage: weighing on a PC"><br>☀️ <b>Eggshell &amp; sage</b> · light</td>
+    <td width="50%" align="center"><img src="docs/media/desktop-markt.png" width="100%" alt="Theme Market blue: weighing on a PC"><br>☀️ <b>Market blue</b> · light</td>
+  </tr>
+</table>
+
+On first start Pentolino follows your system: Dark or Apricot. Switch any time under *Settings → Appearance*. The layout adapts to phone, tablet and PC, upright and sideways.
+
+<p align="center">
+  <img src="docs/media/phone-themes.png" width="25%" alt="Theme picker on a phone with previews of all four themes">
+  <img src="docs/media/landscape-weigh.png" width="70%" alt="Weighing on a phone held sideways, eggshell and sage theme">
+</p>
+
 ## What it does
+
+<table>
+  <tr>
+    <td width="25%" align="center" valign="top"><img src="docs/media/phone-shop.png" width="100%" alt="Shopping list with ticked ingredients"><br><sub><b>Shopping</b></sub></td>
+    <td width="25%" align="center" valign="top"><img src="docs/media/phone-ai.png" width="100%" alt="AI chef: pick a wish, what is at home and a style"><br><sub><b>AI chef</b></sub></td>
+    <td width="25%" align="center" valign="top"><img src="docs/media/phone-import-errors.png" width="100%" alt="Faulty recipe with clear messages"><br><sub><b>Check</b></sub></td>
+    <td width="25%" align="center" valign="top"><img src="docs/media/phone-manual.png" width="100%" alt="Manual control: 70 °C, target 90 °C, speed 2"><br><sub><b>Manual</b></sub></td>
+  </tr>
+</table>
+
+<sub>The images show the real app in German with simulated device values.</sub>
 
 - **Hands-free flow:** Pentolino says what goes in next. Once the scale settles, it moves on by itself. If there is too much, it warns you and waits.
 - **Your pace:** switch off “Auto-continue” while cooking, and go “Back” to the previous step.
@@ -61,14 +94,7 @@ You start every machine step with the flashing Start button on the machine. With
 - **Recipes from the web:** paste German recipe text or a saved page and get guided steps.
 - **Any AI, no API key:** share a brief with ChatGPT, Claude or Gemini and paste the answer back. Every recipe is checked against the machine's limits first.
 - **Manual control:** temperature, time, speed, reverse and tare, with the machine's limits built in and error codes explained.
-- **4 themes, 5 languages**, and layouts for phone, tablet and desktop.
-
-<p align="center">
-  <img src="docs/media/desktop-dark.png" width="48%" alt="Dark theme">
-  <img src="docs/media/desktop-salbei.png" width="48%" alt="Eggshell and sage theme">
-</p>
-
-<sub>The images show the real app with simulated device values.</sub>
+- **5 languages:** German, French, Italian, Spanish and English, including the spoken steps.
 
 ## Current status
 
@@ -94,6 +120,9 @@ npm install
 npm run dev     # start the app, add ?demo to the address for the demo
 npm run check   # type check and all tests
 npm run build   # PWA and pentolino.html in apps/app/dist
+
+# APK, needs Java 21 and the Android SDK
+npm run build:android -w @pentolino/app && cd apps/app/android && ./gradlew assembleRelease
 ```
 
 ## Legal

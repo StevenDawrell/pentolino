@@ -35,11 +35,13 @@ Geführt kochen mit Waage und Sprachansagen. Per Bluetooth direkt zum Gerät, oh
 
 Jeden Maschinenschritt startest du mit der blinkenden Start-Taste am Gerät. Ohne Gerät hilft die Demo unter *Einstellungen → Gerät*.
 
-<p align="center">
-  <img src="docs/media/phone-connect.png" width="30%" alt="Verbindungshilfe: vier Schritte mit den Tasten, die am Gerät zu drücken sind">
-  <img src="docs/media/phone-weigh.png" width="30%" alt="Abwiegen am Handy: 350 von 500 g Hokkaido">
-  <img src="docs/media/phone-manual.png" width="30%" alt="Manuelle Steuerung am Handy: 64 °C, Ziel 90 °C, Restzeit 3:25, Stufe 2">
-</p>
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top"><img src="docs/media/phone-connect.png" width="100%" alt="Verbindungshilfe: vier Schritte mit den Tasten am Gerät"><br><sub><b>Verbinden</b><br>Die App zeigt, welche Taste dran ist</sub></td>
+    <td width="33%" align="center" valign="top"><img src="docs/media/phone-overview.png" width="100%" alt="Übersicht der Kürbis-Ingwer-Suppe mit Portionen und Zutaten"><br><sub><b>Rezept öffnen</b><br>Portionen wählen, Zutaten bereitstellen</sub></td>
+    <td width="33%" align="center" valign="top"><img src="docs/media/phone-weigh.png" width="100%" alt="Abwiegen am Handy: 350 von 500 g Hokkaido"><br><sub><b>Einfüllen</b><br>Der Ring füllt sich mit der Waage</sub></td>
+  </tr>
+</table>
 
 | Gerät | Rezepte und Demo | Bluetooth zum Compact |
 |---|---|---|
@@ -49,7 +51,38 @@ Jeden Maschinenschritt startest du mit der blinkenden Start-Taste am Gerät. Ohn
 | Google TV | App im Emulator geprüft | mit der App, noch nicht geprüft |
 | iPhone, iPad | sollte gehen | ❌ Browser dort können kein Bluetooth |
 
+## 🎨 Vier Designs, hell und dunkel
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/media/desktop-dark.png" width="100%" alt="Design Dunkel: Abwiegen am PC"><br>🌙 <b>Dunkel</b></td>
+    <td width="50%" align="center"><img src="docs/media/desktop-apri.png" width="100%" alt="Design Aprikose: Abwiegen am PC"><br>☀️ <b>Aprikose</b> · hell</td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/media/desktop-salbei.png" width="100%" alt="Design Eierschale &amp; Salbei: Abwiegen am PC"><br>☀️ <b>Eierschale &amp; Salbei</b> · hell</td>
+    <td width="50%" align="center"><img src="docs/media/desktop-markt.png" width="100%" alt="Design Marktblau: Abwiegen am PC"><br>☀️ <b>Marktblau</b> · hell</td>
+  </tr>
+</table>
+
+Beim ersten Start richtet sich Pentolino nach deinem System: Dunkel oder Aprikose. Wechseln kannst du jederzeit unter *Einstellungen → Darstellung*. Das Layout passt sich an Handy, Tablet und PC an, hochkant und quer.
+
+<p align="center">
+  <img src="docs/media/phone-themes.png" width="25%" alt="Designauswahl am Handy mit Vorschau aller vier Designs">
+  <img src="docs/media/landscape-weigh.png" width="70%" alt="Abwiegen am Handy im Querformat, Design Eierschale und Salbei">
+</p>
+
 ## Was es kann
+
+<table>
+  <tr>
+    <td width="25%" align="center" valign="top"><img src="docs/media/phone-shop.png" width="100%" alt="Einkaufsliste mit abgehakten Zutaten"><br><sub><b>Einkauf</b></sub></td>
+    <td width="25%" align="center" valign="top"><img src="docs/media/phone-ai.png" width="100%" alt="KI-Koch: Wunsch, Vorrat und Stil wählen"><br><sub><b>KI-Koch</b></sub></td>
+    <td width="25%" align="center" valign="top"><img src="docs/media/phone-import-errors.png" width="100%" alt="Fehlerhaftes Rezept mit verständlichen Meldungen"><br><sub><b>Prüfung</b></sub></td>
+    <td width="25%" align="center" valign="top"><img src="docs/media/phone-manual.png" width="100%" alt="Manuelle Steuerung: 70 °C, Ziel 90 °C, Stufe 2"><br><sub><b>Manuell</b></sub></td>
+  </tr>
+</table>
+
+<sub>Die Bilder zeigen die echte App mit nachgebildeten Gerätewerten.</sub>
 
 ### 🍲 Kochen, ohne zu tippen
 Die App sagt, was als Nächstes in den Topf kommt. Du füllst ein, die Waage zählt mit, und sobald sie ruhig steht, geht es von selbst weiter. Ist zu viel drin, warnt die App und wartet.
@@ -71,27 +104,11 @@ Sag, worauf du Lust hast und was im Haus ist. Pentolino schreibt daraus einen Au
 
 Jedes Rezept wird vor dem Kochen geprüft: Gerätegrenzen, Füllmenge, Spritzschutz. Bei Fehlern baut Pentolino einen Korrektur-Auftrag für die KI.
 
-<p align="center">
-  <img src="docs/media/phone-ai.png" width="30%" alt="KI-Koch: Wunsch, Vorrat und Stil wählen, dann Auftrag teilen">
-  <img src="docs/media/phone-import-errors.png" width="30%" alt="Prüfung eines fehlerhaften Rezepts mit verständlichen Meldungen">
-</p>
-
 ### 🎛️ Selbst steuern
 Temperatur, Zeit, Stufe, Linkslauf und Waage mit Tara. Die Grenzen des Geräts sind eingebaut: mit Temperatur oder Linkslauf höchstens Stufe 3, ab Stufe 7 höchstens 10 Minuten. Störungen wie E03 erklärt die App im Klartext.
 
-### 🎨 Vier Designs, fünf Sprachen
-Deutsch, Französisch, Italienisch, Spanisch und Englisch, mit regionalen Varianten wie „ss“ statt „ß“ in der Schweiz. Das Layout passt sich an Handy, Tablet und Desktop an.
-
-<p align="center">
-  <img src="docs/media/desktop-dark.png" width="48%" alt="Design Dunkel">
-  <img src="docs/media/desktop-salbei.png" width="48%" alt="Design Eierschale und Salbei">
-</p>
-<p align="center">
-  <img src="docs/media/desktop-markt.png" width="48%" alt="Design Marktblau">
-  <img src="docs/media/desktop-apri.png" width="48%" alt="Design Aprikose">
-</p>
-
-<sub>Die Bilder zeigen die echte App mit nachgebildeten Gerätewerten.</sub>
+### 🌍 Fünf Sprachen
+Deutsch, Französisch, Italienisch, Spanisch und Englisch, mit regionalen Varianten wie „ss“ statt „ß“ in der Schweiz. Das gilt auch für die Ansagen.
 
 ## Aktueller Stand
 
