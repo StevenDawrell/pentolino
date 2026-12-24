@@ -2,14 +2,14 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [0.8.0] - 2026-12-24
 
 ### Neu
 
-- **Pentolino im Netz:** [pentolino.pages.dev](https://pentolino.pages.dev/) öffnet die App direkt. Nach dem ersten Mal läuft sie ohne Internet.
+- **Pentolino im Netz:** [pentolino.pages.dev](https://pentolino.pages.dev/) öffnet die App direkt. Nach dem ersten Mal läuft sie ohne Internet. Geprüft in Chrome am PC, auf einem echten Handy noch nicht.
 - **Als App installieren:** auf Android und am PC mit einem Tipp in Pentolino, auf iPhone und iPad mit kurzer Anleitung. Die App hält sich selbst aktuell und lädt dafür nie beim Kochen neu.
 - **Teilen an die Web-App (Android):** Rezepte als Text oder Datei und Sicherungen landen direkt in Pentolino, auch wenn es schon offen ist.
-- **Schnellzugriffe:** Ein langer Druck auf das Symbol führt zu Einkaufsliste, Handsteuerung, Import und KI-Koch.
+- **Schnellzugriffe (Web-App auf Android und PC):** Ein langer Druck oder Rechtsklick auf das Symbol führt zu Einkaufsliste, Handsteuerung, Import und KI-Koch.
 - iPhone und iPad: Dateien sichern über „Teilen“, passendes Symbol und Startbild. Fehlt Bluetooth, nennt die App jetzt auch den Browser Bluefy als Möglichkeit (mit Pentolino nicht geprüft).
 - Kommt beim Import nur ein Link an, sagt die App im Browser, wie es weitergeht.
 
@@ -252,6 +252,12 @@ Erste veröffentlichte Version. Läuft mit dem eingebauten Simulator; ein echtes
 - Beschädigte Bibliothekseinträge oder voller Speicher bringen die App nicht mehr zum Absturz.
 - Präparierte oder kaputte Eingaben bremsen den Import nicht mehr aus.
 
+[0.8.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.8.0
+[0.7.4]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.7.4
+[0.7.3]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.7.3
+[0.7.2]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.7.2
+[0.7.1]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.7.1
+[0.7.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.7.0
 [0.6.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.6.0
 [0.5.4]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.5.4
 [0.5.3]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.5.3
