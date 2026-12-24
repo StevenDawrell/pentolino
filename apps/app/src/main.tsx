@@ -1,7 +1,7 @@
 import { isBackup } from '@pentolino/recipe';
 import { render } from 'preact';
 import { App } from './app';
-import { onShared, resolveText } from './incoming';
+import { onLaunch, resolveText } from './incoming';
 import { showPage } from './screens/Recipes';
 import { enableDpad } from './native/dpad';
 import { startPwa } from './pwa';
@@ -20,7 +20,7 @@ async function take(shared: string): Promise<void> {
 
 document.documentElement.lang = store.i18n.locale.code;
 render(<App />, document.getElementById('app')!);
-onShared((shared) => void take(shared));
+onLaunch((shared) => void take(shared));
 if (import.meta.env.MODE === 'android') enableDpad();
 // Nur über http(s), nicht beim Öffnen als Datei (file://). Die Android-App bringt alles selbst mit.
 else if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol.startsWith('http')) startPwa((shared) => void take(shared));

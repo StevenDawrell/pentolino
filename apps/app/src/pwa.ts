@@ -1,11 +1,11 @@
 import { platform } from './access';
+import { goTo } from './goto';
 import { sharedText, type Shared } from './links';
-import { showPage } from './screens/Recipes';
 import { store } from './store';
 
 /**
  * Pentolino als installierte Web-App: läuft ohne Netz, nimmt Geteiltes an, öffnet Schnellzugriffe
- * und hält sich selbst aktuell. Die Gegenseite steht in sw.js, die Ziele in manifest.webmanifest.
+ * und hält sich selbst aktuell. Die Gegenseite steht in sw.js, die Ziele in goto.ts.
  */
 interface InstallPrompt extends Event {
   prompt(): Promise<void>;
@@ -91,21 +91,10 @@ function stayCurrent(reg: ServiceWorkerRegistration): void {
 }
 
 export function startPwa(take: (text: string) => void): void {
-  const goTo: Record<string, () => void> = {
-    manual: () => store.set({ tab: 'manual' }),
-    ai: () => store.set({ tab: 'ai' }),
-    shop: () => { showPage('shop'); store.set({ tab: 'recipes' }); },
-    import: () => { showPage('import'); store.set({ tab: 'recipes' }); },
-  };
   const launch = ({ go, shared }: Launch) => {
-    if (go === 'shared') {
-      const text = sharedText(shared ?? {});
-      if (text) take(text);
-      return;
-    }
-    if (!goTo[go]) return; // „start“: einfach da sein
-    store.set({ guide: false });
-    goTo[go]();
+    if (go !== 'shared') return goTo(go);
+    const text = sharedText(shared ?? {});
+    if (text) take(text);
   };
 
   const url = new URL(location.href);

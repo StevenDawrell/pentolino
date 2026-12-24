@@ -19,6 +19,7 @@ Deshalb gibt es zwei Wege:
 - **Lesezeichen** (*Rezepte → Einspielen → Rezeptseite kopieren* in die Lesezeichenleiste ziehen): auf der Rezeptseite anklicken,
   dann in Pentolino „Aus Zwischenablage“. Es öffnet die Ansicht „Schritte“ und kopiert den Text, sonst nichts.
 - **Android-App:** Seite im Browser teilen, Pentolino wählen, „Rezept übernehmen“ antippen. Mit ↻ in der Bibliothek lädt man sie neu.
+- **Datei teilen** (Android-App, Web-App auf Android): JSON, Text, Markdown oder HTML an Pentolino teilen. Eine Sicherung öffnet sich zum Laden.
 - **Von Hand:** alles markieren, kopieren, einfügen, **Prüfen**.
 
 ## Was der Textleser versteht ([`import-text.ts`](../packages/recipe/src/import-text.ts))

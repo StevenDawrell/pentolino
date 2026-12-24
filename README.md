@@ -59,7 +59,7 @@ Jeden Maschinenschritt startest du mit der blinkenden Start-Taste am Gerät. Ohn
 - **Android und PC:** in Pentolino auf *Als App installieren* tippen. Ein langer Druck auf das Symbol führt direkt zu Einkaufsliste, Handsteuerung, Import und KI-Koch. Auf Android taucht Pentolino außerdem im Teilen-Menü auf und nimmt Rezepte und Sicherungen an.
 - **iPhone und iPad:** im Browser *Teilen → Zum Home-Bildschirm*. Rezepte, Einkauf und KI-Koch gehen dort, die Verbindung zum Gerät nicht.
 
-Für das Kochen mit gesperrtem Handy brauchst du die Android-App (APK). Eine Web-App hält das System dabei an.
+Für das Kochen mit gesperrtem Handy brauchst du die Android-App (APK). Eine Web-App hält das System dabei an. Schnellzugriffe und Teilen kann die Android-App genauso.
 
 ## 🎨 Vier Designs, hell und dunkel
 

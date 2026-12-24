@@ -13,19 +13,36 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import androidx.core.content.IntentCompat;
+import androidx.core.content.pm.ShortcutInfoCompat;
+import androidx.core.content.pm.ShortcutManagerCompat;
+import androidx.core.graphics.drawable.IconCompat;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONException;
+import org.json.JSONObject;
 
-/** Nimmt Geteiltes an und liest auf Knopfdruck den Text einer Rezeptseite, die man selbst geöffnet hat. */
+/** Nimmt Geteiltes und Schnellzugriffe an und liest auf Knopfdruck den Text einer Rezeptseite, die man selbst geöffnet hat. */
 @CapacitorPlugin(name = "Pentolino")
 public class PentolinoPlugin extends Plugin {
     /** So lange braucht die Seite, um nach dem Umschalten auf „Schritte“ neu zu zeichnen. */
     private static final int REDRAW_MS = 900;
+    /** Ziel eines Schnellzugriffs, wie „?go=“ in der Web-App. */
+    private static final String GO = "go";
+    /** Selbst eine Sicherung mit Hunderten Rezepten ist viel kleiner. */
+    private static final int MAX_BYTES = 10_000_000;
 
     @Override
     public void load() {
@@ -39,12 +56,79 @@ public class PentolinoPlugin extends Plugin {
     }
 
     private void receive(Intent intent) {
-        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
-        String text = intent.getStringExtra(Intent.EXTRA_TEXT);
-        if (text == null || text.trim().isEmpty()) return;
-        // Beim Drehen oder Zurückkehren soll dasselbe nicht noch einmal ankommen.
+        // Beim Drehen oder Zurückkehren, auch aus der Liste der letzten Apps, soll dasselbe nicht noch einmal ankommen.
+        if (intent == null || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        String go = intent.getStringExtra(GO);
+        if (go != null) {
+            intent.removeExtra(GO);
+            notifyListeners("go", new JSObject().put("to", go), true);
+            return;
+        }
+        boolean several = Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction());
+        if (!several && !Intent.ACTION_SEND.equals(intent.getAction())) return;
         intent.setAction(Intent.ACTION_MAIN);
-        notifyListeners("shared", new JSObject().put("text", text), true);
+        CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        List<Uri> files = several
+            ? IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri.class)
+            : Collections.singletonList(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri.class));
+        // Eine Datei kann erst aus dem Netz kommen, etwa aus einem Cloud-Speicher. Die App bleibt dabei bedienbar.
+        new Thread(() -> {
+            JSArray read = new JSArray();
+            for (Uri file : files == null ? Collections.<Uri>emptyList() : files) {
+                String content = readFile(file);
+                if (content != null) read.put(content);
+            }
+            String words = text == null ? "" : text.toString().trim();
+            if (read.length() == 0 && words.isEmpty()) return;
+            getBridge().execute(() -> notifyListeners("shared", new JSObject().put("text", words).put("files", read), true));
+        }).start();
+    }
+
+    /** Text einer geteilten Datei oder null. Nur content://, sonst könnte eine andere App auf Dateien von Pentolino zeigen. */
+    private String readFile(Uri file) {
+        if (file == null || !"content".equals(file.getScheme())) return null;
+        try (InputStream in = getContext().getContentResolver().openInputStream(file)) {
+            if (in == null) return null;
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] part = new byte[16_384];
+            for (int n; (n = in.read(part)) > 0; ) {
+                out.write(part, 0, n);
+                if (out.size() > MAX_BYTES) return null;
+            }
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        } catch (IOException | RuntimeException e) {
+            return null; // gelöscht, keine Freigabe oder die andere App antwortet nicht
+        }
+    }
+
+    /**
+     * Legt die Schnellzugriffe am App-Symbol an. Feste aus dem Manifest würden Pentolino bei jedem Tipp neu starten
+     * und damit Kochen und Bluetooth beenden. Diese hier holen die offene App nach vorn.
+     */
+    @PluginMethod
+    public void setShortcuts(PluginCall call) {
+        try {
+            List<ShortcutInfoCompat> shortcuts = new ArrayList<>();
+            JSArray items = call.getArray("items", new JSArray());
+            int count = Math.min(items.length(), ShortcutManagerCompat.getMaxShortcutCountPerActivity(getContext()));
+            for (int i = 0; i < count; i++) {
+                JSONObject item = items.getJSONObject(i);
+                Intent open = new Intent(Intent.ACTION_MAIN)
+                    .setClass(getContext(), MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    .putExtra(GO, item.getString("id"));
+                shortcuts.add(new ShortcutInfoCompat.Builder(getContext(), item.getString("id"))
+                    .setShortLabel(item.getString("label"))
+                    .setIcon(IconCompat.createWithResource(getContext(), R.mipmap.ic_launcher))
+                    .setIntent(open)
+                    .setRank(i)
+                    .build());
+            }
+            ShortcutManagerCompat.setDynamicShortcuts(getContext(), shortcuts);
+            call.resolve();
+        } catch (JSONException | RuntimeException e) {
+            call.reject("Schnellzugriffe nicht möglich", e);
+        }
     }
 
     @PluginMethod

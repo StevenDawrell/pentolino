@@ -2,10 +2,18 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [0.8.1] - 2026-12-24
+
+HTML-Datei, Android-App und Web-App sind wieder auf demselben Stand.
+
+### Neu
+
+- **Schnellzugriffe in der Android-App:** Ein langer Druck auf das Symbol führt zu Einkaufsliste, Handsteuerung, Import und KI-Koch, wie bisher schon in der Web-App. Läuft Pentolino bereits, bleiben Kochen und Verbindung bestehen.
+- **Dateien an die Android-App teilen:** Rezepte als JSON, Text, Markdown oder HTML und Sicherungen landen direkt in Pentolino. Bisher ging dort nur Text.
 
 ### Geändert
 
+- Jedes Release bringt HTML-Datei, Android-App und Web-App jetzt aus genau demselben Stand.
 - *Als App installieren* steht jetzt gut sichtbar unten in der Seitenleiste, am Handy oben auf der Startseite. Vorher war es in den Einstellungen versteckt.
 
 ## [0.8.0] - 2026-12-24
@@ -258,6 +266,7 @@ Erste veröffentlichte Version. Läuft mit dem eingebauten Simulator; ein echtes
 - Beschädigte Bibliothekseinträge oder voller Speicher bringen die App nicht mehr zum Absturz.
 - Präparierte oder kaputte Eingaben bremsen den Import nicht mehr aus.
 
+[0.8.1]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.8.1
 [0.8.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.8.0
 [0.7.4]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.7.4
 [0.7.3]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.7.3

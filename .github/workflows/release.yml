@@ -50,7 +50,7 @@ jobs:
           gh release create "$TAG" pentolino.html pentolino.apk SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Pentolino ${TAG#v}" --notes-file ../../../notes.md
 
-  # Die Umgebung „github-pages“ nimmt nur Läufe von main an, deshalb hier nur anstoßen.
+  # Die Web-App bekommt genau diesen Stand. Die Umgebung „github-pages“ nimmt nur Läufe von main an, deshalb hier nur anstoßen.
   web:
     needs: release
     runs-on: ubuntu-latest
@@ -60,4 +60,4 @@ jobs:
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run web.yml --repo "$GITHUB_REPOSITORY" --ref main
+        run: gh workflow run web.yml --repo "$GITHUB_REPOSITORY" --ref main -f tag="$GITHUB_REF_NAME"

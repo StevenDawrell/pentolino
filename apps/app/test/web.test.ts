@@ -2,7 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error reines JavaScript, läuft so bei Cloudflare
 import worker from '../cloudflare/_worker.js';
-import { sharedLink, sharedText } from '../src/links';
+import { createI18n } from '@pentolino/i18n';
+import { sharedLink, sharedText, SHORTCUTS } from '../src/links';
 
 const file = (path: string) => new URL(path, import.meta.url);
 
@@ -39,9 +40,16 @@ describe('Manifest', () => {
     }
   });
 
-  it('kennt zu jedem Schnellzugriff ein Ziel', () => {
-    const pwa = readFileSync(file('../src/pwa.ts'), 'utf8');
-    for (const { url } of manifest.shortcuts) expect(pwa).toContain(`    ${new URL(url, 'https://x').searchParams.get('go')}: () =>`);
+  it('nennt dieselben Schnellzugriffe wie die Android-App', () => {
+    const { t } = createI18n('de');
+    const web = manifest.shortcuts.map((s: { name: string; url: string }) => [new URL(s.url, 'https://x').searchParams.get('go'), s.name]);
+    expect(web).toEqual(Object.entries(SHORTCUTS).map(([id, key]) => [id, t(key)]));
+  });
+
+  it('nimmt beim Teilen dieselben Dateiarten an wie die Android-App', () => {
+    const android = readFileSync(file('../android/app/src/main/AndroidManifest.xml'), 'utf8');
+    const accept: string[] = manifest.share_target.params.files[0].accept;
+    expect([...android.matchAll(/android:mimeType="([^"]+)"/g)].map((m) => m[1]).sort()).toEqual(accept.filter((a) => a.includes('/')).sort());
   });
 });
 

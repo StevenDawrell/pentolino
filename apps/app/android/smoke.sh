@@ -93,6 +93,18 @@ adb shell input keyevent KEYCODE_DPAD_RIGHT
 adb shell input keyevent KEYCODE_DPAD_DOWN
 sleep 1
 shot "$1" 4-weiter
+# Wie ein Tipp auf einen Schnellzugriff am App-Symbol.
+go() { adb shell am start -W --activity-single-top --activity-clear-top -a android.intent.action.MAIN -n "$app/.MainActivity" --es go "$1"; }
+# Teilt eine Datei über den Medienspeicher, wie ein Dateimanager: erst ablegen, dann nur ihre Adresse mit Leserecht weitergeben.
+send_file() {
+  local id uri
+  adb push "$1" "/sdcard/Download/${1##*/}"
+  sleep 2
+  id=$(adb shell "content query --uri content://media/external/file --projection _id --where \"_display_name='${1##*/}'\"" | sed -n 's/.*_id=\([0-9]*\).*/\1/p' | tail -1)
+  [ -n "$id" ] || { echo "::error::Datei nicht im Medienspeicher"; return 1; }
+  uri=content://media/external/file/$id
+  adb shell "am start -W -a android.intent.action.SEND -t application/json -d $uri --eu android.intent.extra.STREAM $uri --grant-read-uri-permission -n $app/.MainActivity"
+}
 send() { adb shell "am start -W -a android.intent.action.SEND -t text/plain -n $app/.MainActivity --es android.intent.extra.TEXT '$1'"; }
 if [ "$1" != tv ]; then
   # Kochen bei gesperrtem Handy, mit dem virtuellen Compact: Status, Betrieb und Meldung am Ende.
@@ -124,6 +136,16 @@ if [ "$1" != tv ]; then
   sleep 2
   shot "$1" 7-meldungen
   adb shell cmd statusbar collapse
+  # Schnellzugriffe holen die offene App nach vorn. Startete sie neu, wäre die Demo weg und mit ihr am echten Gerät die Verbindung.
+  adb shell dumpsys shortcut | sed -n "/Package: $app /,/Package: /p" > "shots/$1-schnellzugriffe.txt"
+  for label in "Shopping list" "Control it yourself" "Import a recipe" "AI chef"; do
+    grep -q "$label" "shots/$1-schnellzugriffe.txt" || { echo "::error::Schnellzugriff fehlt: $label"; ok=1; }
+  done
+  go shop
+  sees "Still empty" || ok=1
+  shot "$1" 8-schnellzugriff
+  go manual
+  sees "100 g (simulator)" || ok=1
 fi
 if [ "$1" = handy ]; then
   # Ein geteiltes Rezept muss ohne weiteres Zutun in der Prüfung landen (selbst erfundener Text).
@@ -134,11 +156,15 @@ Zutaten
 Zubereitung
 300 g Kartoffeln in den Mixbehälter geben und 100 °C/5 Minuten/Stufe 1 garen.'
   sees "Testsuppe" || ok=1
-  shot "$1" 8-geteilt
+  shot "$1" 9-geteilt
+  # Eine geteilte Datei ebenso.
+  sed 's/Kürbis-Ingwer-Suppe/Dateisuppe/' examples/kuerbis-ingwer-suppe.json > dateisuppe.json
+  { send_file dateisuppe.json && sees "Dateisuppe"; } || ok=1
+  shot "$1" 10-datei
   # Ein Link öffnet die Seite in der App.
   send 'Beispiel https://example.com/'
   sees "Take this recipe" || ok=1
-  shot "$1" 9-seite
+  shot "$1" 11-seite
 fi
 adb logcat -d > "shots/$1-log.txt"
 adb shell pidof "$app" || { echo "::error::App läuft nicht mehr"; ok=1; }

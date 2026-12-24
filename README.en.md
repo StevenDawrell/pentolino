@@ -59,7 +59,7 @@ You start every machine step with the flashing Start button on the machine. With
 - **Android and PC:** tap *Install as an app* in Pentolino. A long press on the icon leads straight to the shopping list, manual control, import and AI chef. On Android, Pentolino also appears in the share menu and accepts recipes and backups.
 - **iPhone and iPad:** *Share → Add to Home Screen* in the browser. Recipes, shopping and AI chef work there, the connection to the machine does not.
 
-Cooking with the phone locked needs the Android app (APK). The system pauses a web app in that case.
+Cooking with the phone locked needs the Android app (APK). The system pauses a web app in that case. The Android app has the same shortcuts and share menu entry.
 
 ## 🎨 Four themes, light and dark
 

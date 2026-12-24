@@ -55,6 +55,7 @@ apps/app ──► @pentolino/cook ──► @pentolino/device (DeviceLink)
 
 - **Offline:** Der Service Worker lädt alle Dateien einer Version auf einmal und liefert nur daraus. Passt die Startseite nicht zu den Programmdateien, etwa mitten in einer Veröffentlichung, übernimmt er die Version nicht und versucht es später wieder.
 - **Neue Version:** wird beim Start und beim Zurückkehren gesucht, höchstens einmal pro Stunde. Neu geladen wird nur, wenn die App verdeckt ist, kein Gerät verbunden ist und nichts offen ist. Sonst gilt sie ab dem nächsten Start.
+- **Schnellzugriffe:** `SHORTCUTS` in `links.ts` nennt sie für Android-App und Web-App, `goto.ts` öffnet das Ziel. Ein Test hält das Manifest gleich.
 - **Start bei offener App:** Schnellzugriffe (`?go=`) und „Teilen“ (`POST ./share`) fängt der Service Worker ab. Läuft Pentolino schon als App, bekommt sie nur eine Nachricht, und die Antwort 204 lässt die Seite stehen. Neu laden würde das Kochen und die Bluetooth-Verbindung beenden.
 - **Teilen:** Text, JSON, Markdown und HTML kommen in den Import, eine Sicherung öffnet sich zum Laden. Ein bloßer Link reicht nicht, denn eine Webseite darf keine andere lesen; das kann nur die Android-App.
 - **Speicher:** Die App bittet den Browser, die Daten auch bei wenig Platz zu behalten. Safari löscht Daten von Webseiten nach sieben Tagen ohne Besuch, bei Apps auf dem Home-Bildschirm nicht.
@@ -70,7 +71,14 @@ apps/app ──► @pentolino/cook ──► @pentolino/device (DeviceLink)
 
 Die Tabelle folgt den Angaben der Browser-Hersteller. Geprüft ist die Web-App unter pentolino.pages.dev in Chrome am PC, auch mit nachgebildetem Teilen-Menü. Auf einem echten Handy ist sie noch nicht geprüft.
 
-**Veröffentlichen:** `.github/workflows/web.yml` baut nach jedem Release (oder von Hand) und legt das Ergebnis auf GitHub Pages. `pentolino.pages.dev` ist ein kleiner Worker bei Cloudflare Pages (`apps/app/cloudflare/_worker.js`), der diese Dateien durchreicht und Sicherheitskopfzeilen ergänzt. Er muss nur neu hochgeladen werden, wenn er sich selbst ändert.
+**Veröffentlichen:** Ein Tag `vX.Y.Z` baut HTML-Datei, APK und Web-App aus demselben Stand. `.github/workflows/web.yml` legt die Web-App dabei auf GitHub Pages und nimmt nur ein Release an, keinen Zwischenstand. `pentolino.pages.dev` ist ein kleiner Worker bei Cloudflare Pages (`apps/app/cloudflare/_worker.js`), der diese Dateien durchreicht und Sicherheitskopfzeilen ergänzt. Er muss nur neu hochgeladen werden, wenn er sich selbst ändert.
+
+## Android-App
+
+Dieselbe App in Capacitor (`apps/app/android`). Beim Bau mit `--mode android` ersetzen die Bausteine in `apps/app/src/native`, was ein WebView nicht kann.
+
+- **Teilen:** `PentolinoPlugin.java` nimmt Text, Links und Dateien an, auch mehrere auf einmal und jeweils bis 10 MB. Die Dateiarten sind dieselben wie bei der Web-App.
+- **Schnellzugriffe:** Die App legt sie beim Start in ihrer Sprache an. Feste aus dem Manifest würden Pentolino neu starten und damit Kochen und Bluetooth beenden.
 
 ## Im Hintergrund
 

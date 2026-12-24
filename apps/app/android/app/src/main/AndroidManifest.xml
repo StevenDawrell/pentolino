@@ -25,11 +25,15 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
 
-            <!-- Rezept aus dem Browser oder die Antwort einer KI-App teilen -->
+            <!-- Rezept aus dem Browser, Antwort einer KI-App, Rezeptdatei oder Sicherung teilen. Dieselben Arten nimmt die Web-App (manifest.webmanifest). -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
+                <data android:mimeType="text/markdown" />
+                <data android:mimeType="text/html" />
+                <data android:mimeType="application/json" />
             </intent-filter>
 
         </activity>
