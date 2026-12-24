@@ -14,7 +14,7 @@ HTML-Datei, Android-App und Web-App sind wieder auf demselben Stand.
 ### Geändert
 
 - Jedes Release bringt HTML-Datei, Android-App und Web-App jetzt aus genau demselben Stand.
-- *Als App installieren* steht jetzt gut sichtbar unten in der Seitenleiste, am Handy oben auf der Startseite. Vorher war es in den Einstellungen versteckt.
+- Web-App: *Als App installieren* steht jetzt gut sichtbar unten in der Seitenleiste, am Handy oben auf der Startseite. Vorher war es in den Einstellungen versteckt.
 
 ## [0.8.0] - 2026-12-24
 
