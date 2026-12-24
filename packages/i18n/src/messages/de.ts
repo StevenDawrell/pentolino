@@ -505,7 +505,6 @@ export const de = {
   'inst.title': 'Als App installieren',
   'inst.why': 'Eigenes Symbol, ganzer Bildschirm, läuft ohne Internet',
   'inst.iosWhy': 'Eigenes Symbol auf dem Home-Bildschirm, läuft ohne Internet',
-  'inst.go': 'Installieren',
   'inst.ios1': 'Tippe im Browser auf „Teilen“, das Quadrat mit dem Pfeil nach oben. Siehst du es nicht, tippe zuerst auf „•••“.',
   'inst.ios2': 'Wähle „Zum Home-Bildschirm“ und dann „Hinzufügen“.',
   'inst.move': 'Deine Rezepte ziehen nicht von selbst um. Tippe vorher unter Einstellungen → Allgemein auf „Sichern“ und lade die Datei danach in der App.',

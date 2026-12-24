@@ -506,7 +506,6 @@ export const en: Messages = {
   'inst.title': 'Install as an app',
   'inst.why': 'Its own icon, full screen, works without internet',
   'inst.iosWhy': 'Its own icon on the home screen, works without internet',
-  'inst.go': 'Install',
   'inst.ios1': 'Tap “Share” in the browser, the square with the arrow pointing up. If you cannot see it, tap “•••” first.',
   'inst.ios2': 'Choose “Add to Home Screen”, then “Add”.',
   'inst.move': 'Your recipes do not move over by themselves. First tap “Back up” under Settings → General, then load the file in the app.',

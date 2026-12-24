@@ -506,7 +506,6 @@ export const es: Messages = {
   'inst.title': 'Instalar como app',
   'inst.why': 'Icono propio, pantalla completa, funciona sin internet',
   'inst.iosWhy': 'Icono propio en la pantalla de inicio, funciona sin internet',
-  'inst.go': 'Instalar',
   'inst.ios1': 'Toca «Compartir» en el navegador, el cuadrado con la flecha hacia arriba. Si no lo ves, toca primero «•••».',
   'inst.ios2': 'Elige «Añadir a pantalla de inicio» y luego «Añadir».',
   'inst.move': 'Tus recetas no se trasladan solas. Antes, toca «Guardar copia» en Ajustes → General y después carga el archivo en la app.',

@@ -12,7 +12,6 @@ import { link, sim as simLink, store, useStore, type Theme } from '../store';
 import { save, sendFile } from '../share';
 import { hasProtocol, saveProtocol } from '../protocol';
 import { eggTap } from '../ui/Egg';
-import { InstallBox } from '../ui/Install';
 import { Seg } from '../ui/Seg';
 import { WlanSetup } from '../ui/WlanSetup';
 
@@ -254,7 +253,6 @@ export function SettingsScreen() {
             </div>
             <p class="sub" style={{ margin: 0 }}>{t('set.weighTolHint', { target: 50, max: Math.floor(weighWindow(50, st.weighTolerancePct).max) })}</p>
           </div>
-          <InstallBox />
           <BackupBox />
           <details class="legal">
             <summary>{t('set.legal')}</summary>

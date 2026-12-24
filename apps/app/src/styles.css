@@ -328,4 +328,10 @@ a.ghost{display:inline-flex;align-items:center;justify-content:center;color:inhe
 .ready{margin:0 0 10px;font-size:14px;line-height:1.4}
 
 /* Als App installieren */
+/* Installieren: unten in der Seitenleiste, am Handy auf der Startseite */
+.rail{position:relative}.get{margin-top:auto}.get .tab{width:100%;border:1px solid color-mix(in srgb,var(--railtext) 60%,transparent);padding-block:10px;line-height:1.25}.get small{display:block;margin-top:4px;font-size:12px;font-weight:500;opacity:.85}
+.get .inst{position:absolute;left:calc(100% + 10px);bottom:12px;width:320px;z-index:5;box-shadow:0 8px 28px #0006}.get-item{display:grid;gap:8px}
+@media (max-width:760px),(max-height:560px){.get{display:none}}
+@media (min-width:761px) and (min-height:561px){.get-item{display:none}}
+@media (max-width:1100px){.get small{display:none}}
 .inst{display:grid;gap:8px}.inst ol{margin:0;padding-left:20px;display:grid;gap:6px}.inst p{margin:0}

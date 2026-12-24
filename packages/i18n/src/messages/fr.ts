@@ -506,7 +506,6 @@ export const fr: Messages = {
   'inst.title': 'Installer comme application',
   'inst.why': 'Sa propre icône, plein écran, fonctionne sans internet',
   'inst.iosWhy': 'Sa propre icône sur l’écran d’accueil, fonctionne sans internet',
-  'inst.go': 'Installer',
   'inst.ios1': 'Touche « Partager » dans le navigateur, le carré avec la flèche vers le haut. Si tu ne le vois pas, touche d’abord « ••• ».',
   'inst.ios2': 'Choisis « Sur l’écran d’accueil », puis « Ajouter ».',
   'inst.move': 'Tes recettes ne suivent pas toutes seules. Touche d’abord « Sauvegarder » sous Réglages → Général, puis charge le fichier dans l’application.',

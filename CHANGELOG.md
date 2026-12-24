@@ -2,6 +2,12 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Geändert
+
+- *Als App installieren* steht jetzt gut sichtbar unten in der Seitenleiste, am Handy oben auf der Startseite. Vorher war es in den Einstellungen versteckt.
+
 ## [0.8.0] - 2026-12-24
 
 ### Neu

@@ -506,7 +506,6 @@ export const it: Messages = {
   'inst.title': 'Installa come app',
   'inst.why': 'Icona propria, schermo intero, funziona senza internet',
   'inst.iosWhy': 'Icona propria nella schermata Home, funziona senza internet',
-  'inst.go': 'Installa',
   'inst.ios1': 'Tocca «Condividi» nel browser, il quadrato con la freccia verso l’alto. Se non lo vedi, tocca prima «•••».',
   'inst.ios2': 'Scegli «Aggiungi alla schermata Home», poi «Aggiungi».',
   'inst.move': 'Le tue ricette non si spostano da sole. Prima tocca «Salva copia» in Impostazioni → Generale, poi carica il file nell’app.',

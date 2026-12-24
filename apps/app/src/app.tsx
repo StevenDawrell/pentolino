@@ -15,6 +15,7 @@ import { Egg, eggTap } from './ui/Egg';
 import { ConnectGuide } from './ui/ConnectGuide';
 import { Restore } from './ui/Restore';
 import { AccessGate } from './ui/AccessGate';
+import { InstallTab } from './ui/Install';
 
 const TABS: { id: Tab; icon: () => ComponentChildren; key: 'nav.cook' | 'nav.manual' | 'nav.recipes' | 'nav.ai' | 'nav.settings' }[] = [
   { id: 'cook', icon: IconCook, key: 'nav.cook' },
@@ -48,6 +49,7 @@ export function App() {
             {t(key)}
           </button>
         ))}
+        <InstallTab />
       </nav>
       <main ref={main} class="main" inert={s.guide || !!s.restore}>
         <header class="top">

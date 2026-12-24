@@ -26,6 +26,7 @@ export function Home() {
               <span class="t"><b>{t('home.quick.connect')}</b><br /><span class="sub">{t('home.quick.connectSub')}</span></span>
             </button>
           )}
+          <InstallItem />
           <button type="button" class="item" onClick={() => store.set({ tab: 'ai' })}>
             <span class="n">✦</span>
             <span class="t"><b>{t('home.quick.ai')}</b><br /><span class="sub">{t('home.quick.aiSub')}</span></span>
@@ -38,7 +39,6 @@ export function Home() {
             <span class="n">+</span>
             <span class="t"><b>{t('home.quick.import')}</b><br /><span class="sub">{t('home.quick.importSub')}</span></span>
           </button>
-          <InstallItem />
         </div>
       </section>
       <section class="card wide-card tall">
