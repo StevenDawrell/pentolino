@@ -57,6 +57,8 @@ export class BleLink implements DeviceLink {
   private online = false;
   private paused = false;
   private rawScaleG = 0;
+  /** Läuft, sobald das erste Gewicht da ist. `null` = die Waage hat sich schon gemeldet. */
+  private onFirstWeight: (() => void) | null = () => {};
   private tareG = 0;
   private seq = 0;
   private lastHeard = 0;
@@ -124,6 +126,7 @@ export class BleLink implements DeviceLink {
     if (!this.online) return { ok: false, reason: 'not_connected' };
     switch (cmd.kind) {
       case 'tare': // Tara rechnet die App, so bleibt die Anzeige am Gerät unberührt.
+        await this.firstWeight();
         this.tareG = this.rawScaleG;
         this.update({ scaleG: 0 });
         return { ok: true };
@@ -214,6 +217,17 @@ export class BleLink implements DeviceLink {
     return this.seq;
   }
 
+  /** Gleich nach dem Verbinden kennt die App das Gewicht noch nicht. Tara ginge sonst vom falschen Wert aus. */
+  private async firstWeight(): Promise<void> {
+    if (!this.onFirstWeight) return;
+    const heard = new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, this.o.ackTimeoutMs);
+      this.onFirstWeight = () => { clearTimeout(timer); resolve(); };
+    });
+    void this.poll();
+    await heard;
+  }
+
   private async open(): Promise<void> {
     this.reader.reset();
     const v = await this.port.open();
@@ -253,7 +267,11 @@ export class BleLink implements DeviceLink {
       const ack = frame.opcode === 0x40 ? this.acks.get(frame.seq) : undefined;
       if (ack) ack(frame.tags.every((t) => t.value[0] === 0));
       const mc = decodeFrame(frame);
-      if (mc.weightG !== undefined) this.rawScaleG = mc.weightG;
+      const first = mc.weightG !== undefined ? this.onFirstWeight : null;
+      if (mc.weightG !== undefined) {
+        this.rawScaleG = mc.weightG;
+        this.onFirstWeight = null;
+      }
       if (mc.paused !== undefined) this.paused = mc.paused;
       const next = applyMcStatus(this._status, mc);
       next.scaleG = this.rawScaleG - this.tareG;
@@ -263,6 +281,7 @@ export class BleLink implements DeviceLink {
         this.sent = ''; // beim nächsten Start neu übertragen
       }
       this.update(next);
+      first?.();
     }
     // Im Hintergrund bremst der Browser Zeitgeber auf bis zu einen Takt pro Minute, Meldungen vom Gerät nicht.
     // Dann fragt die App die Waage in deren Takt ab, sonst liefe das Einkochen über das Ziel hinaus.

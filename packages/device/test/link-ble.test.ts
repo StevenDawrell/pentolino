@@ -79,6 +79,20 @@ describe('BleLink', () => {
     expect(dev.sent).toEqual([]);
   });
 
+  it('Tara gleich nach dem Verbinden wartet auf das erste Gewicht, statt von 0 auszugehen', async () => {
+    await link.send({ kind: 'tare' });
+    expect(link.status.scaleG).toBe(0);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(link.status.scaleG).toBe(0); // vorher: −25
+  });
+
+  it('Tara hängt nicht, wenn sich die Waage nie meldet', async () => {
+    vi.spyOn(dev, 'write').mockResolvedValue();
+    const r = link.send({ kind: 'tare' });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await r).toEqual({ ok: true });
+  });
+
   it('Start überträgt die Werte und wartet auf die Taste am Gerät', async () => {
     await link.send({ kind: 'set', temp_c: null, speed: 1, reverse: false, time_s: 10 });
     expect(await link.send({ kind: 'start' })).toEqual({ ok: true, confirm: true });
