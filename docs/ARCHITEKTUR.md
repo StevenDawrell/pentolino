@@ -84,6 +84,8 @@ Dieselbe App in Capacitor (`apps/app/android`). Beim Bau mit `--mode android` er
 
 `Watch` (`apps/app/src/live.ts`) verfolgt Koch-Engine und Gerätestatus und entscheidet, was als Status dasteht und was gemeldet wird. Wie es angezeigt wird, steckt in `notify.ts`: einmal für Browser, einmal unter `native/` für Android.
 
+`resume.ts` hält den Stand des laufenden Rezepts (`CookSession.progress()`), damit es nach einem Abbruch der App weitergeht. `CookSession.resume()` schickt dabei nur Tara und nie einen Start. `cues.ts` entscheidet, wann ein Ton kommt, `sounds.ts` spielt ihn: Hat das System schon geklingelt, bleibt Pentolino still, und die Ansage wartet den Ton ab. Küchentimer (`timers.ts`) speichern den Zeitpunkt, nicht die Restzeit.
+
 - **Status:** Schritt, Restzeit und Fortschritt. Neu gesendet wird nur, wenn sich etwas ändert, spätestens alle 2 Minuten. Nach 30 Minuten ohne laufendes Gerät und ohne neuen Schritt endet der Status, damit der Akku hält.
 - **Meldungen:** jede Ansage, dazu Störungen, eine seit 15 s verlorene Verbindung und das Ende der Zeit bei *Manuell*. Sie erscheinen nur, wenn die App nicht zu sehen ist. Was kurz nacheinander passiert, steht in einer Meldung. Gesprochen wird nach dem Meldungston.
 - **Android:** `LivePlugin` zeigt die Restzeit an, als Live-Aktualisierung mit laufender Uhr, wo Android sie anbietet (ab 16), sonst als Minutenzahl im Symbol der Statusleiste. `CookService` ist ein Vordergrunddienst vom Typ `connectedDevice`. Er und eine Wachsperre laufen nur, solange der Status steht.

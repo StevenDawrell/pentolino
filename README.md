@@ -66,7 +66,7 @@ Für das Kochen mit gesperrtem Handy brauchst du die Android-App (APK). Eine Web
 <table>
   <tr>
     <td width="50%" align="center"><img src="docs/media/desktop-dark.png" width="100%" alt="Design Dunkel: Abwiegen am PC"><br>🌙 <b>Dunkel</b></td>
-    <td width="50%" align="center"><img src="docs/media/desktop-apri.png" width="100%" alt="Design Aprikose: Abwiegen am PC"><br>☀️ <b>Aprikose</b> · hell</td>
+    <td width="50%" align="center"><img src="docs/media/desktop-apri.png" width="100%" alt="Design Kürbis: Abwiegen am PC"><br>☀️ <b>Kürbis</b> · hell</td>
   </tr>
   <tr>
     <td width="50%" align="center"><img src="docs/media/desktop-salbei.png" width="100%" alt="Design Eierschale &amp; Salbei: Abwiegen am PC"><br>☀️ <b>Eierschale &amp; Salbei</b> · hell</td>
@@ -74,7 +74,7 @@ Für das Kochen mit gesperrtem Handy brauchst du die Android-App (APK). Eine Web
   </tr>
 </table>
 
-Beim ersten Start richtet sich Pentolino nach deinem System: Dunkel oder Aprikose. Wechseln kannst du jederzeit unter *Einstellungen → Darstellung*. Das Layout passt sich an Handy, Tablet und PC an, hochkant und quer.
+Beim ersten Start richtet sich Pentolino nach deinem System: Dunkel oder Kürbis. Wechseln kannst du jederzeit unter *Einstellungen → Darstellung*. Das Layout passt sich an Handy, Tablet und PC an, hochkant und quer.
 
 <p align="center">
   <img src="docs/media/phone-themes.png" width="25%" alt="Designauswahl am Handy mit Vorschau aller vier Designs">

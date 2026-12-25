@@ -187,7 +187,7 @@ export function Manual() {
           {TARGETS.map((g) => <button type="button" class={chip(target === g)} aria-pressed={target === g} onClick={() => setTarget(g)}>{i.num(g)} g</button>)}
         </div>
         {target === null ? <p class="sub">{t('target.hint')}</p>
-          : <div class="m-pot" ref={potBox}><Pot got={st.scaleG} target={target} off={!st.connected || st.scaleG <= -200} /></div>}
+          : <div class="m-pot" ref={potBox}><Pot got={st.connected ? st.scaleG : 0} target={target} off={st.connected && st.scaleG <= -200} /></div>}
       </section>
 
       <section class={`card m-ctl${knob === 'scale' ? ' away' : ''}`} aria-label={t('nav.manual')}>

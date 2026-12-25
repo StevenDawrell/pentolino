@@ -1,7 +1,6 @@
 import type { Messages } from './de';
 
 export const it: Messages = {
-  'app.tagline': 'Lo schermo per il tuo Monsieur Cuisine compact',
   'nav.cook': 'Cucina',
   'nav.manual': 'Manuale',
   'nav.recipes': 'Ricette',
@@ -16,9 +15,9 @@ export const it: Messages = {
   'conn.wlan': 'Wi-Fi',
   'conn.off': 'Non connesso',
 
-  'home.title': 'Cosa cuciniamo?',
   'home.suggestion': 'Proposta di oggi',
-  'home.meta': '{min} min · {servings} porzioni · {steps} passaggi',
+  'home.servings': '{n} porzioni',
+  'home.steps': '{n} passaggi',
   'home.cook': 'Cucina',
   'home.quick': 'Veloce',
   'home.quick.ai': 'Cucina con quello che hai in frigo',
@@ -82,12 +81,12 @@ export const it: Messages = {
   'hold.more': '{name}: più',
 
   'resume.title': 'Continuare a cucinare?',
-  'resume.sub': 'Interrotta alle {time}, passo {n} di {total}',
-  'resume.go': 'Riprendi dal passo {n}',
+  'resume.at': 'alle {time}',
+  'resume.go': 'Riprendi dal passaggio {n}',
   'resume.drop': 'Scarta',
   'resume.pot': 'Lascia il boccale con il contenuto sull’apparecchio. Non parte nulla da solo.',
   'resume.demo': 'Demo',
-  'resume.ran': 'Qui era già in corso qualcosa quando l’app si è chiusa. Controlla sull’apparecchio che cosa è pronto. Poi «Avvia» per tutto il passo o «Salta».',
+  'resume.ran': 'Qui era già in corso qualcosa quando l’app si è chiusa. Controlla sull’apparecchio che cosa è pronto. Poi «Avvia» per tutto il passaggio o «Salta».',
   'resume.runs': 'L’apparecchio è ancora in funzione. Aspetta che finisca, poi «Salta». Così si ferma anche.',
   'resume.step': 'Nel boccale c’erano {g} g. Controlla che sia ancora così.',
 
@@ -229,7 +228,7 @@ export const it: Messages = {
   'set.theme.dark': 'Scuro',
   'set.theme.salbei': 'Guscio d’uovo e salvia',
   'set.theme.markt': 'Blu mercato',
-  'set.theme.apri': 'Albicocca',
+  'set.theme.apri': 'Zucca',
   'set.voice': 'Annunci vocali',
   'set.salt': 'Preferenza di sale',
   'dev.log': 'Registro',
@@ -541,7 +540,6 @@ export const it: Messages = {
   'err.dry': 'HHHH: poca acqua nella ciotola. Aggiungi acqua, poi premi Start sull’apparecchio.',
   'err.fault': 'L’apparecchio segnala un guasto. Controlla il display.',
   'home.quick.connect': 'Collega il tuo Compact',
-  'home.quick.connectSub': 'Via Bluetooth. Prima tieni premuto il tasto Menu dell’apparecchio per 3 secondi, finché lampeggia in blu.',
   'conn.connecting': 'Connessione …',
   'conn.ready': 'Connesso a {name}.',
   'guide.title': 'Collega il tuo Compact',

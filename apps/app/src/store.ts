@@ -243,8 +243,8 @@ class Store {
       servings: library[0]!.recipe.servings, status: link.status, cook: null, adapted: null, toast: null, basket, restore: null,
       incoming: null, egg: false, install: null, access: null,
       saved, timers: this.clock.list, timerPanel: false,
-      // Ohne Web Bluetooth (z. B. iPhone) wäre die Frage beim Start nur im Weg. Ein unterbrochenes Rezept fragt selbst danach.
-      guide: link instanceof NoLink && hasBluetooth() && !saved,
+      // Ohne Web Bluetooth (z. B. iPhone) wäre die Frage beim Start nur im Weg.
+      guide: link instanceof NoLink && hasBluetooth(),
     };
     this.unlisten = link.subscribe((status) => this.set({ status }));
     void link.connect();

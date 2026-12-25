@@ -1,7 +1,6 @@
 import type { Messages } from './de';
 
 export const es: Messages = {
-  'app.tagline': 'La pantalla para tu Monsieur Cuisine compact',
   'nav.cook': 'Cocinar',
   'nav.manual': 'Manual',
   'nav.recipes': 'Recetas',
@@ -16,9 +15,9 @@ export const es: Messages = {
   'conn.wlan': 'Wi-Fi',
   'conn.off': 'Sin conexión',
 
-  'home.title': '¿Qué cocinamos?',
   'home.suggestion': 'Propuesta de hoy',
-  'home.meta': '{min} min · {servings} raciones · {steps} pasos',
+  'home.servings': '{n} raciones',
+  'home.steps': '{n} pasos',
   'home.cook': 'Cocinar',
   'home.quick': 'Rápido',
   'home.quick.ai': 'Cocinar con lo que hay en la nevera',
@@ -82,7 +81,7 @@ export const es: Messages = {
   'hold.more': '{name}: más',
 
   'resume.title': '¿Seguir cocinando?',
-  'resume.sub': 'Interrumpida a las {time}, paso {n} de {total}',
+  'resume.at': 'a las {time}',
   'resume.go': 'Seguir en el paso {n}',
   'resume.drop': 'Descartar',
   'resume.pot': 'Deja el vaso con su contenido en el aparato. Nada empieza solo.',
@@ -229,7 +228,7 @@ export const es: Messages = {
   'set.theme.dark': 'Oscuro',
   'set.theme.salbei': 'Cáscara de huevo y salvia',
   'set.theme.markt': 'Azul mercado',
-  'set.theme.apri': 'Albaricoque',
+  'set.theme.apri': 'Calabaza',
   'set.voice': 'Avisos de voz',
   'set.salt': 'Preferencia de sal',
   'dev.log': 'Registro',
@@ -541,7 +540,6 @@ export const es: Messages = {
   'err.dry': 'HHHH: Falta agua en la jarra. Añade agua y pulsa Start en el aparato.',
   'err.fault': 'El aparato indica una avería. Mira su pantalla.',
   'home.quick.connect': 'Conectar con tu Compact',
-  'home.quick.connectSub': 'Por Bluetooth. Antes mantén pulsado el botón Menú del aparato 3 segundos, hasta que parpadee en azul.',
   'conn.connecting': 'Conectando …',
   'conn.ready': 'Conectado con {name}.',
   'guide.title': 'Conectar con tu Compact',

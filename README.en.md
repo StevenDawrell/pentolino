@@ -66,7 +66,7 @@ Cooking with the phone locked needs the Android app (APK). The system pauses a w
 <table>
   <tr>
     <td width="50%" align="center"><img src="docs/media/desktop-dark.png" width="100%" alt="Theme Dark: weighing on a PC"><br>🌙 <b>Dark</b></td>
-    <td width="50%" align="center"><img src="docs/media/desktop-apri.png" width="100%" alt="Theme Apricot: weighing on a PC"><br>☀️ <b>Apricot</b> · light</td>
+    <td width="50%" align="center"><img src="docs/media/desktop-apri.png" width="100%" alt="Theme Pumpkin: weighing on a PC"><br>☀️ <b>Pumpkin</b> · light</td>
   </tr>
   <tr>
     <td width="50%" align="center"><img src="docs/media/desktop-salbei.png" width="100%" alt="Theme Eggshell &amp; sage: weighing on a PC"><br>☀️ <b>Eggshell &amp; sage</b> · light</td>
@@ -74,7 +74,7 @@ Cooking with the phone locked needs the Android app (APK). The system pauses a w
   </tr>
 </table>
 
-On first start Pentolino follows your system: Dark or Apricot. Switch any time under *Settings → Appearance*. The layout adapts to phone, tablet and PC, upright and sideways.
+On first start Pentolino follows your system: Dark or Pumpkin. Switch any time under *Settings → Appearance*. The layout adapts to phone, tablet and PC, upright and sideways.
 
 <p align="center">
   <img src="docs/media/phone-themes.png" width="25%" alt="Theme picker on a phone with previews of all four themes">

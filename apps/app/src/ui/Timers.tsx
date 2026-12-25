@@ -22,13 +22,13 @@ export function TimerButton() {
 }
 
 /** Laufende Timer unter der Kopfzeile, auf jeder Seite. Abgelaufene schaltet ein Tipp aus. */
-export function TimerRow() {
+export function TimerRow({ inert }: { inert: boolean }) {
   const { timers } = useStore();
   const t = store.t;
   useTick(1000, timers.length > 0);
   if (!timers.length) return null;
   return (
-    <div class="timers">
+    <div class="timers" inert={inert}>
       {timers.map((x) => {
         const name = store.timerName(x);
         const left = leftS(x);

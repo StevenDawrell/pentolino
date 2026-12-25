@@ -1,7 +1,6 @@
 import type { Messages } from './de';
 
 export const en: Messages = {
-  'app.tagline': 'The screen for your Monsieur Cuisine compact',
   'nav.cook': 'Cook',
   'nav.manual': 'Manual',
   'nav.recipes': 'Recipes',
@@ -16,9 +15,9 @@ export const en: Messages = {
   'conn.wlan': 'Wi-Fi',
   'conn.off': 'Not connected',
 
-  'home.title': 'What are we cooking?',
   'home.suggestion': 'Today’s pick',
-  'home.meta': '{min} min · {servings} servings · {steps} steps',
+  'home.servings': '{n} servings',
+  'home.steps': '{n} steps',
   'home.cook': 'Cook',
   'home.quick': 'Quick',
   'home.quick.ai': 'Cook from the fridge',
@@ -82,7 +81,7 @@ export const en: Messages = {
   'hold.more': '{name}: more',
 
   'resume.title': 'Carry on cooking?',
-  'resume.sub': 'Interrupted at {time}, step {n} of {total}',
+  'resume.at': 'as of {time}',
   'resume.go': 'Continue at step {n}',
   'resume.drop': 'Discard',
   'resume.pot': 'Leave the bowl and its contents on the machine. Nothing starts by itself.',
@@ -229,7 +228,7 @@ export const en: Messages = {
   'set.theme.dark': 'Dark',
   'set.theme.salbei': 'Eggshell & sage',
   'set.theme.markt': 'Market blue',
-  'set.theme.apri': 'Apricot',
+  'set.theme.apri': 'Pumpkin',
   'set.voice': 'Voice announcements',
   'set.salt': 'Salt preference',
   'dev.log': 'Log',
@@ -541,7 +540,6 @@ export const en: Messages = {
   'err.dry': 'HHHH: Not enough water in the bowl. Add water, then press Start on the machine.',
   'err.fault': 'The machine reports a fault. Please check its display.',
   'home.quick.connect': 'Connect to your Compact',
-  'home.quick.connectSub': 'Via Bluetooth. First hold the Menu button on the machine for 3 seconds until it flashes blue.',
   'conn.connecting': 'Connecting …',
   'conn.ready': 'Connected to {name}.',
   'guide.title': 'Connect to your Compact',
