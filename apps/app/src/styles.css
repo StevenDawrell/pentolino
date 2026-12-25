@@ -380,13 +380,16 @@ a.ghost{display:inline-flex;align-items:center;justify-content:center;color:inhe
 .lib-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}.lib-top h2{flex:1;margin:0}
 .lib-draft{margin-bottom:12px}
 .lib-find{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}.lib-find p{margin:0}.lib-find p:empty{display:none}.lib-find .ghost{align-self:flex-start}
-.lib-find .presets{gap:6px}.lib-find .chip{padding:0 10px;font-size:14px}.lib-find .row{gap:6px;flex-wrap:nowrap}.lib-find .star{width:48px;height:48px;border:1px solid var(--bd);border-radius:14px}.lib-find .star.on{border-color:var(--acc)}
+.lib-find .presets{gap:6px}.lib-find .chip{padding:0 8px;font-size:14px}.lib-find .row{gap:6px;flex-wrap:nowrap}.lib-find .star{width:48px;height:48px;border:1px solid var(--bd);border-radius:14px}.lib-find .star.on{border-color:var(--acc)}
 .star{width:44px;height:44px;flex:none;border:0;border-radius:12px;background:transparent;color:var(--muted);display:grid;place-items:center}
-.star svg{width:26px;height:26px}.star.on{color:var(--acc)}.star.on svg{fill:currentColor}
+.star svg{width:26px;height:26px}
+/* Umriss dunkel, weil Gelb auf Hell allein kaum zu sehen ist. */
+.star.on{color:var(--text)}.star.on svg{fill:var(--acc)}
 .acts .edit{display:inline-flex;align-items:center;gap:6px}.acts svg{width:20px;height:20px;flex:none}
 .acts .pic{min-width:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center}
 @container (max-width:480px){.item.lib .star~.acts{width:100%}.item.lib .txt:has(~.star){flex:1 1 calc(100% - 120px)}}
-@container (max-width:400px){.acts .edit span{display:none}.acts .edit{padding:0 11px}}
+/* Nur der Stift, wo „Bearbeiten“ dem Rezeptnamen den Platz nähme */
+@container (max-width:400px) or ((min-width:481px) and (max-width:700px)){.acts .edit span{display:none}.acts .edit{padding:0 11px}}
 
 /* Rezept-Editor */
 .ed-top,.ed-dock,.ed>.wide-card{grid-column:1/-1}

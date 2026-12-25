@@ -9,6 +9,13 @@ import { IconAi, IconEdit, IconStar } from './icons';
 /** Bis hierhin überblickt man die Liste ohne Suche. */
 const FEW = 5;
 const TIMES = [30, 60];
+
+/** Dieses Jahr ohne Jahreszahl, am Handy ist die Zeile sonst zu lang. */
+const day = (ms: number) => {
+  const d = new Date(ms);
+  const old = d.getFullYear() !== new Date().getFullYear();
+  return d.toLocaleDateString(store.i18n.locale.code, { day: 'numeric', month: 'short', ...(old && { year: 'numeric' as const }) });
+};
 /** Filter und Stelle in der Liste bleiben, solange die App offen ist. */
 let lastFilter: RecipeFilter = {};
 let lastScroll = 0;
@@ -89,7 +96,7 @@ export function Library({ onEdit }: { onEdit: (d: Draft) => void }) {
               <div class="txt">
                 <b>{title}</b>
                 <span>{t('rec.meta', { servings: String(servings), steps: String(steps.length) })} · ~{estimateMinutes(e.recipe)} min</span>
-                {!!e.cookedAt && <span>{t('lib.cookedOn', { date: new Date(e.cookedAt).toLocaleDateString(store.i18n.locale.code, { dateStyle: 'medium' }) })}</span>}
+                {!!e.cookedAt && <span>{t('lib.cookedOn', { date: day(e.cookedAt) })}</span>}
               </div>
               <button type="button" class={`star${e.favorite ? ' on' : ''}`} aria-pressed={!!e.favorite} aria-label={`${t('lib.favorite')}: ${title}`} title={t('lib.favorite')} onClick={() => store.mark(e.id, { favorite: !e.favorite || undefined })}><IconStar /></button>
               <div class="acts">
