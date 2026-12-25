@@ -172,7 +172,7 @@ export const it: Messages = {
   'rec.cook': 'Cucina',
   'rec.delete': 'Elimina',
   'rec.import': 'Importa una ricetta',
-  'rec.importSub': 'Testo di una ricetta copiato in tedesco, pagina web salvata, ricetta JSON o risposta di un’IA. Separa più ricette con una riga ---. Prima di accettarla, l’app controlla i limiti dell’apparecchio e le regole di sicurezza.',
+  'rec.importSub': 'Testo di una ricetta copiato in italiano, tedesco, inglese, francese o spagnolo, pagina web salvata, ricetta JSON o risposta di un’IA. Separa più ricette con una riga ---. Prima di accettarla, l’app controlla i limiti dell’apparecchio e le regole di sicurezza.',
   'rec.paste': 'Dagli appunti',
   'rec.file': 'Scegli file',
   'rec.check': 'Controlla',
@@ -486,6 +486,9 @@ export const it: Messages = {
   'import.knead_time': 'Tempo di impasto accorciato da {from} a {to} secondi, il programma non dura di più.',
   'import.speed_rounded': 'La velocità {from} non esiste sul Compact, è stata usata la velocità {to}.',
   'import.unread': 'Non letti come passaggi dell’apparecchio: tempo, temperatura o velocità in {n} punti, il primo «{text}». Completali prima di cucinare.',
+  'import.fahrenheit': '{from} °F sono stati ripresi come {to} °C.',
+  'import.volume': 'Non convertite: {n} quantità in una misura senza peso fisso, per esempio «{unit}». Non contano per il riempimento del recipiente. Misurale tu.',
+  'import.program': 'Il programma «{name}» non è conosciuto. I suoi valori sono stati ripresi come «{type}», controllali.',
   'import.other_device': 'La ricetta è per il Monsieur Cuisine {device}. Quantità e velocità possono essere troppo alte per il Compact.',
   'import.no_title': 'Nessun titolo trovato.',
 

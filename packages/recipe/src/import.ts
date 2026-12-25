@@ -1,12 +1,14 @@
 import { extractRecipeJson } from './ai';
-import { textToRecipe, type ImportNote, type TextImport } from './import-text';
+import type { ImportNote } from './import-draft';
+import { textToRecipe, type TextImport } from './import-text';
+import { detectLang, PAGE } from './import-words';
 import { LIMITS, SCHEMA_ID } from './limits';
 import { fillMass, maxServings, scaleIngredients } from './scale';
 import { scaleSteps } from './scale-text';
 import { WHERE, type Recipe, type Unit } from './types';
 import { validateRecipe, type ValidationResult } from './validate';
 
-export { IMPORT_NOTE_CODES, type ImportNote, type ImportNoteCode } from './import-text';
+export { IMPORT_NOTE_CODES, type ImportNote, type ImportNoteCode } from './import-draft';
 
 export interface ImportItem {
   /** Ergebnis der normalen Prüfung. Ohne `ok` geht nichts ans Gerät. */
@@ -97,7 +99,7 @@ function fit({ recipe, notes, noValues }: TextImport): ImportItem {
 
 function fromText(text: string): ImportItem[] {
   const chunks = text.split(/\n\s*(?:-{3,}|={3,}|#{3,})\s*(?:\n|$)/).filter((c) => c.trim());
-  const found = chunks.map(textToRecipe);
+  const found = chunks.map((c) => textToRecipe(c));
   if (!found.some(Boolean)) return [];
   // Unlesbare Teile zwischen echten Rezepten nicht verschweigen: Sie fallen durch die Prüfung.
   return found.map((f, i) => (f ? fit(f) : item({ schema: SCHEMA_ID, title: chunks[i]!.trim().split('\n')[0]!.slice(0, 120), servings: 1, ingredients: [], steps: [] })));
@@ -120,12 +122,17 @@ function fromSchemaOrg(r: Obj): ImportItem[] {
     return x.itemListElement ? instructions(x.itemListElement) : x.text ? [plain(x.text)] : [];
   });
   const servings = list(r.recipeYield).join(' ').match(/\d+/)?.[0];
+  const title = plain(r.name ?? '');
+  const ingredients = list(r.recipeIngredient ?? r.ingredients).map(plain);
+  const steps = instructions(r.recipeInstructions);
+  const lang = detectLang([title, ...ingredients, ...steps].join('\n'));
+  const { labels } = PAGE[lang];
   const t = textToRecipe([
-    `Titel: ${plain(r.name ?? '')}`,
-    ...(servings ? [`${servings} Portionen`] : []),
-    'Zutaten', ...list(r.recipeIngredient ?? r.ingredients).map(plain),
-    'Zubereitung', ...instructions(r.recipeInstructions),
-  ].join('\n'));
+    `${labels.title}: ${title}`,
+    ...(servings ? [`${servings} ${labels.servings}`] : []),
+    labels.ingredients, ...ingredients,
+    labels.steps, ...steps,
+  ].join('\n'), lang);
   if (!t) return [];
   const source = typeof r.url === 'string' && /^https?:/.test(r.url) ? { source: r.url } : {};
   return [fit({ ...t, recipe: { ...t.recipe, ...source } })];
@@ -171,6 +178,11 @@ function cutElements(html: string): { rest: string; scripts: string[] } {
 const ENTITIES: Record<string, string> = {
   nbsp: ' ', quot: '"', apos: "'", lt: '<', gt: '>', deg: '°', auml: 'ä', ouml: 'ö', uuml: 'ü', Auml: 'Ä', Ouml: 'Ö', Uuml: 'Ü', szlig: 'ß',
   frac12: '½', frac14: '¼', frac34: '¾', ndash: '–', amp: '&',
+  // Akzente und Satzzeichen auf französischen, italienischen und spanischen Seiten
+  agrave: 'à', acirc: 'â', aacute: 'á', ccedil: 'ç', egrave: 'è', eacute: 'é', ecirc: 'ê', euml: 'ë', igrave: 'ì', iacute: 'í', icirc: 'î', iuml: 'ï',
+  ntilde: 'ñ', ograve: 'ò', oacute: 'ó', ocirc: 'ô', oelig: 'œ', ugrave: 'ù', uacute: 'ú', ucirc: 'û', Agrave: 'À', Acirc: 'Â', Aacute: 'Á', Ccedil: 'Ç',
+  Egrave: 'È', Eacute: 'É', Ecirc: 'Ê', Iacute: 'Í', Ntilde: 'Ñ', Oacute: 'Ó', Ocirc: 'Ô', OElig: 'Œ', Uacute: 'Ú', iquest: '¿', iexcl: '¡', ordm: 'º',
+  rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', laquo: '«', raquo: '»', mdash: '—', hellip: '…', times: '×', frasl: '⁄',
 };
 function decodeEntities(s: string): string {
   return s.replace(/&(#x[\da-f]{1,6}|#\d{1,7}|\w+);/gi, (all, e: string) => {

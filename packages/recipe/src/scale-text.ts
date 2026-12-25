@@ -2,9 +2,14 @@ import type { Recipe, Step } from './types';
 
 const GLYPH: Record<string, number> = { '¼': 0.25, '½': 0.5, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
 const NUM = String.raw`(?:\d+\s+\d\/\d|\d\/\d|\d+\s?[¼½¾⅓⅔]|[¼½¾⅓⅔]|\d+(?:[.,]\d+)?)`;
-/** Menge, auch als Spanne „2–3“, dahinter ein Wort oder zwei („große Zwiebel“). Nicht nach „Stufe“ oder in „1/2/3“. */
-const AMOUNT = new RegExp(String.raw`(?<![\p{L}\d.,/–-]|Stufe |stufe )(${NUM})(?:(\s*[–-]\s*)(${NUM}))?(\s*)(\p{L}+)(?:(\s+)(\p{L}+))?`, 'gu');
+/** Menge, auch als Spanne „2–3“, dahinter ein Wort oder zwei („große Zwiebel“). Nicht nach „Stufe“ (in keiner Sprache) oder in „1/2/3“. */
+const AMOUNT = new RegExp(String.raw`(?<![\p{L}\d.,/–-]|Stufe |stufe |[Ss]peed |[Vv]itesse |[Vv]elocità |[Vv]elocidad |[Vv]el\.? )(${NUM})(?:(\s*[–-]\s*)(${NUM}))?(\s*)(\p{L}+)(?:(\s+)(\p{L}+))?`, 'gu');
 const UNITS = /^(?:g|gramm|kg|ml|l|liter|el|tl|esslöffel|teelöffel|prisen?|tbsp|tsp|stk|stück|pcs?)$/iu;
+/** Löffel und Zehen auf Englisch, Französisch, Italienisch und Spanisch. */
+const FOREIGN_UNITS = /^(?:tablespoons?|teaspoons?|cups?|ounces?|oz|pounds?|lbs?|cloves?|pinch(?:es)?|cuill[èe]r(?:e|ée)s?|c|cs|cc|c[àa]s|c[àa]c|pinc[ée]es?|gousses?|cucchia(?:i|io|ini|ino)|pizzic(?:o|hi)|spicchi?o?|cucharad(?:a|as|ita|itas)|cdas?|cdtas?|pizcas?|dientes?)$/iu;
+/** „20 minutes de cuisson“ ist keine Menge, auch wenn „de“ in „huile de colza“ steckt. */
+const TIME_UNITS = /^(?:h|hours?|hrs?|heures?|or[ae]|horas?|min\p{L}*|mn|s|se[cg]\p{L}*)$/iu;
+const PARTICLES = /^(?:\p{L}{1,2}|the|and|for|with|les|des|une|aux|pour|avec|del|dei|gli|con|per|una|los|las|para)$/iu;
 const FINE = /^(?:kg|l|liter)$/iu;
 const WHOLE = /^(?:g|gramm|ml)$/iu;
 
@@ -40,10 +45,11 @@ const sameThing = (word: string, names: readonly string[]): boolean => {
  * Rechnet Mengen in einem Schritttext um. Geändert wird nur, was sicher eine Menge ist: eine Zahl vor
  * einer Mengeneinheit oder vor einer Zutat. Zeiten, Temperaturen, Stufen und „in 2 cm“ bleiben stehen.
  */
-export function scaleText(text: string, k: number, names: readonly string[], comma = true): string {
+export function scaleText(text: string, k: number, names: readonly string[], comma = true, foreign = false): string {
   if (k === 1) return text;
   return text.replace(AMOUNT, (all, a: string, dash: string | undefined, b: string | undefined, gap: string, w1: string, gap2: string | undefined, w2: string | undefined) => {
-    if (!UNITS.test(w1) && !sameThing(w1, names) && !(w2 && /^\p{Ll}/u.test(w1) && sameThing(w2, names))) return all;
+    if (foreign && TIME_UNITS.test(w1)) return all;
+    if (!UNITS.test(w1) && !(foreign && FOREIGN_UNITS.test(w1)) && !sameThing(w1, names) && !(w2 && /^\p{Ll}/u.test(w1) && sameThing(w2, names))) return all;
     const f = (s: string) => format(parse(s) * k, w1, comma);
     return `${f(a)}${b ? `${dash}${f(b)}` : ''}${gap}${w1}${gap2 ?? ''}${w2 ?? ''}`;
   });
@@ -52,11 +58,12 @@ export function scaleText(text: string, k: number, names: readonly string[], com
 /** Schritte für die gewünschte Menge: Texte und das Zielgewicht beim Einkochen wandern mit. */
 export function scaleSteps(recipe: Recipe, k: number): Step[] {
   if (k === 1) return recipe.steps;
-  const names = recipe.ingredients.flatMap((g) => g.name.toLowerCase().match(/\p{L}+/gu) ?? []);
+  const foreign = !!recipe.lang && !/^de/.test(recipe.lang);
+  const names = recipe.ingredients.flatMap((g) => g.name.toLowerCase().match(/\p{L}+/gu) ?? []).filter((x) => !foreign || !PARTICLES.test(x));
   const comma = recipe.lang !== 'en';
   return recipe.steps.map((s) => {
     const out = { ...s };
-    if (typeof out.text === 'string') out.text = scaleText(out.text, k, names, comma);
+    if (typeof out.text === 'string') out.text = scaleText(out.text, k, names, comma, foreign);
     if (out.type === 'reduce' && out.target_g !== undefined) out.target_g = Math.max(1, Math.round(out.target_g * k));
     return out;
   });
