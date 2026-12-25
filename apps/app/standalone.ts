@@ -50,10 +50,12 @@ export function standalone(fileName = 'pentolino.html'): Plugin {
         if (chunk && chunk.type === 'chunk') {
           const code = chunk.code.replace(/\/\/# sourceMappingURL=.*$/m, '')
             // Bilder zu den Kochschritten: Neben einer einzelnen Datei liegt kein Ordner, aus dem sie kommen könnten.
-            .replace(/""\+new URL\((["'`])([^"'`]+\.webp)\1,import\.meta\.url\)\.href/g, (all, _q, name: string) => {
+            .replace(/new URL\((["'`])([^"'`]+\.webp)\1,import\.meta\.url\)\.href/g, (_all, _q, name: string) => {
               const data = assetData(`assets/${name}`);
-              return data ? `"data:image/webp;base64,${Buffer.from(data as Uint8Array).toString('base64')}"` : all;
+              if (!data) throw new Error(`Bild fehlt in der Einzeldatei: ${name}`);
+              return `"data:image/webp;base64,${Buffer.from(data as Uint8Array).toString('base64')}"`;
             }).replace(/<\/script/gi, '<\\/script');
+          if (/["'`][^"'`]*\.webp["'`],\s*import\.meta\.url/.test(code)) throw new Error('Einzeldatei: Ein Bild ist nicht eingebettet.');
           hashes.push(`'sha256-${createHash('sha256').update(code).digest('base64')}'`);
           scripts.push(`<script type="module">${code}</script>`);
         }
