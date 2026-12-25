@@ -93,7 +93,7 @@ Dieselbe App in Capacitor (`apps/app/android`). Beim Bau mit `--mode android` er
 
 `resume.ts` hält den Stand des laufenden Rezepts (`CookSession.progress()`), damit es nach einem Abbruch der App weitergeht. `CookSession.resume()` schickt dabei nur Tara und nie einen Start. `cues.ts` entscheidet, wann ein Ton kommt, `sounds.ts` spielt ihn: Hat das System schon geklingelt, bleibt Pentolino still, und die Ansage wartet den Ton ab. Küchentimer (`timers.ts`) speichern den Zeitpunkt, nicht die Restzeit.
 
-`scene.ts` entscheidet, welcher Handgriff ansteht, `stage-gl.ts` zeigt ihn in 3D. Es gibt nur eine Bühne für alle Bilder, sie wandert von Ansicht zu Ansicht. `stage.ts` lädt sie erst, wenn ein Rezept offen ist, und zeichnet nur, solange sich etwas bewegt, höchstens 30-mal je Sekunde. Fehlt schnelles WebGL oder verliert das Gerät die Grafik dreimal, bleibt es bei Standbildern und dem gezeichneten Topf.
+`scene.ts` entscheidet, welcher Handgriff ansteht, `stage-gl.ts` zeigt ihn in 3D. Es gibt nur eine Bühne für alle Bilder, sie wandert von Ansicht zu Ansicht. `stage.ts` lädt sie erst, wenn ein Rezept offen ist, und zeichnet nur, solange sich etwas bewegt, höchstens 30-mal je Sekunde. Fehlt schnelles WebGL, zeichnet nur der Prozessor oder verliert das Gerät die Grafik dreimal, bleibt es bei Standbildern und dem gezeichneten Topf.
 
 `needsSteamer()` erkennt am Platz der Zutat (`where: steamer`) oder am Text, ob ein Rezept den Dampfgaraufsatz braucht. Er liegt dem Gerät nicht bei, der Kocheinsatz schon.
 

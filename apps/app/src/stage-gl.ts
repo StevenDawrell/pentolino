@@ -144,10 +144,23 @@ class Food {
   }
 }
 
+/** Zeichnet nur der Prozessor? Dann stünde beim Laden die ganze Seite still, auch STOPP. Manche Systeme melden das nicht von selbst. */
+export const isSoftware = (gpu: string) => /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu);
+
+const pause = () => new Promise((done) => setTimeout(done));
+
 /** Baut die Bühne auf. Wirft einen Fehler, wenn der Browser kein (schnelles) WebGL hat. */
 export async function createStage(model: ArrayBuffer, lost: () => void): Promise<StageGl> {
   const canvas = document.createElement('canvas');
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
+  const gl = renderer.getContext();
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const gpu = String(gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER));
+  if (isSoftware(gpu)) {
+    renderer.dispose();
+    renderer.forceContextLoss();
+    throw new Error(`zeichnet nur mit dem Prozessor (${gpu})`);
+  }
   canvas.addEventListener('webglcontextlost', lost, { once: true });
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -157,9 +170,12 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
   // Die Prüfung wartet auf die Grafik und hielte solange die ganze Seite an, auch STOPP.
   renderer.debug.checkShaderErrors = false;
 
+  // Zwischen den langen Schritten kommen wartende Tipper an die Reihe.
+  await pause();
   const world = new World();
   const camera = new PerspectiveCamera(26, 1, 0.05, 20);
   lightUp(world, renderer);
+  await pause();
   const floor = new Mesh(new PlaneGeometry(6, 6), new ShadowMaterial({ opacity: 0.2 }));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;

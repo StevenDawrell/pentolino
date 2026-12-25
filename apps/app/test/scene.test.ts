@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import type { CookView } from '@pentolino/cook';
 import type { Step } from '@pentolino/recipe';
 import { sceneOf, SCENES } from '../src/scene';
+import { isSoftware } from '../src/stage-gl';
 
 const view = (step: Step, v: Partial<CookView> & { lid?: boolean; running?: boolean } = {}): CookView => {
   const { lid = true, running = false, ...rest } = v;
@@ -59,5 +60,22 @@ describe('Bild zum Kochschritt', () => {
     expect(scene({ type: 'manual', text: 'Suppe umfüllen.', empties: true })).toBe('pour');
     expect(scene({ type: 'manual', text: 'Rühraufsatz einsetzen.' })).toBe('whisk');
     expect(scene({ type: 'manual', text: 'Brot rösten.' })).toBeNull();
+  });
+});
+
+describe('3D nur mit echter Grafik', () => {
+  it('erkennt Zeichnen mit dem Prozessor', () => {
+    for (const gpu of [
+      'Android Emulator OpenGL ES Translator (Google SwiftShader)',
+      'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)',
+      'llvmpipe (LLVM 15.0.7, 256 bits)',
+      'ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0)',
+      'Apple Software Renderer',
+    ]) expect(isSoftware(gpu), gpu).toBe(true);
+  });
+  it('lässt echte Grafikchips durch', () => {
+    for (const gpu of ['Adreno (TM) 740', 'Mali-G78', 'PowerVR Rogue GE8320', 'Apple GPU', 'ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0)']) {
+      expect(isSoftware(gpu), gpu).toBe(false);
+    }
   });
 });
