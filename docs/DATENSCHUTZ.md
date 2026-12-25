@@ -8,11 +8,9 @@ Diese Erklärung gilt für die Web-App [pentolino.pages.dev](https://pentolino.p
 
 ## Wer verantwortlich ist
 
-**[NAME]**<br>
-**[ANSCHRIFT]**<br>
-E-Mail: **[E-MAIL]**
+Pentolino ist ein privates, kostenloses Projekt. Verantwortlich ist, wer es auf GitHub betreibt: [StevenDawrell](https://github.com/StevenDawrell).
 
-Schreibst du uns, nutzen wir deine Angaben nur für die Antwort (Art. 6 Abs. 1 lit. f DSGVO, unser berechtigtes Interesse, Anfragen zu beantworten).
+**Kontakt:** Öffne ein [Issue auf GitHub](https://github.com/StevenDawrell/pentolino/issues). Issues sind öffentlich. Schreib deshalb nur, dass es um Datenschutz geht, und keine persönlichen Daten. Deine Angaben nutzen wir nur für die Antwort (Art. 6 Abs. 1 lit. f DSGVO, unser berechtigtes Interesse, Anfragen zu beantworten).
 
 ## Auf deinem Gerät
 
@@ -52,8 +50,6 @@ Android-App, HTML-Datei und Quellcode liegen bei GitHub. Öffnest oder lädst du
 
 Rufst du die Web-App direkt bei GitHub Pages auf, [speichert GitHub deine IP-Adresse aus Sicherheitsgründen](https://docs.github.com/de/pages/getting-started-with-github-pages/what-is-github-pages).
 
-Issues auf GitHub sind öffentlich. Schreib dort bitte keine persönlichen Daten hinein.
-
 ## Wie lange Daten bleiben
 
 | Daten | Dauer |
@@ -65,7 +61,7 @@ Issues auf GitHub sind öffentlich. Schreib dort bitte keine persönlichen Daten
 | Aufrufe der Web-App | Wir speichern keine, und auch Cloudflare [bewahrt die Live-Ansicht nicht auf](https://developers.cloudflare.com/pages/functions/debugging-and-logging/). Für seine übrigen technischen Daten nennt Cloudflare keine feste Frist, nur: so lange, wie der Zweck es erfordert |
 | Fehlerberichte | Die IP-Adresse behält Cloudflare nur, solange es den Bericht verarbeitet. Dein Browser merkt sich 7 Tage lang, wohin er meldet |
 | Aufrufe bei GitHub | GitHub nennt keine feste Frist, nur: je nach Zweck und gesetzlichen Pflichten |
-| Deine Nachrichten an uns | bis dein Anliegen erledigt ist, länger nur, wenn ein Gesetz es verlangt |
+| Issues auf GitHub | bis du oder wir sie löschen |
 
 ## Deine Rechte
 
@@ -73,7 +69,7 @@ Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschun
 
 **Widerspruchsrecht:** Verarbeiten wir Daten aus berechtigtem Interesse, kannst du jederzeit widersprechen, aus Gründen, die sich aus deiner besonderen Situation ergeben (Art. 21 DSGVO).
 
-Eine Nachricht an die Adresse oben genügt. Wir speichern keine Aufrufe und sehen die Daten auf deinem Gerät nicht. Deshalb können wir dir meist keine Daten zuordnen.
+Ein kurzes Issue genügt, siehe oben. Wir speichern keine Aufrufe und sehen die Daten auf deinem Gerät nicht. Deshalb können wir dir meist keine Daten zuordnen.
 
 Du kannst dich außerdem **bei einer Datenschutzbehörde beschweren** (Art. 77 DSGVO), zum Beispiel dort, wo du wohnst. In Deutschland ist das meist [die Behörde deines Bundeslandes](https://www.datenschutzkonferenz-online.de/datenschutzaufsichtsbehoerden.html), in anderen EU-Ländern [die nationale Behörde](https://www.edpb.europa.eu/about-edpb/about-edpb/members_de).
 

@@ -65,6 +65,8 @@ export function deviceRules(): string[] {
     `Temperature: ${L.tempMinC}–${L.tempMaxC} °C or omit temp_c for no heating. Speed: integer ${L.speedMin}–${L.speedMax}. One run lasts ${L.timeMinS}–${L.timeMaxS} s (max. 90 min); split longer cooking into several steps.`,
     `Any step with temp_c or "reverse": true runs at speed ≤ ${L.gentleSpeedMax} (also ramp_to). Speed ${L.fastFromSpeed} and above: max. ${L.fastTimeMaxS} s. To purée something hot, use a "blend" step without temp_c. "turbo" only for cold contents, max. ${L.turboMaxS} s, no temp_c.`,
     `"steam" and "knead" have no temp_c; "knead" and "steam" have no speed.`,
+    `"knead": max. ${L.kneadMaxS} s, only once (the motor then needs a ${L.kneadPauseS / 60} min break before kneading again; other steps are fine). Max. ${L.flourFirmMaxG} g flour for firm dough, ${L.flourMaxG} g for batter. Halve usual kneading times.`,
+    `Speed ${L.speedMax} and "turbo": max. ${L.fullSpeedMaxG} g in the bowl. "saute": max. ${L.sauteMaxG} g and ${L.sauteMaxS} s. "steam": at least ${L.steamWaterMinG} g water in the bowl, weighed before.`,
     `"reduce" cooks until the scale shows target_g (${L.reduceTargetMinG}–${L.fillMaxG}), needs temp_c ≥ ${L.reduceMinTempC} and cup "off". Use it to reach the exact consistency instead of guessing a time; time_s is the upper limit.`,
     `"season": salt (or another seasoning) as percent (${L.seasonPercentMin}–${L.seasonPercentMax}) of the weighed contents. Typical: soups 0.8–1.0 %, sauces 1.0–1.2 %, doughs 1.8–2.0 % of flour+water.`,
     `Every ingredient that goes into the bowl gets its own "weigh" step right before it is needed, in g or ml. Mark exactly one main ingredient with "base": true; the app rescales the rest if the user weighs more or less.`,

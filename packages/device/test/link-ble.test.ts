@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BleLink, McFrameReader, bytesToHex, encodeFrame, encodeRead, hexToBytes, parseFrame, type BlePort } from '../src/index';
+import { BleLink, MC_TAG, McFrameReader, bytesToHex, encodeFrame, encodeRead, hexToBytes, parseFrame, type BlePort } from '../src/index';
 
 /** Mitschnitte vom eigenen Gerät, 2026-12-21 (BLE fe01). */
 const IDLE = '5AA50660002D000800020700FFFFFFFF00000202020000030203010000050201000802020115090201010C02020000110203000000';
@@ -105,6 +105,17 @@ describe('BleLink', () => {
     await link.send({ kind: 'set', mode: 'knead', time_s: 90 });
     await link.send({ kind: 'start' });
     expect(parseFrame(dev.sent.at(-1)!).tags[2]!.value).toEqual([0, 4]);
+  });
+
+  it('lässt Kneten nie länger laufen, als das Programm am Gerät darf', async () => {
+    const timeOf = async (time_s: number) => {
+      await link.send({ kind: 'set', mode: 'knead', time_s });
+      await link.send({ kind: 'start' });
+      const [lo, hi] = parseFrame(dev.sent.at(-1)!).tags.find((t) => t.tag === MC_TAG.SET_TIME)!.value;
+      return lo! + 256 * hi!;
+    };
+    expect(await timeOf(60)).toBe(60);
+    expect(await timeOf(1200)).toBe(90);
   });
 
   it('sendet Stopp ein zweites Mal, wenn keine Quittung kommt, und sagt dann die Wahrheit', async () => {

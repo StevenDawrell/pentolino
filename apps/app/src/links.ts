@@ -9,6 +9,10 @@ export const SHORTCUTS = {
   ai: 'nav.ai',
 } as const satisfies Record<string, MessageKey>;
 
+/** Die Datenschutzerklärung im Projekt, auf Deutsch oder Englisch. */
+export const privacyUrl = (lang: string): string =>
+  `https://github.com/StevenDawrell/pentolino/blob/main/docs/${lang.startsWith('de') ? 'DATENSCHUTZ.md' : 'PRIVACY.en.md'}`;
+
 /** Browser teilen meist Titel und Link. Steht mehr da, ist es schon das Rezept selbst. */
 export function sharedLink(text: string): string | null {
   const url = /https:\/\/[^\s"<>]+/.exec(text)?.[0];

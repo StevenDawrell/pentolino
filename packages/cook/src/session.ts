@@ -170,10 +170,10 @@ export class CookSession {
   }
 
   private scaled: { k: number; steps: Step[] } | null = null;
-  /** Schritte für die gewählte Menge. */
+  /** Schritte für die gewählte Menge. Zu langes Kneten kürzt die App, so stimmt auch die angezeigte Zeit. */
   get steps(): Step[] {
     const k = (this.servings / this.recipe.servings) * this.factor;
-    if (this.scaled?.k !== k) this.scaled = { k, steps: scaleSteps(this.recipe, k) };
+    if (this.scaled?.k !== k) this.scaled = { k, steps: scaleSteps(this.recipe, k).map((s) => (s.type === 'knead' && s.time_s > LIMITS.kneadMaxS ? { ...s, time_s: LIMITS.kneadMaxS } : s)) };
     return this.scaled.steps;
   }
   get ingredients(): Map<string, ScaledIngredient> { return scaleIngredients(this.recipe, this.servings, this.factor); }

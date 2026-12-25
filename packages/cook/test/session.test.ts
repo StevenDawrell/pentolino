@@ -671,3 +671,20 @@ describe('Dampfgaren: erst aufheizen, dann zählen', () => {
     expect(said('steam_ready')).toBe(0);
   });
 });
+
+describe('Kneten', () => {
+  it('zeigt und startet höchstens 1:30 min, auch bei alten Rezepten', async () => {
+    const link = new SimLink({ autoTick: false, scaleNoiseG: 0 });
+    await link.connect();
+    const s = new CookSession({
+      schema: 'mc-compact-recipe/1', title: 'Teig', servings: 1,
+      ingredients: [{ id: 'mehl', name: 'Mehl', amount: 200, unit: 'g' }],
+      steps: [{ type: 'knead', time_s: 1200 }, { type: 'mix', time_s: 1200, speed: 1 }],
+    }, link);
+    await s.start();
+    expect(s.steps.map((x) => 'time_s' in x && x.time_s)).toEqual([90, 1200]);
+    await s.confirm();
+    link.tick(1);
+    expect(link.status.remainingS).toBeLessThanOrEqual(90);
+  });
+});

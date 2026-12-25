@@ -10,7 +10,9 @@ import { countsAsMass } from './fill';
  * Nichts ist auf einzelne Rezepte zugeschnitten. Was geraten werden muss, steht in
  * `notes`; das Ergebnis läuft danach durch dieselbe Prüfung wie jedes andere Rezept.
  */
-export const IMPORT_NOTE_CODES = ['steam_time', 'time', 'split', 'extra', 'no_servings', 'servings_capped', 'no_title', 'fill_reduced'] as const;
+export const IMPORT_NOTE_CODES = [
+  'steam_time', 'time', 'split', 'extra', 'no_servings', 'servings_capped', 'no_title', 'fill_reduced', 'varoma', 'knead_time', 'speed_rounded', 'unread',
+] as const;
 export type ImportNoteCode = (typeof IMPORT_NOTE_CODES)[number];
 /** Hinweis zur Umwandlung, ohne fertigen Text (wie `Issue`). */
 export interface ImportNote { code: ImportNoteCode; params: Record<string, string | number> }
@@ -141,11 +143,26 @@ function readIngredients(lines: string[], equipment: string[]): DraftIngredient[
 
 // ---------- Maschinen-Einstellungen ----------
 
-interface Settings { program?: string; temp?: number; time?: number; speed?: number; ramp?: number; reverse: boolean }
+interface Settings {
+  program?: string; temp?: number; time?: number; speed?: number; ramp?: number; reverse: boolean;
+  /** „Varoma“ steht für Dampf oder für kräftige Hitze. Was gemeint ist, sagt erst der Satz. */
+  varoma?: boolean;
+}
 const DURATION = '(\\d{1,5}(?:[.,]\\d{1,3})?)\\s*(Sekunden?|Sek|Minuten?|Min|Stunden?|Std)\\.?';
 const LONG = '\\d{1,3}\\s*(?:Stunden?|Std\\.?|Minuten?|Min\\.?)\\s+(?:und\\s+)?\\d{1,2}\\s*(?:Minuten?|Min\\.?|Sekunden?|Sek\\.?)';
-const TOKEN = `(?:${LONG}|` + 'Linkslauf|Rechtslauf|[A-ZÄÖÜ][a-zäöü]+-Taste|\\d{2,3}\\s*(?:°\\s*C|℃)|\\d{1,5}(?:[.,]\\d{1,3})?\\s*(?:Sekunden?|Sek\\.?|Minuten?|Min\\.?|Stunden?|Std\\.?)|Stufe\\s*\\d{1,2}(?:\\s*[-–→]\\s*\\d{1,2})?)';
-const SETTINGS = new RegExp(`${TOKEN}(?:\\s*\\/\\s*${TOKEN})*`, 'g');
+/** Halbe Stufen gibt es beim Thermomix, beim Compact nicht. */
+const SPEED = '(?:Stufe|St\\.)\\s*(\\d{1,2}(?:[.,]\\d)?)(?:\\s*[-–→]\\s*(\\d{1,2}(?:[.,]\\d)?))?';
+const DEGREES = '\\d{2,3}\\s*(?:°(?:\\s*C)?|℃|Grad(?:\\s+Celsius)?)(?![a-zäöü])';
+/** Einstellungen ohne Zahl: Dampf, Teig und Sanftrühren beim Thermomix, Turbo ohne „-Taste“. */
+const NAMED = '(?:Varoma|Teigmodus|Teigstufe|Knetstufe|Knetmodus|Sanftrührstufe|Rührstufe|Turbo)(?![-a-zäöüß])';
+const TOKEN = `(?:${LONG}|Linkslauf|Rechtslauf|[A-ZÄÖÜ][a-zäöü]+-Taste|${NAMED}|${DEGREES}|\\d{1,5}(?:[.,]\\d{1,3})?\\s*(?:Sekunden?|Sek\\.?|Minuten?|Min\\.?|Stunden?|Std\\.?)|${SPEED.replace(/\((?!\?)/g, '(?:')})`;
+/** „5 Sek./Stufe 5“, „10 Minuten, 100 °C, Stufe 1“ oder „5 Sekunden auf Stufe 5“. */
+const JOIN = '(?:\\s{0,3}(?:[\\/|]|,(?!\\d))\\s{0,3}|\\s+(?:bei|auf|und|im)\\s+)';
+const SETTINGS = new RegExp(`${TOKEN}(?:${JOIN}${TOKEN})*`, 'g');
+/** Daran erkennt man das Gerät. „10 Minuten bei 180 °C“ allein kann auch der Backofen sein. */
+const FOR_MACHINE = /-Taste|Stufe|St\. ?\d|stufe|modus|Varoma|Turbo|lauf/;
+/** Kochstellen neben dem Gerät. */
+const ELSEWHERE = /(?:^|[^a-zäöüß])(?:(?:back|heißluft)?ofen|backrohr|umluft|(?:ober|unter)hitze|grill|[a-zäöüß]{0,20}pfanne|herd|mikrowelle|airfryer|oven|pan|four|poêle|forno|padella|horno|sartén)(?:$|[^a-zäöüß])/i;
 
 function seconds(n: string, unit: string): number {
   const factor = /^sek/i.test(unit) ? 1 : /^st/i.test(unit) ? 3600 : 60;
@@ -155,20 +172,27 @@ function seconds(n: string, unit: string): number {
 /** Findet „Linkslauf/90 °C/10 Minuten/Stufe 1“. Einzelne Zeiten („3 Stunden marinieren“) zählen nicht. */
 function readSettings(sentence: string): { set: Settings; from: number; to: number }[] {
   const out: { set: Settings; from: number; to: number }[] = [];
+  const elsewhere = ELSEWHERE.test(sentence);
   for (const m of sentence.matchAll(SETTINGS)) {
     const run = m[0];
-    if (!run.includes('/') && !/-Taste|Stufe/.test(run)) continue;
+    // Ein einzelnes Wort wie „Varoma“ oder „Turbo“ im Satz ist noch keine Einstellung.
+    if (!/[/|]/.test(run) && !(/-Taste|Stufe/.test(run) || (FOR_MACHINE.test(run) && /\d/.test(run)))) continue;
+    if (elsewhere && (!FOR_MACHINE.test(run) || Number(/(\d{2,3})\s*(?:°|℃|Grad)/.exec(run)?.[1] ?? 0) > LIMITS.tempMaxC)) continue;
     const set: Settings = { reverse: false };
-    for (const raw of run.split('/')) {
+    for (const raw of run.split(new RegExp(JOIN))) {
       const tok = raw.trim();
       let x: RegExpMatchArray | null;
       if (tok === 'Linkslauf') set.reverse = true;
       else if ((x = tok.match(/^(.+)-Taste$/))) set.program = x[1]!.toLowerCase();
-      else if ((x = tok.match(/^(\d{2,3})\s*(?:°|℃)/))) set.temp = Number(x[1]);
+      else if (tok === 'Varoma') set.varoma = true;
+      else if (tok === 'Turbo') set.program = 'turbo';
+      else if (/^(Teig|Knet)/.test(tok)) set.program = 'knet';
+      else if (/^(Sanft)?r(ü)hrstufe$/i.test(tok)) set.speed = 1;
+      else if ((x = tok.match(/^(\d{2,3})\s*(?:°|℃|Grad)/))) set.temp = Number(x[1]);
       else if (new RegExp(`^${DURATION}`).test(tok)) for (const d of tok.matchAll(new RegExp(DURATION, 'g'))) set.time = (set.time ?? 0) + seconds(d[1]!, d[2]!);
-      else if ((x = tok.match(/^Stufe\s*(\d{1,2})(?:\D+(\d{1,2}))?$/))) {
-        set.speed = Number(x[1]);
-        if (x[2]) set.ramp = Number(x[2]);
+      else if ((x = tok.match(new RegExp(`^${SPEED}$`)))) {
+        set.speed = parseNumber(x[1]!);
+        if (x[2]) set.ramp = parseNumber(x[2]);
       }
     }
     out.push({ set, from: m.index, to: m.index + run.length });
@@ -187,8 +211,29 @@ function typeFromVerb(text: string): MachineStep['type'] | undefined {
   return verb ? VERB_TYPES[verb] : undefined;
 }
 
-function machineStep(set: Settings, text: string, after: string, note: (c: ImportNoteCode, p?: ImportNote['params']) => void): MachineStep {
+/** Varoma ohne Dampfgaren: Beim Einkochen und Anbraten ist nur die Hitze gemeint, rund 120 °C. */
+const VAROMA_HEAT = /einkoch|eindick|einreduzier|reduzier|dünst|anbrat|röst|schwitz|karamellisier/i;
+const VAROMA_TEMP = 120;
+
+/** Halbe Stufen: ohne Hitze zur nächsten vollen auf, mit Hitze lieber sanfter ab. */
+function wholeSpeed(v: number, gentle: boolean, note: (c: ImportNoteCode, p?: ImportNote['params']) => void): number {
+  if (Number.isInteger(v)) return v;
+  const to = Math.max(LIMITS.speedMin, gentle ? Math.floor(v) : Math.round(v));
+  note('speed_rounded', { from: v, to });
+  return to;
+}
+
+function machineStep(given: Settings, text: string, after: string, note: (c: ImportNoteCode, p?: ImportNote['params']) => void): MachineStep {
   const verb = typeFromVerb(after) ?? typeFromVerb(text);
+  const set = { ...given };
+  if (set.varoma) {
+    if (VAROMA_HEAT.test(after || text)) set.temp ??= VAROMA_TEMP;
+    else set.program = 'dampfgar';
+  }
+  if (set.program !== 'dampfgar' && set.program !== 'knet') {
+    if (set.speed !== undefined) set.speed = wholeSpeed(set.speed, !!set.temp || set.reverse, note);
+    if (set.ramp !== undefined) set.ramp = wholeSpeed(set.ramp, !!set.temp || set.reverse, note);
+  }
   const s: MachineStep = { type: 'cook', time_s: set.time ?? 0 };
   if (set.program === 'turbo') {
     s.type = 'turbo';
@@ -217,6 +262,11 @@ function machineStep(set: Settings, text: string, after: string, note: (c: Impor
     s.time_s = s.type === 'steam' ? 1200 : 60;
     if (s.type === 'steam') note('steam_time', { minutes: 20 });
     else note('time', { type: s.type, minutes: 1 });
+  }
+  if (set.varoma) note('varoma', { type: s.type });
+  if (s.type === 'knead' && s.time_s > LIMITS.kneadMaxS) {
+    note('knead_time', { from: s.time_s, to: LIMITS.kneadMaxS });
+    s.time_s = LIMITS.kneadMaxS;
   }
   if (s.time_s > LIMITS.timeMaxS) note('split', { type: s.type, minutes: LIMITS.timeMaxS / 60 });
   if (text) s.text = text;
@@ -272,7 +322,7 @@ function mentions(text: string, ings: DraftIngredient[]): { word: string; hits: 
   return out;
 }
 
-const NOT_FOOD = /^(Mixbehälter|Kocheinsatz|Dampfgar.*|Schüssel|Messbecher|Deckel|Spatel|Minuten?|Sekunden?|Stunden?|Stufe|Stücken?|Portionen?|Grad|Backofen.*|Backblech|Teller|Würfel|Streifen|Scheiben|Knödel|Kantenlänge|Hälften?|Drittel|Rührzeit|Garzeit|Personen|Zentimeter|Liter)$/i;
+const NOT_FOOD = /^(Mixbehälter|Mixtopf|Kocheinsatz|Gareinsatz|Garkörbchen|Varoma.*|Rühraufsatz|Schmetterling|Dampfgar.*|Schüssel|Messbecher|Deckel|Spatel|Minuten?|Sekunden?|Stunden?|Stufe|Stücken?|Portionen?|Grad|Backofen.*|Backblech|Teller|Würfel|Streifen|Scheiben|Knödel|Kantenlänge|Hälften?|Drittel|Rührzeit|Garzeit|Personen|Zentimeter|Liter)$/i;
 const AMOUNT_IN_TEXT = new RegExp(`(${NUM})\\s*(g|ml|Stück|Stk\\.?|Tl|TL|El|EL|Teelöffel|Esslöffel|Prisen?|Msp\\.?|Messerspitzen?)?\\s+(?:[a-zäöüß]+(?:e|en|er|es|em)\\s+){0,3}([A-ZÄÖÜ][A-Za-zÄÖÜäöüß-]+)`, 'g');
 /** Menge in Klammern hinter der Zutat. */
 const AMOUNT_BEHIND = new RegExp(`([A-ZÄÖÜ][A-Za-zÄÖÜäöüß-]+)\\s*\\(\\s*(${NUM})\\s*(g|ml)\\s*\\)`, 'g');
@@ -290,16 +340,16 @@ const PARTIAL = /hälfte|drittel|viertel|\d+\s*(g|ml)(\s|$)|etwas|einen teil/i;
 const PART_OF_KIT = /\s*benötigt\.?$/i;
 
 function placeOf(text: string): Where | 'bowl' | null {
-  if (/in den Kocheinsatz|Kocheinsatz[^.]*\smit [A-ZÄÖÜ][a-zäöüß]+ befüllen|in den Garkorb/i.test(text)) return 'basket';
-  if (/(in den|im|in die|auf den) (tiefen |flachen )?Dampfgar(aufsatz|einsatz)|SteamTop/i.test(text)) return 'steamer';
-  if (/(in den|im|zum|zur|in die) (Inhalt (des|im) )?Mixbehälter|in den Topf|zur Sauce|zu der (Sauce|Brühe|Gemüsebrühe)/i.test(text)) return 'bowl';
+  if (/in den (Kocheinsatz|Gareinsatz)|Kocheinsatz[^.]*\smit [A-ZÄÖÜ][a-zäöüß]+ befüllen|in (den Garkorb|das Garkörbchen)/i.test(text)) return 'basket';
+  if (/(in den|im|in die|auf den) (tiefen |flachen )?(Dampfgar(aufsatz|einsatz)|Varoma)|SteamTop/i.test(text)) return 'steamer';
+  if (/(in den|im|zum|zur|in die) (Inhalt (des|im) )?Mix(behälter|topf)|in den Topf|zur Sauce|zu der (Sauce|Brühe|Gemüsebrühe)/i.test(text)) return 'bowl';
   if (/Kocheinsatz|Garkorb/i.test(text) && !/Kocheinsatz (in den Mixbehälter )?(einhängen|einsetzen|entnehmen|herausnehmen)/i.test(text)) return 'basket';
   if (/Schüssel|Backblech|Teller|Auflaufform|beiseite/i.test(text)) return 'aside';
   return null;
 }
 /** „Die Soße in die Auflaufform gießen“ leert den Topf ebenfalls. */
 const POUR_OUT = /^(?:Die|Den|Das) (?:\S+ )?(?:Soße|Sauce|Suppe|Masse|Mischung|Teig|Inhalt)\s[^.]*(?:Auflaufform|Backform|Schüssel|Topf|Kanne)[^.]*(?:gießen|geben|füllen)/i;
-const empties = (text: string) => (POUR_OUT.test(text) && !PARTIAL.test(text)) || EMPTY_VERB.test(text) && /Mixbehälter|umfüllen|leeren/i.test(text) && !PARTIAL.test(text);
+const empties = (text: string) => (POUR_OUT.test(text) && !PARTIAL.test(text)) || EMPTY_VERB.test(text) && /Mixbehälter|Mixtopf|umfüllen|leeren/i.test(text) && !PARTIAL.test(text);
 const placesOutside = (text: string) => PLACE_VERB.test(text) && (placeOf(text) ?? 'bowl') !== 'bowl';
 
 const ABBREVIATION = /(?:^|\s)(ca|Msp|evtl|ggf|bzw|z\. ?B|u\. ?a|Std|Min|Sek|Nr|Pck|Stk|TL|EL|gem|ger|inkl|vgl|max|min)\.$/i;
@@ -400,6 +450,18 @@ function mergeStepUps(steps: DraftStep[]): DraftStep[] {
   });
   return out;
 }
+
+// ---------- Nicht gelesene Einstellungen ----------
+
+const ANY_TIME = /\d\s*(?:sek|sec|min|std|stunde|hour|heure|hrs?(?![a-z])|or[ae](?![a-z])|hora|h(?![a-zäöü]))/i;
+const ANY_TEMP = /\d{2,3}\s*(?:°|℃|grad(?![a-z])|degrees)/i;
+const ANY_SPEED = /(?:stufe|speed|vitesse|velocit[àa]|velocidad|vel\.)\s*\d/i;
+/** Tätigkeiten, die das Gerät übernehmen könnte, in den Sprachen der App. */
+const ANY_COOKING = /köchel|koch(?:en|t)(?![a-z])|garen|dünsten|braten|pürier|mixen|zerkleiner|rühren|kneten|schmoren|dämpfen|simmer|(?:^|\s)(?:cook|boil|fry|saut[eé]|blend|steam|knead|stir)|cuire|mijoter|mixer|pétrir|revenir|cuocere|bollire|frullare|impastare|soffriggere|cocer|cocinar|hervir|sofreír|triturar|amasar/i;
+
+/** Stehen in einem Schritt ohne Gerät Werte, die nach dem Gerät klingen? Backofen, Pfanne und Ruhezeiten zählen nicht. */
+const looksUnread = (text: string): boolean => ANY_SPEED.test(text)
+  || (!ELSEWHERE.test(text) && ANY_TIME.test(text) && (ANY_TEMP.test(text) || ANY_COOKING.test(text)));
 
 // ---------- Zusammenbau ----------
 
@@ -542,7 +604,7 @@ export function textToRecipe(raw: string): TextImport | null {
       if (!sets.length && isKitNote(sentence)) continue;
       addExtras(sentence);
       const head = sets[0] ? sentence.slice(0, sets[0].from) : sentence;
-      const adds = ADD_VERB.test(head) || placesOutside(head) || (sets.length > 0 && /(im|in den) Mixbehälter/.test(head));
+      const adds = ADD_VERB.test(head) || placesOutside(head) || (sets.length > 0 && /(im|in den) Mix(behälter|topf)/.test(head));
       const made = adds ? ingredientsFrom(head) : [];
       if (adds && !made.length) {
         const where: Where | 'bowl' = placeOf(head) ?? place;
@@ -557,6 +619,10 @@ export function textToRecipe(raw: string): TextImport | null {
       if (!sets.length && !made.length) pushManual(sentence);
     }
   }
+
+  const unread = steps.flatMap((s) => ((s.type === 'manual' || s.type === 'weigh') && s.text && looksUnread(s.text) ? [s.text] : []));
+  const first = unread[0]?.replace(/[.\s]+$/, '');
+  if (first) note('unread', { n: unread.length, text: first.length > 90 ? `${first.slice(0, 88).trimEnd()} …` : first });
 
   // Kopfdaten
   const sm = lines.join('\n').match(SERVINGS);

@@ -8,11 +8,9 @@ This notice covers the web app [pentolino.pages.dev](https://pentolino.pages.dev
 
 ## Who is responsible
 
-**[NAME]**<br>
-**[ANSCHRIFT]**<br>
-Email: **[E-MAIL]**
+Pentolino is a private, free project. Whoever runs it on GitHub is responsible: [StevenDawrell](https://github.com/StevenDawrell).
 
-If you write to us, we use your details only to reply (Art. 6(1)(f) GDPR, our legitimate interest in answering enquiries).
+**Contact:** open an [issue on GitHub](https://github.com/StevenDawrell/pentolino/issues). Issues are public, so only write that it is about privacy and leave out personal data. We use your details only to reply (Art. 6(1)(f) GDPR, our legitimate interest in answering enquiries).
 
 ## On your device
 
@@ -52,8 +50,6 @@ The Android app, the HTML file and the source code are on GitHub. If you open or
 
 If you open the web app directly on GitHub Pages, GitHub [stores your IP address for security purposes](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages).
 
-Issues on GitHub are public. Please do not post personal data there.
-
 ## How long data is kept
 
 | Data | Duration |
@@ -65,7 +61,7 @@ Issues on GitHub are public. Please do not post personal data there.
 | Requests to the web app | We store none, and Cloudflare [does not keep](https://developers.cloudflare.com/pages/functions/debugging-and-logging/) the live view either. For its other technical data Cloudflare gives no fixed period, only: as long as the purpose requires |
 | Error reports | Cloudflare keeps the IP address only while processing the report. Your browser remembers where to report for 7 days |
 | Requests to GitHub | GitHub gives no fixed period, only: depending on purpose and legal obligations |
-| Your messages to us | until your request is settled, longer only if the law requires it |
+| Issues on GitHub | until you or we delete them |
 
 ## Your rights
 
@@ -73,7 +69,7 @@ You have the right to access (Art. 15 GDPR), rectification (Art. 16), erasure (A
 
 **Right to object:** where we process data on the basis of a legitimate interest, you can object at any time on grounds relating to your particular situation (Art. 21 GDPR).
 
-A message to the address above is enough. We store no requests and cannot see the data on your device, so we usually cannot match any data to you.
+A short issue is enough, see above. We store no requests and cannot see the data on your device, so we usually cannot match any data to you.
 
 You can also **lodge a complaint with a data protection authority** (Art. 77 GDPR), for example where you live. In Germany this is usually [the authority of your federal state](https://www.datenschutzkonferenz-online.de/datenschutzaufsichtsbehoerden.html), elsewhere in the EU [your national authority](https://www.edpb.europa.eu/about-edpb/about-edpb/members_en).
 

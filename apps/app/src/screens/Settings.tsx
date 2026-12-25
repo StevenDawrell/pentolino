@@ -9,6 +9,7 @@ import { buzz } from '../haptics';
 import type { NotifyState } from '../live';
 import { askNotify, notifyIsNative, notifyState, openNotifySettings } from '../notify';
 import { link, sim as simLink, store, useStore, type Theme } from '../store';
+import { privacyUrl } from '../links';
 import { save, sendFile } from '../share';
 import { hasProtocol, saveProtocol } from '../protocol';
 import { eggTap } from '../ui/Egg';
@@ -261,7 +262,7 @@ export function SettingsScreen() {
             <p><b>{t('set.licenses')}</b></p>
             <pre tabIndex={0}>{licenses}</pre>
           </details>
-          <p class="sub about"><b>{t('set.about')}</b> · {t('set.aboutText')} · <b class="egg-name" onClick={eggTap}>Pentolino</b> {__APP_VERSION__} · MIT</p>
+          <p class="sub about"><b>{t('set.about')}</b> · {t('set.aboutText')} · <b class="egg-name" onClick={eggTap}>Pentolino</b> {__APP_VERSION__} · MIT · <a href={privacyUrl(store.i18n.locale.lang)} target="_blank" rel="noreferrer">{t('set.privacyLink')}</a></p>
         </section>
       )}
 

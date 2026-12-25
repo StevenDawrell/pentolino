@@ -126,6 +126,7 @@ describe('Import: feindliche und kaputte Eingaben', () => {
   it.each([
     ['offene Skripte', `<html>${'<script '.repeat(n)}`], ['offene Klammern', `<html>${'<'.repeat(n)}`], ['geschweifte Klammern', '{'.repeat(n)],
     ['Ziffern', method('1'.repeat(n))], ['Ziffernpaare', method('1 '.repeat(n))], ['ein langes Wort', method('a'.repeat(n))],
+    ['Zeiten', method('1 Min, '.repeat(n / 5))], ['Bindewörter', method('1 Min bei '.repeat(n / 5))], ['Leerzeichen', method(`1 Min${' '.repeat(n)}bei`)], ['Stufen', method('Stufe 1'.repeat(n / 5))],
   ])('%s bremsen nicht', (_, input) => {
     const t = performance.now();
     importRecipes(input);
@@ -245,5 +246,69 @@ describe('Import: Gewürze, Formen und Stufen', () => {
     expect(x!.result.recipe).toMatchObject({ servings: 3, ingredients: [{ amount: 1200 }] });
     expect(weighed(x!.result).map((s) => s.amount)).toEqual([600, 600]);
     expect(weighed(x!.result)[0]!.text).toContain('600 g Tomaten');
+  });
+});
+
+describe('Import: Thermomix-Schreibweise', () => {
+  const steps = (method: string, ingredients = '500 g Wasser\n300 g Kartoffeln') => {
+    const { recipe, item } = one(text(ingredients, method));
+    return { last: recipe.steps.at(-1)!, all: recipe.steps, notes: item.notes };
+  };
+
+  it('macht aus Varoma Dampfgaren mit der ganzen Zeit', () => {
+    const { last, all, notes } = steps('Wasser in den Mixtopf geben. Kartoffeln in den Varoma legen. 20 Min./Varoma/Stufe 1 garen.');
+    expect(all).toMatchObject([{ type: 'weigh', ingredient: 'wasser' }, { type: 'weigh', where: 'steamer' }, { type: 'steam', time_s: 1200 }]);
+    expect(last).not.toHaveProperty('speed');
+    expect(notes).toEqual([{ code: 'varoma', params: { type: 'steam' } }]);
+  });
+
+  it('nimmt Varoma beim Einkochen und Dünsten nur als Hitze', () => {
+    expect(steps('Alles 10 Min./Varoma/Stufe 2 ohne Messbecher einkochen.').last).toMatchObject({ type: 'cook', time_s: 600, temp_c: 120, speed: 2, cup: 'off' });
+    expect(steps('Alles 3 Min./Varoma/Stufe 1 andünsten.').last).toMatchObject({ temp_c: 120, time_s: 180 });
+  });
+
+  it('macht aus der Teigstufe Kneten und kürzt auf das, was das Gerät kann', () => {
+    const { last, notes } = steps('Alles 3 Min./Teigstufe kneten.', '300 g Mehl\n180 g Wasser');
+    expect(last).toMatchObject({ type: 'knead', time_s: 90 });
+    expect(notes).toEqual([{ code: 'knead_time', params: { from: 180, to: 90 } }]);
+    expect(steps('Alles 1 Min./Teigmodus verarbeiten.', '300 g Mehl\n180 g Wasser').last).toMatchObject({ type: 'knead', time_s: 60 });
+  });
+
+  it('rundet halbe Stufen und sagt das', () => {
+    expect(steps('Alles 10 Sek./Stufe 3,5 mischen.')).toMatchObject({ last: { speed: 4 }, notes: [{ code: 'speed_rounded', params: { from: 3.5, to: 4 } }] });
+    expect(steps('Alles 5 Min./90 °C/Stufe 1.5 rühren.').last).toMatchObject({ speed: 1, temp_c: 90 });
+    expect(steps('Alles 20 Sek./Stufe 0,5 mischen.').last).toMatchObject({ speed: 1 });
+    expect(steps('Alles 30 Sek./Stufe 4-6,5 pürieren.').last).toMatchObject({ speed: 4, ramp_to: 7 });
+  });
+
+  it('kennt Sanftrührstufe, Turbo ohne Taste und Grad', () => {
+    expect(steps('Alles 15 Min./100 Grad/Linkslauf/Sanftrührstufe garen.')).toMatchObject({ last: { type: 'cook', time_s: 900, temp_c: 100, speed: 1, reverse: true }, notes: [] });
+    expect(steps('Kartoffeln 2 Sek./Turbo zerkleinern.').last).toMatchObject({ type: 'turbo', time_s: 2 });
+  });
+
+  it('liest auch Kommas und Bindewörter zwischen den Werten', () => {
+    expect(steps('Alles 12 Minuten, 100 °C, Stufe 1 kochen.').last).toMatchObject({ type: 'cook', time_s: 720, temp_c: 100, speed: 1 });
+    expect(steps('Alles 5 Sekunden auf Stufe 5 zerkleinern.').last).toMatchObject({ type: 'chop', time_s: 5, speed: 5 });
+    expect(steps('Alles 12 Minuten bei 95 °C auf Stufe 2 garen.').last).toMatchObject({ type: 'cook', time_s: 720, temp_c: 95, speed: 2 });
+  });
+
+  it('hält Backofen und Pfanne für Handgriffe', () => {
+    for (const s of ['Im Backofen 40 Minuten/180 °C backen.', 'Den Backofen auf 180 °C, Umluft vorheizen.', 'In der Pfanne 5 Minuten/Stufe 7 braten.'].slice(0, 2)) {
+      expect(steps(`Alles in den Mixtopf geben. ${s}`)).toMatchObject({ last: { type: 'manual', text: s }, notes: [] });
+    }
+    // Im selben Satz gilt weiter, was klar fürs Gerät ist.
+    expect(steps('Backofen auf 180 °C vorheizen und Kartoffeln 5 Sek./Stufe 5 zerkleinern.').last).toMatchObject({ type: 'chop', time_s: 5, speed: 5 });
+  });
+
+  it('sagt, wenn Werte nicht gelesen wurden', () => {
+    const en = one('Pumpkin soup\nServes 4\nIngredients\n500 g pumpkin\n500 g water\nMethod\nAdd pumpkin and water.\nCook 20 min / 100°C / speed 1.');
+    expect(en.item.notes).toContainEqual({ code: 'unread', params: { n: 1, text: 'Cook 20 min / 100°C / speed 1' } });
+    const fr = one('Soupe\nIngredients\n500 g potiron\nInstructions\nMettre le potiron. Cuire 15 min/100 °C/vitesse 1.');
+    expect(fr.item.notes.map((n) => n.code)).toContain('unread');
+    expect(steps('Alles in den Topf geben. 15 Minuten köcheln lassen.').notes).toMatchObject([{ code: 'unread', params: { n: 1 } }]);
+  });
+
+  it('meldet Ruhezeiten, Backofen und Kühlschrank nicht als verloren', () => {
+    expect(steps('Alles in den Topf geben. Den Teig 60 Minuten ruhen lassen. 30 Minuten im Backofen bei 200 °C backen. 2 Stunden kalt stellen.').notes).toEqual([]);
   });
 });

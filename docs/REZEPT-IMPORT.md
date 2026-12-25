@@ -28,6 +28,8 @@ Deshalb gibt es zwei Wege:
   GROSSBUCHSTABEN, Gruppe ZUBEHÖR. Ohne Menge gilt `taste` (nach Geschmack), eine Messerspitze als `pinch`.
 - **Einstellungen im Fließtext:** `5 Sekunden/Stufe 5`, `Linkslauf/90 °C/10 Minuten/Stufe 1`, `Stufe 4-8`,
   `Anbrat-Taste/120 °C/4 Minuten`, `Turbo-Taste/2 Sekunden`, `Dampfgar-Taste`. „3 Stunden marinieren“ ist kein Maschinenschritt.
+- **Thermomix-Schreibweise:** `20 Min./Varoma/Stufe 1`, `3 Min./Teigstufe`, `15 Min./100 Grad/Sanftrührstufe`, `Stufe 3,5`, `2 Sek./Turbo`,
+  auch mit Komma oder „bei“ und „auf“ statt Schrägstrich. Mixtopf, Gareinsatz, Garkörbchen und Varoma-Behälter kennt er als Orte.
 - **Nummerierte Ansicht:** je Schritt Nummer, Kurztitel, Text, dann Programm und Werte in eigenen Zeilen, z. B.
   `Waage` + `250g` oder `Manuelles Kochen` + `0℃` + `15Sek.` + `4` + `Rechts`. `0℃` heißt ohne Heizen.
 - **Orte:** Topf, Kocheinsatz, Dampfgaraufsatz, Schüssel daneben. Ohne Angabe gilt der letzte Ort.
@@ -39,6 +41,11 @@ Deshalb gibt es zwei Wege:
 - Fehlt eine Zeit, nimmt der Leser 1 min an, beim Dampfgaren 20 min, und sagt das.
 - „Die Stufe schrittweise auf Stufe 7 erhöhen“ wird zur Endstufe (`ramp_to`) des Programms daneben. Das Programm „Rampe“ nennt nur
   Intervalle: je Intervall 10 s und eine Stufe höher, 4 Intervalle sind Stufe 4–7, 6 sind Stufe 3–8.
+- „Varoma“ wird zu Dampfgaren, beim Einkochen, Dünsten und Anbraten zu 120 °C. Das steht als Hinweis dabei.
+- Kneten kürzt der Leser auf 90 s, so lange läuft das Programm am Compact. Beim Kochen gilt dieselbe Grenze auch für ältere Rezepte.
+- Halbe Stufen rundet er auf, mit Hitze oder im Linkslauf ab, mindestens auf Stufe 1.
+- Schritte mit Backofen, Pfanne, Herd, Grill oder Mikrowelle bleiben Handgriffe, außer im Satz steht eine Einstellung fürs Gerät.
+- Bleiben Zeit, Temperatur oder Stufe nur als Text stehen, meldet er das (`unread`), auch bei Englisch, Französisch, Italienisch und Spanisch.
 - Die Anbrat-Taste nennt keine Stufe. Daraus wird Stufe 1 im Linkslauf.
 - Wird nur ein Teil entnommen („die Hälfte umfüllen“), gilt der Topf vorsichtshalber weiter als voll.
 - Der Textleser versteht nur Deutsch. Für andere Sprachen hilft der Weg über die KI.

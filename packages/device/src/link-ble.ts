@@ -168,12 +168,12 @@ export class BleLink implements DeviceLink {
     }
   }
 
-  /** Feste Werte der Programme am Gerät: Dampf 120 °C/Stufe 1, Kneten Stufe 4 ohne Hitze. */
+  /** Feste Werte der Programme am Gerät: Dampf 120 °C/Stufe 1, Kneten Stufe 4 ohne Hitze und höchstens 1:30 min. */
   private program(): McManualStart {
     const { mode, temp_c, speed, reverse, time_s } = this.next;
     const base = { mode: MODES[mode], timeS: Math.round(time_s) };
     if (mode === 'steam') return { ...base, tempC: 120, speed: 1, reverse: false };
-    if (mode === 'knead') return { ...base, tempC: 0, speed: 4, reverse: false };
+    if (mode === 'knead') return { ...base, timeS: Math.min(base.timeS, LIMITS.kneadMaxS), tempC: 0, speed: 4, reverse: false };
     // Das Gerät würde unpassende Werte still selbst ändern. Lieber gleich senden, was wirklich läuft.
     const v = Math.min(speed, maxSpeed(temp_c, reverse));
     const timeS = v >= LIMITS.fastFromSpeed ? Math.min(base.timeS, LIMITS.fastTimeMaxS) : base.timeS;

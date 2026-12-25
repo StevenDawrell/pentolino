@@ -2,6 +2,20 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Neu
+
+- **Import versteht Thermomix-Rezepte besser:** Varoma, Teigstufe, Sanftrührstufe, halbe Stufen und „100 Grad“ werden zu passenden Schritten für den Compact. Was dabei geändert wurde, steht als Hinweis dabei.
+- **Warnung vor verlorenen Schritten:** Bleiben Zeit, Temperatur oder Stufe beim Import nur als Text stehen, sagt Pentolino das. Auch bei englischen, französischen, italienischen und spanischen Rezepten.
+- **Grenzen aus der Anleitung:** Pentolino warnt bei zu langem oder zu häufigem Kneten, zu viel Mehl, mehr als 1 l auf Stufe 10 oder mit Turbo, zu viel beim Anbraten und zu wenig Wasser beim Dampfgaren. Der KI-Koch kennt diese Grenzen auch.
+- **Datenschutzerklärung:** ausführlicher, auch auf Englisch und in den Einstellungen verlinkt.
+
+### Behoben
+
+- `20 Min./Varoma/Stufe 1` wurde beim Import zu einer Minute Rühren.
+- Kneten startet nie länger als 1:30 min, auch bei schon gespeicherten Rezepten.
+
 ## [0.8.1] - 2026-12-24
 
 HTML-Datei, Android-App und Web-App sind wieder auf demselben Stand.
