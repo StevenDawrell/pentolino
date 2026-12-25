@@ -11,6 +11,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - **Grenzen aus der Anleitung:** Pentolino warnt bei zu langem oder zu häufigem Kneten, zu viel Mehl, mehr als 1 l auf Stufe 10 oder mit Turbo, zu viel beim Anbraten und zu wenig Wasser beim Dampfgaren. Der KI-Koch kennt diese Grenzen auch.
 - **Datenschutzerklärung:** ausführlicher, auch auf Englisch und in den Einstellungen verlinkt.
 
+### Geändert
+
+- **Neue Startseite:** Der Compact steht groß neben dem Vorschlag für heute, darunter „Schnell“ und deine Rezepte. Die Einstellungen liegen jetzt hinter dem Zahnrad, am PC stehen die Reiter oben. STOPP bleibt immer in der Kopfzeile.
+- **Designs überarbeitet:** „Aprikose“ heißt jetzt „Kürbis“ und ist kräftig gelb. Salbei und Marktblau haben helle Kopfflächen, damit das schwarze Gerät zu sehen ist. In Marktblau ist die Schrift auf gelben Marken jetzt dunkel und damit lesbar.
+
 ### Behoben
 
 - Rezeptseiten, von denen beim Kopieren Zeit, Temperatur und Stufe fehlen, galten als kochbar. Jetzt sperrt Pentolino sie und sagt, wie es klappt.
