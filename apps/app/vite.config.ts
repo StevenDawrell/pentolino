@@ -20,11 +20,14 @@ export default defineConfig(({ mode }) => ({
   build: {
     target: 'es2022',
     sourcemap: true,
-    // Programmdateien heißen „app-…“, damit nur die echte Seite „index.html“ heißt.
+    // three.js für die 3D-Bilder wird erst geladen, wenn eins gebraucht wird.
+    chunkSizeWarningLimit: 800,
+    // Programmdateien heißen „app-…“, damit nur die echte Seite „index.html“ heißt. Nachgeladenes heißt „part-…“,
+    // denn sw.js erwartet jede „app-…“-Datei in der Startseite.
     rolldownOptions: {
       output: {
         entryFileNames: 'assets/app-[hash].js',
-        chunkFileNames: 'assets/app-[name]-[hash].js',
+        chunkFileNames: 'assets/part-[name]-[hash].js',
         assetFileNames: (info) =>
           info.names.some((n) => n.endsWith('.css')) ? 'assets/app-[hash][extname]' : 'assets/[name]-[hash][extname]',
       },

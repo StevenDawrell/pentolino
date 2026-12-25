@@ -7,7 +7,7 @@ import { FIXED, QUICK, type Quick } from '../quick';
 import { play } from '../sounds';
 import { link, sim as simLink, store, useStore } from '../store';
 import { PlusMinus } from '../ui/Hold';
-import { Pot } from '../ui/Pot';
+import { Weighing } from '../ui/Pot';
 
 const TEMPS = [null, 50, 70, 90, 100, 120] as const;
 const TIMES = [30, 60, 300, 600, 1200, 1800];
@@ -187,7 +187,7 @@ export function Manual() {
           {TARGETS.map((g) => <button type="button" class={chip(target === g)} aria-pressed={target === g} onClick={() => setTarget(g)}>{i.num(g)} g</button>)}
         </div>
         {target === null ? <p class="sub">{t('target.hint')}</p>
-          : <div class="m-pot" ref={potBox}><Pot got={st.connected ? st.scaleG : 0} target={target} off={st.connected && st.scaleG <= -200} /></div>}
+          : <div class="m-pot" ref={potBox}><Weighing got={st.connected ? st.scaleG : 0} target={target} off={st.connected && st.scaleG <= -200} /></div>}
       </section>
 
       <section class={`card m-ctl${knob === 'scale' ? ' away' : ''}`} aria-label={t('nav.manual')}>

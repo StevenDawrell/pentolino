@@ -14,6 +14,7 @@ import { SettingsScreen } from './screens/Settings';
 import { Egg, eggTap } from './ui/Egg';
 import { ConnectGuide } from './ui/ConnectGuide';
 import { Restore } from './ui/Restore';
+import { MissingKit } from './ui/Kit';
 import { AccessGate } from './ui/AccessGate';
 import { TimerButton, TimerPanel, TimerRow } from './ui/Timers';
 
@@ -37,10 +38,12 @@ export function App() {
   const title = home ? 'Pentolino' : cooking ? (store.current?.recipe.title ?? t('nav.cook')) : t(`nav.${s.tab}`);
   const conn = s.status.connected ? t(`conn.${s.status.transport}`) : t('conn.off');
 
+  /** Unter einem großen Fenster ist nichts bedienbar, auch nicht per Fernbedienung oder Vorleser. */
+  const covered = s.guide || !!s.restore;
+
   return (
     <div class={`app${theme}`}>
-      {/* Unter einem großen Fenster ist nichts bedienbar, auch nicht per Fernbedienung oder Vorleser. */}
-      <nav class="rail" aria-label="Pentolino" inert={s.guide || !!s.restore}>
+      <nav class="rail" aria-label="Pentolino" inert={covered}>
         <div class="brand"><b onClick={eggTap}>Pentolino</b></div>
         {TABS.map(({ id, icon: Icon, key }) => (
           <button type="button" class={`tab${s.tab === id ? ' on' : ''}`} aria-current={s.tab === id ? 'page' : undefined} onClick={() => store.set({ tab: id })}>
@@ -49,7 +52,7 @@ export function App() {
           </button>
         ))}
       </nav>
-      <header class="top" inert={s.guide || !!s.restore}>
+      <header class="top" inert={covered}>
         <h1 class={cooking ? undefined : 'same'} onClick={home ? eggTap : undefined}>{title}</h1>
         {s.status.connected
           ? <span class="pill"><span class="dot" />{conn}</span>
@@ -66,11 +69,12 @@ export function App() {
         <button type="button" class={`gear${s.tab === 'settings' ? ' on' : ''}`} aria-label={t('nav.settings')} title={t('nav.settings')} aria-current={s.tab === 'settings' ? 'page' : undefined} onClick={() => store.set({ tab: 'settings' })}><IconSettings /></button>
         <button type="button" class="stop" onClick={() => void store.emergencyStop()}>{t('top.stop')}</button>
       </header>
-      <TimerRow inert={s.guide || !!s.restore} />
-      <main ref={main} class="main" inert={s.guide || !!s.restore}>
+      <TimerRow inert={covered} />
+      <main ref={main} class="main" inert={covered}>
         {s.timerPanel && <TimerPanel />}
         {s.tab === 'cook' && s.screen === 'home' && <Home />}
         {s.tab === 'cook' && s.screen === 'overview' && <Overview />}
+        {s.tab === 'cook' && s.screen === 'kit' && <MissingKit />}
         {s.tab === 'cook' && s.screen === 'cook' && <Cook />}
         {s.tab === 'cook' && s.screen === 'done' && <Done />}
         {s.tab === 'manual' && <Manual />}

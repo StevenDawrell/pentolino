@@ -1,6 +1,7 @@
 export * from './limits';
 export * from './types';
 export * from './fill';
+export * from './kit';
 export * from './validate';
 export * from './scale';
 export * from './scale-text';

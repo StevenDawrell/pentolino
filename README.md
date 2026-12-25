@@ -103,6 +103,7 @@ Die App sagt, was als Nächstes in den Topf kommt. Du füllst ein, die Waage zä
 - **Portionen umrechnen:** Mengen, Texte und Zielgewichte wandern mit.
 - **Zu viel erwischt?** Weicht die Hauptzutat ab, passt Pentolino die übrigen Zutaten an.
 - **Einkochen nach Gewicht:** Schluss ist, wenn genug verdampft ist, nicht wenn die Uhr abläuft.
+- **Dein Compact in 3D:** Beim Wiegen siehst du, wie sich der Topf füllt, vor jedem Programm den nächsten Handgriff.
 - **Würzen in Prozent:** Salz passt zur Menge, die wirklich im Topf ist.
 - **Lernt mit:** Ein Tipp auf „zu dünn“ oder „zu salzig“, und das nächste Mal wird besser.
 

@@ -2,13 +2,16 @@ import { useEffect, useRef } from 'preact/hooks';
 import { isMachineError } from '@pentolino/device';
 import { isMachineStep, stepIngredient, type MachineStep, type Step } from '@pentolino/recipe';
 import { stepTitle } from '../live';
-import { pictureOf } from '../scene';
+import { sceneOf } from '../scene';
 import { Hold } from '../ui/Hold';
 import { IconBack, IconSkip } from '../ui/icons';
-import { Pot } from '../ui/Pot';
+import { Weighing } from '../ui/Pot';
 import { StepBar } from '../ui/StepBar';
-import { StepPicture } from '../ui/StepPicture';
+import { Handgrip } from '../ui/Stage';
 import { sim as simLink, store, useStore } from '../store';
+
+/** Wie auf der Anzeige des Geräts: immer zwei Stellen. */
+const clock = (s: number) => [Math.floor(s / 60), s % 60].map((n) => String(n).padStart(2, '0')).join(':');
 
 export function Cook() {
   const s = useStore();
@@ -65,7 +68,8 @@ export function Cook() {
   // Stimmt die Menge nicht, steht das direkt über den Tasten und ist auch auf kleinen Bildschirmen zu sehen.
   const scaleHint = v.potOff ? t('cook.potOff')
     : v.phase === 'over' ? t('cook.over', { excess: v.excess ?? 0 }) : '';
-  const picture = pictureOf(v, store.session?.recipe.steps ?? []);
+  const hand = sceneOf(v, store.session?.recipe.steps ?? []);
+  const where = step?.type === 'weigh' && step.where === 'basket' ? step.where : undefined;
   const adapt = s.adapted && v.factor !== 1 ? s.adapted : null;
 
   return (
@@ -83,8 +87,9 @@ export function Cook() {
         <p class="what">{name}</p>
         {v.kind === 'weigh' && !v.measurable && v.ingredient && v.ingredient.unit !== 'taste' && <span class="big">{i.amount(v.ingredient.scaled, v.ingredient.unit)}</span>}
         {ms && <span class="sub">{params(ms)}</span>}
-        {picture && <StepPicture key={picture.scene} picture={picture} />}
-        {weighLike && v.measurable ? <Pot got={v.got ?? 0} target={v.target ?? 0} off={v.potOff} /> : ms && !picture ? (
+        {weighLike && v.measurable ? <Weighing got={v.got ?? 0} target={v.target ?? 0} off={v.potOff} where={where} hand={hand} /> : hand ? (
+          <Handgrip scene={hand} program={ms ? { temperatur: ms.temp_c, zeit: clock(ms.time_s), tempo: ms.speed } : undefined} />
+        ) : ms ? (
           <div class="ring" style={{ background: `conic-gradient(var(--blue) ${pct}%, var(--sq) 0)` }}>
             <div>
               <span class="big">{big}</span>

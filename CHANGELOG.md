@@ -6,8 +6,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Neu
 
-- **Topf beim Wiegen:** füllt sich mit dem Gewicht und zeigt „noch 150 g“, „passt“ oder „zu viel“.
-- **3D-Bilder beim Kochen:** Vor jedem Programm zeigt eine kurze Animation den nächsten Handgriff, etwa Deckel zu, Messbecher ab oder die Start-Taste. Antippen hält sie an.
+- **Dein Compact in 3D:** Beim Wiegen füllt sich der aufgeschnittene Topf mit dem Gewicht, dazu „noch 150 g“, „passt“ oder „zu viel“. Vor jedem Programm zeigt das Gerät den nächsten Handgriff, etwa Deckel zu oder Messbecher ab. Seitlich ziehen dreht es, Antippen hält es an. Ohne 3D-Grafik erscheinen Standbilder.
+- **Dampfgaraufsatz:** In den Einstellungen unter „Gerät“ gibst du an, ob du ihn hast. Fehlt er, sagt Pentolino das, bevor ein Rezept startet, das ihn braucht.
 - **Weiterkochen nach einer Unterbrechung:** Pentolino merkt sich Schritt und Mengen. Von selbst startet dabei nichts.
 - **Fortschritt und Endzeit:** alle Schritte auf einen Blick, dazu „fertig gegen 16:46“.
 - **Küchentimer** nebenher, bis zu sechs mit Namen, und **Signaltöne** für „passt“, „zu viel“ und „fertig“, abschaltbar.

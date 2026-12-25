@@ -1,3 +1,4 @@
+import device from '../assets/compact.webp?inline';
 import licenses from '../../../../THIRD-PARTY-LICENSES.txt?raw';
 import { LOCALES } from '@pentolino/i18n';
 import { DEFAULT_SERVER_URL } from '@pentolino/device';
@@ -15,6 +16,7 @@ import { hasProtocol, saveProtocol } from '../protocol';
 import { sample } from '../sounds';
 import { eggTap } from '../ui/Egg';
 import { PlusMinus } from '../ui/Hold';
+import { KitView } from '../ui/Kit';
 import { Seg } from '../ui/Seg';
 import { WlanSetup } from '../ui/WlanSetup';
 
@@ -91,21 +93,6 @@ function BackupBox() {
   );
 }
 
-/** Eigene, schlichte Zeichnung einer Küchenmaschine (kein Herstellerbild). */
-function DeviceArt() {
-  return (
-    <svg class="dev-art" viewBox="0 0 96 96" aria-hidden="true">
-      <circle cx="48" cy="48" r="46" class="halo" />
-      <rect x="40" y="16" width="16" height="7" rx="2" class="lid" />
-      <rect x="30" y="22" width="36" height="6" rx="3" class="lid" />
-      <path d="M32 28h32l-3 34H35z" class="bowl" />
-      <path d="M64 34h6a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-7" class="handle" />
-      <rect x="22" y="60" width="52" height="20" rx="6" class="base" />
-      <circle cx="48" cy="70" r="4" class="knob" />
-    </svg>
-  );
-}
-
 function DevicePage() {
   const s = useStore();
   const t = store.t;
@@ -132,7 +119,7 @@ function DevicePage() {
   return (
     <section class="card dev" role="tabpanel">
       <div class="dev-head">
-        <DeviceArt />
+        <img class="dev-art" src={device} alt="" />
         <span class={`dev-dot${s.status.connected ? ' on' : ''}`} aria-hidden="true" />
         {editing ? (
           <div class="row" style={{ width: '100%' }}>
@@ -168,6 +155,10 @@ function DevicePage() {
           </div>}
           {(askServer || onServer) && <p class="sub" style={{ margin: 0 }}>{onServer ? t(s.status.connected ? 'dev.connServerActive' : 'reject.not_connected') : t('dev.connNote')}</p>}
         </div>
+        <Toggle label={t('set.steamer')} on={st.steamer} set={(steamer) => store.settings({ steamer })}>
+          <span class="sub">{t('set.steamerSub')}</span>
+          <KitView />
+        </Toggle>
         <div class="sect">
           <span class="lbl">{t('dev.wlanTitle')}</span>
           <div class="row">

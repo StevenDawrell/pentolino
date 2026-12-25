@@ -1,6 +1,6 @@
 # 3D-Modell der Küchenmaschine „compact“ (SMCC 1100 A1)
 
-Selbst konstruiertes, animierbares Modell samt Zubehör als Bedienhilfe. Die App zeigt daraus vorab gerenderte Bilder (`src/app-bilder.mjs`), kein WebGL.
+Selbst konstruiertes, animierbares Modell samt Zubehör als Bedienhilfe. Die App zeigt die Lite-Fassung in echtem 3D (`apps/app/src/stage-gl.ts`). Geräte ohne WebGL bekommen Standbilder daraus (`src/app-bilder.mjs`).
 
 | Datei | Größe | Inhalt |
 |---|---|---|
@@ -34,38 +34,11 @@ Vorschau: `python3 -m http.server -d assets/3d` und `http://localhost:8000/previ
 
 Bei Anbraten, Rühren und Turbo ist der Deckel wie am echten Gerät zu; `durchsicht()` macht ihn durchscheinend.
 
-## Einbau (Preact, three.js 0.188)
+## Einbau in die App
 
-```js
-import { WebGLRenderer, Scene, PerspectiveCamera, DirectionalLight, HemisphereLight, Timer } from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
-import { useEffect, useRef } from 'preact/hooks'
-import { starteCompact } from './compact.mjs'
-import { zeigeSchritt } from './schritte.mjs'
+`apps/app/src/stage-gl.ts` lädt `models/compact-lite.glb`, nutzt `preview/compact.mjs` und legt Kamera und Ablauf je Handgriff fest. Beim Wiegen ist der Topf vorne aufgeschnitten, der Inhalt ist dort eine eigene Form, kein Teil des Modells. Der Decoder für Meshopt läuft in reinem JavaScript, weil die Content-Security-Policy der App kein WebAssembly erlaubt.
 
-export function Geraet({ url, schritt }) {
-  const ref = useRef(null)
-  useEffect(() => {
-    let weg = false
-    const r = new WebGLRenderer({ canvas: ref.current, antialias: true, alpha: true })
-    r.setSize(ref.current.clientWidth, ref.current.clientHeight, false)
-    const szene = new Scene(), kamera = new PerspectiveCamera(26, ref.current.clientWidth / ref.current.clientHeight, 0.05, 20), uhr = new Timer()
-    szene.add(new HemisphereLight(0xffffff, 0x777777, 3), new DirectionalLight(0xffffff, 3))
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url).then((g) => {
-      if (weg) return
-      szene.add(g.scene)
-      const geraet = starteCompact(g, { dampf: 0x8e979f })
-      zeigeSchritt(geraet, schritt, { kamera, laufen: !matchMedia('(prefers-reduced-motion: reduce)').matches })
-      r.setAnimationLoop(() => { uhr.update(); geraet.update(uhr.getDelta()); r.render(szene, kamera) })
-    })
-    return () => { weg = true; r.setAnimationLoop(null); r.dispose() }
-  }, [url, schritt])
-  return <canvas ref={ref} style={{ width: '100%', aspectRatio: '4 / 3' }} />
-}
-```
-
-Für schöne Spiegelungen eine Umgebung aus Leuchtflächen ergänzen, siehe `preview/vorschau.mjs`. `compact.mjs` bietet: `spiele`, `zeige`, `ruhelage`, `leuchte(taste oder 'schalter')`, `anzeige`, `fuellstand(liter)`, `sichtbar`, `durchsicht`, `ein`, `update`.
+`compact.mjs` bietet: `spiele`, `zeige`, `ruhelage`, `leuchte(taste oder 'schalter')`, `anzeige`, `fuellstand(liter)`, `sichtbar`, `durchsicht`, `ein`, `update`.
 
 Zu beachten:
 
@@ -73,7 +46,7 @@ Zu beachten:
 - Zubehör, Zutaten, Schüssel und Dampf sind anfangs auf Größe 0,0001 (`userData.startSichtbar === false`). Sichtbar = Skalierung 1.
 - Füllstand: Morph-Ziel 0 des Knotens `fluessigkeit`; `userData.literZuGewicht` nennt die Gewichte für 0 bis 1,5 l in Schritten von 0,1 l.
 - Der Dampf ist weiß. Auf hellem Grund `dampf: 0x8e979f` setzen.
-- **Größe:** three.js mit Lader und Decoder kommt mit rund 680 KB (gzip 172) dazu. In einer einzelnen HTML-Datei sind es mit Lite als Base64 (581 KB) etwa 1,25 MB mehr. Dort sind vorab gerenderte Bilder je Schritt die sparsame Wahl.
+- **Größe:** Modell und three.js bringen gepackt rund 0,6 MB in die Web-App und 1,3 MB in die einzelne HTML-Datei.
 
 ## Aufbau
 
@@ -106,8 +79,7 @@ python $S/pruefe_clips.py std       # Durchdringungen (auch: lite)
 node $S/optimize.mjs                # Meshopt, glTF-Validator, models/*.glb
 node $S/build-preview.mjs [einzeldatei.html]
 node $S/bilder.mjs                  # Kontrollbilder, braucht Playwright (Pfad über PLAYWRIGHT)
-node $S/app-bilder.mjs [Szene …]    # bewegte Bilder für die App nach apps/app/src/assets/steps
-node $S/probe/baue.mjs seite.html   # Probeseite: Topf mit Live-Füllstand in echtem 3D, noch nicht in der App
+node $S/app-bilder.mjs [Szene …]    # Standbilder für Geräte ohne 3D nach apps/app/src/assets/steps
 ```
 
 Der Export läuft ohne Blender. Blender öffnet die GLBs nur mit eingebautem Meshopt-Decoder, sonst die Rohfassung aus `BAU_CACHE` nehmen.

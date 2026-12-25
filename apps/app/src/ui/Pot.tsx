@@ -1,6 +1,8 @@
 import { weighWindow } from '@pentolino/recipe';
 import { fillState } from '../cues';
+import type { Scene } from '../scene';
 import { store } from '../store';
+import { Stage, Still, useStage } from './Stage';
 
 /** Innenraum des Topfs in der Zeichnung: oberer Rand, Boden und wie hoch die Ziellinie liegt. */
 const TOP = 30;
@@ -19,21 +21,58 @@ function level(got: number, target: number, over: boolean): number {
   return over ? Math.min(FULL, Math.max(share, LINE + OVER_MIN)) : Math.min(share, FULL);
 }
 
+interface Amount { got: number; target: number; /** Es steht kein Topf auf dem Gerät. */ off?: boolean }
+
+const stateOf = ({ got, target, off }: Amount) => (off ? 'off' : fillState(got, weighWindow(target, store.state.settings.weighTolerancePct)));
+
 /**
- * Topf, der sich beim Wiegen füllt. Ob es passt oder zu viel ist, sagen Text, Zeichen und Muster,
- * nicht nur die Farbe. Eigene, schlichte Zeichnung.
+ * Menge auf der Waage: das Gerät in 3D mit aufgeschnittenem Topf, darunter die Zahlen. Der Inhalt steigt bis zur Ziellinie,
+ * egal wie viel Gramm das sind. `hand` ist ein Handgriff, der vorher ansteht, etwa der Deckel.
  */
-export function Pot({ got, target, off = false }: { got: number; target: number; /** Es steht kein Topf auf dem Gerät. */ off?: boolean }) {
+export function Weighing({ where, hand, ...a }: Amount & { where?: 'basket'; hand?: Scene | null }) {
+  const stage = useStage();
+  const state = stateOf(a);
+  const text = hand && store.t(`scene.${hand}`);
+  if (stage === null) return <>{hand && <div class="hand small"><Still scene={hand} /><span>{text}</span></div>}<Pot {...a} /></>;
+  return (
+    <div class={`fill3d is-${state}`}>
+      <Stage label={text || undefined} instead={null} view={hand ? { kind: 'scene', scene: hand }
+        : { kind: 'fill', grams: Math.max(0, a.got), level: state === 'off' ? 0 : level(a.got, a.target, state === 'over'), line: LINE, state, where }} />
+      {text && <span class="hand-text">{text}</span>}
+      <PotText {...a} />
+    </div>
+  );
+}
+
+/** Ob es passt oder zu viel ist, sagen Text und Zeichen, nicht nur die Farbe. */
+function PotText(a: Amount) {
   const i = store.i18n;
-  const state = off ? 'off' : fillState(got, weighWindow(target, store.state.settings.weighTolerancePct));
-  const over = state === 'over';
-  const top = off ? 0 : level(got, target, over);
-  const missing = Math.max(1, Math.round(target - Math.max(0, got)));
+  const { got, target } = a;
+  const state = stateOf(a);
   // Zahl groß, Wörter klein, in der Reihenfolge der Sprache: „noch 150 g“, „150 g to go“.
   const amount = (key: 'pot.left' | 'pot.over', grams: number) => {
     const [before, after] = store.t(key, { g: '|' }).split('|');
-    return <span class="pot-big"><small>{before}</small>{i.num(grams)}<small>{after}</small></span>;
+    return <span class="pot-big"><small>{before}</small>{i.num(Math.max(1, Math.round(grams)))}<small>{after}</small></span>;
   };
+  return (
+    <>
+      <div class="pot-text" aria-live="off">
+        {state === 'off' ? <span class="pot-word">{store.t('pot.none')}</span>
+          : state === 'low' ? amount('pot.left', target - Math.max(0, got))
+          : state === 'over' ? <><Sign over />{amount('pot.over', got - target)}</>
+          : <><Sign /><span class="pot-word">{store.t('pot.ok')}</span></>}
+        {state !== 'off' && <span class="pot-of">{store.t('pot.of', { got: i.num(Math.max(0, got)), target: i.num(target) })}</span>}
+      </div>
+      <span class="sr" role="status">{state === 'ok' ? store.t('pot.ok') : ''}</span>
+    </>
+  );
+}
+
+/** Gezeichneter Topf für Geräte ohne 3D. */
+function Pot(a: Amount) {
+  const state = stateOf(a);
+  const over = state === 'over';
+  const top = a.off ? 0 : level(a.got, a.target, over);
   return (
     <div class={`pot is-${state}`}>
       <svg viewBox="6 22 208 136" aria-hidden="true">
@@ -55,14 +94,7 @@ export function Pot({ got, target, off = false }: { got: number; target: number;
         <path d={`M34 ${y(LINE)}H186`} class="line" />
         <path d={`M22 ${y(LINE) - 6}l10 6-10 6zM198 ${y(LINE) - 6}l-10 6 10 6z`} class="mark" />
       </svg>
-      <div class="pot-text" aria-live="off">
-        {state === 'off' ? <span class="pot-word">{store.t('pot.none')}</span>
-          : state === 'low' ? amount('pot.left', missing)
-          : over ? <><Sign over />{amount('pot.over', Math.max(1, Math.round(got - target)))}</>
-          : <><Sign /><span class="pot-word">{store.t('pot.ok')}</span></>}
-        {state !== 'off' && <span class="pot-of">{store.t('pot.of', { got: i.num(Math.max(0, got)), target: i.num(target) })}</span>}
-      </div>
-      <span class="sr" role="status">{state === 'ok' ? store.t('pot.ok') : ''}</span>
+      <PotText {...a} />
     </div>
   );
 }

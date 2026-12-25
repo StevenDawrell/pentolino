@@ -1,5 +1,5 @@
-// Bewegte Bilder fuer die Kochschritte der App: rendert Szenen aus compact.glb in Chromium und schreibt je Szene
-// <name>.webp (Animation) und <name>-still.webp (Standbild) nach apps/app/src/assets/steps. Aufruf siehe README.
+// Standbilder fuer Geraete ohne 3D: rendert je Handgriff der App ein Bild aus compact.glb in Chromium
+// nach apps/app/src/assets/steps/<name>-still.webp. Aufruf siehe README.
 import { createServer } from 'node:http'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -8,23 +8,22 @@ import { fileURLToPath } from 'node:url'
 const HIER = dirname(fileURLToPath(import.meta.url)), P = process.env.MODELL_ORDNER || join(HIER, '..'), ZIEL = process.env.ZIEL || join(HIER, '../../../apps/app/src/assets/steps')
 const N = process.env.BAU_NODE || process.cwd(), r1 = createRequire(N + '/x.js'), sharp = r1('sharp'); let pw; try { pw = r1('playwright') } catch { pw = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright') }
 
-/** Hoehe in Pixeln: In der App rund 210 hoch, also scharf bis zur doppelten Dichte. */
-const HOCH = 420, BREITE_MAX = 640, MS = 100
+/** Hoehe in Pixeln: In der App rund 200 hoch, also scharf bis zur doppelten Dichte. */
+const HOCH = 420, BREITE_MAX = 640
 const OBEN = { pos: [.1, 1.04, .5], ziel: [0, .15, .03] }, VORN = { pos: [.27, .8, .98], ziel: [0, .18, 0] }, FELD = { pos: [0, .56, .62], ziel: [0, .1, .07] }
-/** von/bis: Ausschnitt des Clips in s. halt: So lange (ms) bleibt das letzte Bild stehen. still: Stelle fuer das Standbild, sonst das Ende. */
+/** still: Stelle im Clip, 0 bis 1. Tasten leuchten. */
 const SZENEN = {
-  'lid-on': { clip: 'deckel_aufsetzen', ...VORN, halt: 1600, still: .5 },
-  'lid-off': { clip: 'deckel_abnehmen', ...VORN, halt: 1600, still: .5 },
-  'cup-off': { clip: 'messbecher_abnehmen', ...VORN, halt: 1600, still: .5 },
-  basket: { clip: 'kocheinsatz_einsetzen', ...VORN, halt: 1600, still: .5 },
+  'lid-on': { clip: 'deckel_aufsetzen', ...VORN, still: .5 },
+  'lid-off': { clip: 'deckel_abnehmen', ...VORN, still: .5 },
+  'cup-off': { clip: 'messbecher_abnehmen', ...VORN, still: .5 },
+  basket: { clip: 'kocheinsatz_einsetzen', ...VORN, still: .5 },
   steamer: { clip: 'dampfgaren', pos: [.4, .6, 1.5], ziel: [0, .235, 0], still: .5 },
-  add: { clip: 'gemuese_einfuellen', ...VORN, halt: 1200, still: .45 },
-  whisk: { clip: 'ruehraufsatz_aufstecken', ...VORN, halt: 1600, still: .45 },
+  add: { clip: 'gemuese_einfuellen', ...VORN, still: .45 },
+  whisk: { clip: 'ruehraufsatz_aufstecken', ...VORN, still: .45 },
   saute: { clip: 'anbraten', ...OBEN, durchsicht: true },
   stir: { clip: 'ruehren', ...OBEN, durchsicht: true },
   blades: { clip: 'messer_rechtslauf', ...OBEN, durchsicht: true },
-  pour: { clip: 'umfuellen', pos: [.3, .66, 1.72], ziel: [.08, .19, .02], halt: 1200, still: .62, raffung: 2.2 },
-  // Tasten, die am Geraet gedrueckt werden muessen, leuchten im Takt.
+  pour: { clip: 'umfuellen', pos: [.3, .66, 1.72], ziel: [.08, .19, .02], still: .62 },
   start: { taste: 'start_stop', ...FELD },
   turbo: { taste: 'turbo', ...FELD }
 }
@@ -45,22 +44,12 @@ async function arbeiter() {
       for (const k of ['netzkabel', 'netzstecker', 'kabelaufwicklung']) g.sichtbar(k, false) // ein loser Stecker wuerde nur verwirren
       V.szene.traverse((o) => { if (o.isDirectionalLight) o.position.set(-.35, 1.8, .7); if (o.material?.type === 'ShadowMaterial') o.material.opacity = .2 })
       V.steuer.enableDamping = false; V.kamera.position.set(...s.pos); V.steuer.target.set(...s.ziel); V.kamera.fov = 26; V.kamera.updateProjectionMatrix(); V.steuer.update()
-      return s.taste ? 1.2 : g.clips[s.clip].duration
+      return s.taste ? 0 : g.clips[s.clip].duration
     }, s)
-    const foto = async (sek) => Buffer.from((await p.evaluate(([c, t, taste]) => { const g = V.bereit(); if (taste) g.leuchte(taste, .5 - .5 * Math.cos(t / 1.2 * 2 * Math.PI)); else g.zeige(c, t); V.bild(); return document.getElementById('c').toDataURL('image/png') }, [s.clip, sek, s.taste])).split(',')[1], 'base64')
-    const schleife = !s.halt, anzahl = Math.max(8, Math.round(dauer * 1000 / MS / (s.raffung ?? (dauer > 3 && s.halt ? 1.6 : 1)))), roh = []
-    for (let i = 0; i < anzahl; i++) roh.push(await foto(dauer * i / (schleife ? anzahl : anzahl - 1)))
-    roh.push(await foto(dauer * (s.still ?? (s.taste ? .5 : 0)))); if (s.taste) await foto(0)
-    // Gemeinsamer Ausschnitt aller Bilder, damit das Geraet so gross wie moeglich ist
-    const rand = await Promise.all(roh.map(async (r) => { const { info } = await sharp(r).trim({ background: '#0000', threshold: 12 }).toBuffer({ resolveWithObject: true }); return [-info.trimOffsetLeft, -info.trimOffsetTop, -info.trimOffsetLeft + info.width, -info.trimOffsetTop + info.height] }))
-    const [l, o] = [0, 1].map((k) => Math.min(...rand.map((r) => r[k]))), [r, u] = [2, 3].map((k) => Math.max(...rand.map((x) => x[k]))), faktor = Math.min(1, HOCH / (u - o), BREITE_MAX / (r - l))
-    const klein = (x) => sharp(x).extract({ left: l, top: o, width: r - l, height: u - o }).resize(Math.round((r - l) * faktor), Math.round((u - o) * faktor))
-    const still = await klein(roh.pop()).webp({ quality: 78, alphaQuality: 80, effort: 6 }).toBuffer()
-    const bilder = await Promise.all(roh.map((x) => klein(x).png().toBuffer()))
-    const delay = bilder.map((_, i) => (s.halt && i === bilder.length - 1 ? s.halt : MS))
-    const lauf = await sharp(bilder, { join: { animated: true } }).webp({ quality: 55, alphaQuality: 60, effort: 5, loop: 0, delay, mixed: true, minSize: true }).toBuffer()
-    await writeFile(join(ZIEL, `${name}.webp`), lauf); await writeFile(join(ZIEL, `${name}-still.webp`), still); summe += lauf.length + still.length
-    console.log(name.padEnd(8), `${Math.round((r - l) * faktor)}x${Math.round((u - o) * faktor)}`, `${bilder.length} Bilder`, `${(lauf.length / 1024).toFixed(0)} KB, Standbild ${(still.length / 1024).toFixed(0)} KB`)
+    const roh = Buffer.from((await p.evaluate(([c, t, taste]) => { const g = V.bereit(); if (taste) g.leuchte(taste, 1); else g.zeige(c, t); V.bild(); const url = document.getElementById('c').toDataURL('image/png'); if (taste) g.leuchte(taste, 0); return url }, [s.clip, dauer * (s.still ?? 0), s.taste])).split(',')[1], 'base64')
+    const bild = await sharp(roh).trim({ background: '#0000', threshold: 12 }).resize({ width: BREITE_MAX, height: HOCH, fit: 'inside', withoutEnlargement: true }).webp({ quality: 78, alphaQuality: 80, effort: 6 }).toBuffer()
+    await writeFile(join(ZIEL, `${name}-still.webp`), bild); summe += bild.length
+    console.log(name.padEnd(8), `${(bild.length / 1024).toFixed(0)} KB`)
   }
 }
 await Promise.all([arbeiter(), arbeiter(), arbeiter()])

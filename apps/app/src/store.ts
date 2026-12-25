@@ -8,7 +8,7 @@ import { Joiner, Watch, withTime, type Live } from './live';
 import { askNotify, notice, showLive } from './notify';
 import { devPreview, onBluetoothChange, probeAccess } from './access';
 import { createI18n, resolveLocale, type I18n, type MessageKey } from '@pentolino/i18n';
-import { mergeLibrary, readBackup, sourceUrl, validateRecipe, weighWindow, writeBackup, type Backup, type Basket, WEIGH_TOLERANCE_PCT, type Recipe } from '@pentolino/recipe';
+import { mergeLibrary, needsSteamer, readBackup, sourceUrl, validateRecipe, weighWindow, writeBackup, type Backup, type Basket, WEIGH_TOLERANCE_PCT, type Recipe } from '@pentolino/recipe';
 import example from '../../../examples/kuerbis-ingwer-suppe.json';
 import { isDirty, readDraft, writeDraft, type Draft } from './draft';
 import { speak } from './speech';
@@ -19,7 +19,7 @@ import { leftS, readTimers, TimerClock, type Timer } from './timers';
 import { keepAwake } from './wakelock';
 
 export type Tab = 'cook' | 'manual' | 'recipes' | 'ai' | 'settings';
-export type CookScreen = 'home' | 'overview' | 'cook' | 'done';
+export type CookScreen = 'home' | 'overview' | 'cook' | 'done' | 'kit';
 export type Theme = 'dark' | 'salbei' | 'markt' | 'apri';
 
 export interface Settings {
@@ -44,6 +44,8 @@ export interface Settings {
   sounds: boolean;
   /** Sprechtempo der Ansagen, 0,85 … 1,2. */
   speechRate: number;
+  /** Der Dampfgaraufsatz ist vorhanden. Er liegt dem Gerät nicht bei. */
+  steamer: boolean;
   /** Eigener Name für das Gerät, nur in Pentolino. */
   deviceAlias?: string;
   /** Adresse des lokalen Servers (ws://…). Leer = Bluetooth. */
@@ -108,7 +110,7 @@ const LS_ASKED = 'pentolino.notifyAsked';
 const LS_COOKING = 'pentolino.cooking';
 const LS_TIMERS = 'pentolino.timers';
 /** Was mit umzieht. Verbindung und Gerätename gehören zum Gerät, auf dem sie eingestellt sind. */
-const PORTABLE = ['locale', 'theme', 'voice', 'saltAdj', 'weighAuto', 'weighTolerancePct', 'wakeLock', 'notify', 'vibrate', 'sounds', 'speechRate'] as const satisfies readonly (keyof Settings)[];
+const PORTABLE = ['locale', 'theme', 'voice', 'saltAdj', 'weighAuto', 'weighTolerancePct', 'wakeLock', 'notify', 'vibrate', 'sounds', 'speechRate', 'steamer'] as const satisfies readonly (keyof Settings)[];
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -174,6 +176,7 @@ const defaultSettings: Settings = {
   vibrate: true,
   sounds: true,
   speechRate: 1,
+  steamer: false,
 };
 
 const storedSettings = load<Partial<Settings>>(LS_SETTINGS, {});
@@ -523,11 +526,18 @@ class Store {
     this.set({ currentId: id, servings: e.recipe.servings, tab: 'cook', screen: 'overview' });
   }
 
-  async startCooking(): Promise<void> {
+  /** Fehlt für dieses Rezept laut Einstellungen der Dampfgaraufsatz? */
+  lacksKit(recipe: Recipe): boolean {
+    return !this.state.settings.steamer && needsSteamer(recipe);
+  }
+
+  /** `anyway` = ohne Rückfrage zum fehlenden Zubehör. */
+  async startCooking(anyway = false): Promise<void> {
     const entry = this.current;
     if (!entry) return;
+    if (!anyway && this.lacksKit(entry.recipe)) return this.set({ screen: 'kit' });
     if (link instanceof NoLink) {
-      this.askConnect(() => void this.startCooking());
+      this.askConnect(() => void this.startCooking(true));
       return;
     }
     this.askOnce();

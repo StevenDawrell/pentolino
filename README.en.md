@@ -101,6 +101,7 @@ On first start Pentolino follows your system: Dark or Pumpkin. Switch any time u
 - **Back up and transfer:** everything in one file that works on phone, tablet and PC.
 - **Rescaling:** amounts, step texts and target weights follow the number of servings, and the rest adapts if you add too much of the main ingredient.
 - **Reduce to a target weight:** consistency comes from the scale, not the clock.
+- **Your compact in 3D:** while weighing you see the bowl fill up, and before every program the next thing to do on the machine.
 - **Season by percent:** salt matches what is actually in the bowl.
 - **Recipes from the web:** paste German recipe text or a saved page and get guided steps.
 - **Any AI, no API key:** share a brief with ChatGPT, Claude or Gemini and paste the answer back. Every recipe is checked against the machine's limits first.

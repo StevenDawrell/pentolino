@@ -210,7 +210,7 @@ select{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--
 /* Gerät */
 .dev{display:flex;flex-direction:column;gap:14px}
 .dev-head{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
-.dev-art{width:96px;height:96px}.dev-art .halo{fill:var(--s2)}.dev-art .bowl{fill:var(--chip);opacity:.85}.dev-art .lid,.dev-art .base{fill:var(--text2)}.dev-art .handle{fill:none;stroke:var(--text2);stroke-width:4}.dev-art .knob{fill:var(--acc)}
+.dev-art{width:112px;height:112px;object-fit:contain;padding:8px;border-radius:50%;background:radial-gradient(circle,var(--spot) 0 48px,transparent 49px)}
 .dev-dot{position:absolute;top:4px;left:calc(50% + 30px);width:16px;height:16px;border-radius:50%;background:var(--muted);border:3px solid var(--card)}.dev-dot.on{background:var(--ok)}
 .dev-name{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 12px;border:0;border-radius:12px;background:transparent;font:700 20px 'Space Grotesk',sans-serif;max-width:100%}
 .dev-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -342,9 +342,10 @@ select{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--
 .step svg{width:22px;height:22px;flex:none}
 @container (max-width:520px){
   .cookbar i{display:none}.cookbar .lbl{font-size:11px;letter-spacing:.03em}.pill.auto{padding-left:0}
-  .dock.steps{gap:8px}
+  .dock.steps{gap:8px}.dock.steps .go{padding:0 8px}
   .step{flex-direction:column;justify-content:center;gap:2px;min-width:58px;min-height:60px;padding:0 5px;font-size:11px}
 }
+@media (max-width:380px){.top h1.same{font-size:16px}}
 @container (max-width:285px){.step{min-width:46px}.step span{display:none}}
 
 /* Bibliothek: ist es schmal, stehen die Knöpfe unter dem Namen, damit er ganz zu lesen ist */
@@ -372,11 +373,20 @@ a.ghost{display:inline-flex;align-items:center;justify-content:center;color:inhe
 .get-item{display:grid;gap:8px}
 .inst{display:grid;gap:8px}.inst ol{margin:0;padding-left:20px;display:grid;gap:6px}.inst p{margin:0}
 
-/* Bild zum Handgriff am Gerät. Das Gerät ist schwarz, darum steht es im dunklen Design vor einer orangen Scheibe wie auf der Startseite. */
-.scene{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:100%;padding:0;border:0;border-radius:16px;background:none;color:var(--text2);font-weight:600;font-size:14px;cursor:pointer}
-.scene img{display:block;height:214px;max-width:100%;object-fit:contain;padding:6px 0;background:radial-gradient(circle at 50% 52%,var(--spot) 0 96px,transparent 97px)}
-.scene.small{flex-direction:row;gap:12px;padding:4px 16px 4px 10px;background:var(--hintbbg);color:var(--hintb);text-align:left}.scene.small img{height:76px;max-width:110px;padding:0;background:radial-gradient(circle,var(--spot) 0 37px,transparent 38px)}
-@media (max-height:560px) and (min-width:600px){.scene img{height:92px;background:radial-gradient(circle at 50% 52%,var(--spot) 0 42px,transparent 43px)}.scene.small img{height:52px;background:radial-gradient(circle,var(--spot) 0 25px,transparent 26px)}}
+/* Das Gerät in 3D. Es ist schwarz, darum steht es im dunklen Design vor einer orangen Scheibe wie auf der Startseite. */
+.stage{--h:clamp(130px,28vh,250px);position:relative;width:100%;height:var(--h);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;background:radial-gradient(circle at 50% 50%,var(--spot) 0 calc(var(--h)*.44),transparent calc(var(--h)*.44 + 1px))}
+.stage:active{cursor:grabbing}.stage canvas{display:block;width:100%;height:100%}
+.stage-tap{position:absolute;inset:0;border:0;border-radius:16px;background:none;cursor:inherit;touch-action:pan-y}
+.snap{display:block;height:200px;max-width:100%;object-fit:contain;background:radial-gradient(circle at 50% 52%,var(--spot) 0 96px,transparent 97px)}
+.hand{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin:0;color:var(--text2);font-weight:600;font-size:14px;text-align:center}
+.hand.small{flex-direction:row;justify-content:center;gap:12px;width:auto;padding:4px 16px 4px 10px;border-radius:16px;background:var(--hintbbg);color:var(--hintb);text-align:left}.hand.small .snap{height:76px;max-width:110px;background:radial-gradient(circle,var(--spot) 0 37px,transparent 38px)}
+.fill3d{display:flex;flex-direction:column;align-items:center;width:100%;container-type:inline-size}/* Über den Tasten steht dann schon, was nicht stimmt. */
+.now:has(.press.still) .fill3d .pot-text{visibility:hidden}
+.hand-text{color:var(--text2);font-weight:600;font-size:14px;text-align:center}
+.missing{display:flex;flex-direction:column;gap:10px;text-align:center}.missing h2,.missing p{margin:0}
+.kit .stage{--h:190px}.kit .snap{margin:0 auto}.kit-text{display:flex;flex-direction:column;gap:2px;margin-bottom:12px;text-align:center}
+@media (max-height:560px) and (min-width:600px){.stage{--h:97px}.snap{height:92px;background:radial-gradient(circle at 50% 52%,var(--spot) 0 42px,transparent 43px)}.hand.small .snap{height:52px;background:radial-gradient(circle,var(--spot) 0 25px,transparent 26px)}
+.fill3d{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:0 8px}.fill3d .stage{grid-row:1/span 2}.fill3d .pot-big,.fill3d .pot-word{font-size:26px}.fill3d .pot-big small{font-size:15px}}
 
 /* Topf beim Wiegen: füllt sich mit dem Gewicht. Das Essen ist blass genug, damit die Schrift davor in jedem Design lesbar bleibt. */
 .pot{--food:var(--acc);position:relative;width:min(100%,300px);margin:4px auto;container-type:inline-size;scroll-margin:12px 0 100px} /* die Schrift wächst mit dem Topf */
@@ -386,12 +396,14 @@ a.ghost{display:inline-flex;align-items:center;justify-content:center;color:inhe
 .pot .line{fill:none;stroke:var(--text);stroke-width:2.5;stroke-dasharray:7 5}.pot .mark{fill:var(--text)}
 .pot .hatch{stroke:var(--hint);stroke-width:4}
 .pot.is-ok{--food:var(--ok)}.pot.is-over{--food:var(--hint)}.pot.is-over .line{stroke-width:4}
-.pot-text{position:absolute;inset:36% 14% 6%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;text-align:center;color:var(--text)}
+.pot-text{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;text-align:center;color:var(--text)}
 .pot-big,.pot-word{font:700 14.6cqw/1 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}.pot-big small{font-size:max(13px,6.3cqw);font-weight:700}.pot-word{font-size:10cqw}
 /* Die Oberfläche läuft beim Einfüllen hinter der Schrift durch. */
+.pot .pot-text{position:absolute;inset:36% 14% 6%}.fill3d{scroll-margin:12px 0 100px}.fill3d .pot-text{flex-flow:row wrap;gap:0 10px;width:100%;padding:2px 0 4px}.fill3d .pot-of{width:100%;margin:0;font-size:14px}
+.fill3d .pot-big,.fill3d .pot-word{font-size:clamp(28px,11cqw,40px)}.fill3d .pot-big small{font-size:18px}
 .pot.is-low .pot-text{--halo:color-mix(in srgb,var(--food) 16%,var(--s2));text-shadow:0 0 2px var(--halo),0 0 3px var(--halo),0 0 4px var(--halo)}
 .pot-of{margin-top:2cqw;font-size:max(12px,4.6cqw);color:var(--text2);font-variant-numeric:tabular-nums}
-.pot .pot-sign{width:9.4cqw;height:9.4cqw;margin-bottom:1.4cqw;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.fill3d .pot-sign{width:32px;height:32px}.pot .pot-sign{width:9.4cqw;height:9.4cqw;margin-bottom:1.4cqw}.pot-sign{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .pot.is-ok .pot-text,.pot.is-over .pot-text{inset:32% 14% 6%}.pot.is-over .pot-big{font-size:11.4cqw}
 
 /* Alle Schritte und die Endzeit */
