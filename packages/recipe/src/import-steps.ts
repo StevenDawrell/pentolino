@@ -240,7 +240,8 @@ const settingRules = once((lang: Foreign) => {
   const fahrenheit = `\\d{2,3}\\s?(?:°\\s?f|℉|(?:degrees?|degres|gradi|grados)\\sf(?:ahrenheit)?)(?![a-z])${bare ? '|\\d{3}f(?![a-z])' : ''}`;
   const degree = `(?:${fahrenheit}|${celsius})`;
   const level = '\\d{1,2}(?:[.,]\\d)?';
-  const speed = `(?:${w.speed})\\s?:?\\s?(?<level>${level})(?!\\d)(?:\\s?(?:-|–|→|${w.to})\\s?(?:(?:${w.speed})\\s?)?(?<ramp>${level})(?!\\d|[.,]\\d|\\s?(?:°|℃|℉|${w.degrees}|${time}))){0,3}`;
+  // „mixer à grande vitesse 1 minute“ meint eine Minute, nicht Stufe 1.
+  const speed = `(?:${w.speed})\\s?:?\\s?(?:(?:${w.from})\\s)?(?<level>${level})(?!\\d|\\s?${time})(?:\\s?(?:-|–|→|${w.to})\\s?(?:(?:${w.speed})\\s?)?(?<ramp>${level})(?!\\d|[.,]\\d|\\s?(?:°|℃|℉|${w.degrees}|${time}))){0,3}`;
   const named: [string, string][] = [
     ['time', minutes], ['temp', `(?:\\d{2,3}\\s?[-–]\\s?)?${degree}(?:\\s?[(/]\\s?${degree}\\s?\\)?)?`], ['button', w.button], ['dough', w.dough], ['gentle', `(?:${w.gentle})|(?<=[/|]\\s?)(?:${w.gentleShort})`],
     ['speed', speed], ['reverse', w.reverse], ['forward', w.forward], ['varoma', '(?:temp[a-z]*\\.?\\s)?varoma(?:\\stemperature)?'], ['turbo', 'turbo'],
@@ -427,6 +428,8 @@ const stepRules = once((lang: Foreign) => {
     places: new RegExp(`\\b(?:${w.prep})\\s?(?:(?:(${w.article})|(${w.indefinite}))\\s?)?((?:(?!(?:${w.prep}|${[...w.breaks].join('|')})\\b)[a-z]{1,15}\\s){0,2}?)(?:(${w.steamer})|(${w.basket})|(${w.bowl})|(${w.aside}))\\b`, 'g'),
     kit: new RegExp(`\\b(?:${w.steamer}|${w.basket}|lid|couvercle|coperchio|tapa|whisk|fouet|farfalla|mariposa|measuring|gobelet|misurino|cubilete)\\b`),
     cleaned: new RegExp(`${w.clean.source}[^.]{0,40}?\\b(?:${anyBowl})\\b`),
+    /** „il cestello con il riso“ */
+    filled: new RegExp(`\\b(?:(${w.steamer})|(${w.basket}))\\s(?:with|avec|con)\\s`, 'g'),
     takenOut: new RegExp(`${w.outOf.source}(?:${anyBowl})\\b`),
   };
 });
@@ -523,8 +526,8 @@ type Place = Where | 'bowl';
 interface Spot { at: number; end: number; where: Place }
 
 /** „in the mixing bowl“ ist der Topf, „in a bowl“ eine Schüssel daneben, „in the bowl“ die, von der gerade die Rede war. */
-function placesIn(text: string, lang: Foreign, { places }: StepRules): Spot[] {
-  return [...text.matchAll(places)].flatMap((m): Spot[] => {
+function placesIn(text: string, lang: Foreign, { places, filled }: StepRules): Spot[] {
+  const spots = [...text.matchAll(places)].flatMap((m): Spot[] => {
     const spot = { at: m.index, end: m.index + m[0].length };
     if (m[4]) return [{ ...spot, where: 'steamer' }];
     if (m[5]) return [{ ...spot, where: 'basket' }];
@@ -532,6 +535,8 @@ function placesIn(text: string, lang: Foreign, { places }: StepRules): Spot[] {
     if (lang === 'en' && /^(?:bowl|jug|jar)$/.test(m[7]!) && !m[2] && !m[3]) return [];
     return [{ ...spot, where: 'aside' }];
   });
+  const more = [...text.matchAll(filled)].map((m): Spot => ({ at: m.index, end: m.index + m[0].length, where: m[1] ? 'steamer' : 'basket' })).filter((x) => !spots.some((s) => s.at <= x.at && s.end > x.at));
+  return more.length ? [...spots, ...more].sort((a, b) => a.at - b.at) : spots;
 }
 
 export interface StepsRead { steps: DraftStep[]; unread: string[]; noValues: number }
@@ -608,6 +613,7 @@ export function readSteps(body: string[], tools: StepTools): StepsRead {
       const behind = r.amounts.behind.exec(after);
       const told = behind ? { amount: numberIn(lang, behind[1]!, behind[2], r.amounts) * unitOf(r.amounts, behind[2]).mult, unit: unitOf(r.amounts, behind[2]).unit }
         : amounts.find((x) => m.from >= x.from && m.from < x.to);
+      if (w.greased.test(before)) continue;
       const free = m.hits.filter((x) => !x.used && !picked.has(x));
       if (w.someOf.test(before) && !told) continue; // „some of the cheese“: Wie viel, sagt niemand.
       let g = (told && free.find((x) => sameUnit(x.unit, told.unit) && Math.abs(x.amount - told.amount) < 0.001)) ?? free[0]
@@ -625,7 +631,9 @@ export function readSteps(body: string[], tools: StepTools): StepsRead {
       }
       if (!g || (seasons && g.unit === 'taste')) continue;
       const named = placeFor(m.from, mentions[0]!.from, spots, adds);
-      picked.set(g, { part, where: named ?? (run === 'steam' && !adds.length && g.unit !== 'ml' ? 'steamer' : base) });
+      const wet = g.unit === 'ml' || w.liquid.test(fold(g.name));
+      const usual: Place = run === 'steam' && !adds.length ? 'steamer' : base;
+      picked.set(g, { part, where: named ?? (wet && usual === 'steamer' ? 'bowl' : usual) });
     }
     const unused = ings.filter((g) => !g.used && g.unit !== 'taste' && !left.has(g) && !picked.has(g));
     const where = spots.length ? spots.at(-1)!.where : base;
@@ -689,11 +697,10 @@ export function readSteps(body: string[], tools: StepTools): StepsRead {
     steps.push(machineStep(set, text, { verb: verbIn(before, true) ?? verbIn(after, false), heat: w.heat.test(around), cup: cupIn(sentence) }, note));
     place = 'bowl';
   };
-  /** Erst nach dem Kochen auf dem Teller: „serve with the parsley“. */
+  /** Erst nach dem Kochen auf dem Teller („serve with the parsley“) oder nur zum Einfetten. */
   const rememberServed = (text: string, step: DraftStep) => {
-    const at = w.serve.exec(text)?.index;
-    if (at === undefined) return;
-    const found = finder.mentions(text).filter((m) => m.from > at).map((m) => m.hits[0]!);
+    const at = w.serve.exec(text)?.index ?? Infinity;
+    const found = finder.mentions(text).filter((m) => m.from > at || w.greased.test(text.slice(Math.max(0, m.from - 45), m.from))).map((m) => m.hits[0]!);
     if (found.length) served.push({ after: step, found });
   };
 

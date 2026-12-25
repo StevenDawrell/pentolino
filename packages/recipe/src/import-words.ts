@@ -275,8 +275,8 @@ export interface StepWords {
   /** 10' und 5'' für Minuten und Sekunden, nur wo das üblich ist (nicht im Englischen, dort sind es Zoll). */
   primes: boolean;
   speed: string;
-  /** Zwischen zwei Stufen: „speed 4 to 6“. */
-  to: string;
+  /** Zwischen zwei Stufen: „speed 4 to 6“, und davor: „velocità da 4 a 6“. */
+  to: string; from: string;
   degrees: string;
   reverse: string; forward: string;
   /** Teigstufe ohne Zahl. */
@@ -337,6 +337,10 @@ export interface StepWords {
   parts: Set<string>;
   /** Sammelwörter: „the vegetables“ meint nicht die Gemüsebrühe. */
   vague: Set<string>;
+  /** Gehört in den Topf, nie in den Dampfgaraufsatz. */
+  liquid: RegExp;
+  /** „unto d'olio“: Einfetten ist kein Hineingeben. */
+  greased: RegExp;
   /** Kein Lebensmittel, das man abwiegt. */
   notFood: RegExp;
   /** Verben, die eine Zutat nennen: „saler“. */
@@ -365,7 +369,7 @@ export const programOf = (text: string): 'anbrat' | 'dampfgar' | 'knet' | 'turbo
 export const STEP: Record<Exclude<ImportLang, 'de'>, StepWords> = {
   en: {
     sec: 'seconds?|secs?|s', min: 'minutes?|mins?', hour: 'hours?|hrs?|h', halfHour: 'half an hour', one: 'an?|one', primes: false,
-    speed: 'speed(?: setting| level)?', to: 'to', degrees: 'degrees?(?: c(?:elsius)?)?',
+    speed: 'speed(?: setting| level)?', to: 'to', from: 'from', degrees: 'degrees?(?: c(?:elsius)?)?',
     reverse: '(?:in |on )?reverse(?: blade)?(?: direction| operation| mode| rotation| spin)?|(?:anti|counter)[- ]?clockwise(?: rotation| operation| direction)?|left(?:-hand)? rotation', forward: 'clockwise(?: rotation| operation)?|right(?:-hand)? rotation',
     dough: '(?:dough|kneading|knead) (?:mode|setting|function|speed)|speed dough|dough kneading', gentle: 'speed (?:spoon|soft)|spoon speed|(?:gentle|soft) stir(?:ring)?(?: setting| speed)?|stirring (?:setting|speed)', gentleShort: 'spoon|soft|stir',
     button: '(?:dough|dough kneading|kneading|knead|steaming|steam|sauteing|saute|browning|turbo) (?:button|mode|function|program(?:me)?|setting|key)',
@@ -401,6 +405,7 @@ export const STEP: Record<Exclude<ImportLang, 'de'>, StepWords> = {
     adjectives: set('fresh dried red white green black yellow brown sweet hot cold warm whole ground plain light dark double single large small medium finely roughly freshly coarsely chopped sliced diced grated minced crushed peeled melted softened soft cooked raw frozen tinned canned ripe extra virgin unsalted salted smoked strong self raising purpose thick thin low fat free range organic good quality big heavy sour boiling lukewarm cubed quartered halved rinsed drained boneless skinless toasted shredded rolled baby long short grain'),
     parts: set('breast breasts fillet fillets thigh thighs leg legs loin mince seed seeds kernels steak chops florets'),
     vague: set('vegetable vegetables veg meat fruit mixture powder sauce paste seed seeds stock juice breast fillet'),
+    liquid: /\b(?:water|stock|broth|milk|wine)\b/, greased: /\b(?:greas(?:e|ed|ing)|brush(?:ed)?|coat(?:ed)?)\b[^.,]{0,40}$/,
     notFood: /^(?:mixture|dough|batter|sauce|soup|mix|liquid|cooking|portion|piece|slice|batch|time|minute|second|reserved|it|them|puree|contents)/,
     verbNouns: { salt: ['salt'] },
     stem: (w) => {
@@ -414,7 +419,7 @@ export const STEP: Record<Exclude<ImportLang, 'de'>, StepWords> = {
   },
   fr: {
     sec: 'secondes?|sec|s', min: 'minutes?|mins?|mn', hour: 'heures?|h', halfHour: 'une demi[- ]heure', one: 'une?', primes: true,
-    speed: 'vitesse|vit\\.?', to: 'a|jusqu\'a', degrees: 'degres?(?: c(?:elsius)?)?',
+    speed: 'vitesse|vit\\.?', to: 'a|jusqu\'a', from: 'de', degrees: 'degres?(?: c(?:elsius)?)?',
     reverse: '(?:en |dans le )?sens (?:inverse(?: des aiguilles d\'une montre)?|antihoraire|contraire)|(?:rotation|marche) (?:a|vers la) gauche|(?:rotation|marche) inversee?|marche arriere', forward: '(?:en |dans le )?sens (?:horaire|normal)|(?:rotation|marche) (?:a|vers la) droite',
     dough: '(?:vitesse |fonction |mode |programme )?(?:petrin|petrissage|malaxage|epi)|(?:fonction|mode) (?:petrir|malaxer)', gentle: '(?:vitesse|fonction|mode) (?:cuillere|mijotage|mijoteuse|melange doux)', gentleShort: 'cuillere|mijotage|soft',
     button: '(?:touche|bouton|mode|fonction|programme) (?:de )?[«"]?\\s?(?:cuisson )?(?:(?:a la )?vapeur|rissoler|rissolage|saisir|malaxer|petrin|petrir|petrissage|turbo)(?:\\s?[»"])?',
@@ -447,9 +452,10 @@ export const STEP: Record<Exclude<ImportLang, 'de'>, StepWords> = {
     someOf: /\b(?:une partie|un peu) (?:de (?:la |l')|du |des )(?:[a-z]+\s)?$/, destination: /(?:\b(?:a la|au|aux|sur (?:le|la|les)|avec (?:le|la|les))\s|\b(?:a|sur|avec) l')(?:[a-z]+\s)?$/,
     headFirst: true, nameEnd: /\s(?:en|avec|sans|pour|ou|a|au|aux|environ|coupee?s?|hachee?s?|epluchee?s?)\s.*$/,
     breaks: set('et avec dans sur puis en ou pour par au aux a jusqu ainsi que sans pendant'), fillers: set('le la les l de d du des un une votre vos ce cette tout toute toutes'),
-    adjectives: set('petit petite petits petites gros grosse grosses grand grande grands grandes beau belle belles bon bonne bonnes frais fraiche fraiches rouge rouges blanc blanche blancs blanches vert verte verts vertes noir noire noirs noires jaune jaunes brun rose doux douce fin fine fines sec seche seches secs moulu moulue rape rapee hache hachee haches hachees coupe coupee coupes coupees froid froide chaud chaude tiede entier entiere entiers liquide epais epaisse mou fondu fondue cuit cuite cuits cuites cru crue crus vierge extra demi sel sale fume fumee fumes quelques jeune jeunes mur murs mure mures epluche epluchee epluches epluchees neutre complet complete'),
+    adjectives: set('petit petite petits petites gros grosse grosses grand grande grands grandes beau belle belles bon bonne bonnes frais fraiche fraiches rouge rouges blanc blanche blancs blanches vert verte verts vertes noir noire noirs noires jaune jaunes brun rose doux douce fin fine fines sec seche seches secs moulu moulue rape rapee hache hachee haches hachees coupe coupee coupes coupees froid froide chaud chaude tiede entier entiere entiers liquide epais epaisse mou fondu fondue cuit cuite cuits cuites cru crue crus vierge extra demi sale fume fumee fumes quelques jeune jeunes mur murs mure mures epluche epluchee epluches epluchees neutre complet complete'),
     parts: set('blanc blancs filet filets cuisse cuisses escalope escalopes graine graines chair pave paves'),
     vague: set('legume legumes viande fruit fruits melange poudre sauce concentre bouillon jus graine graines filet filets puree terre pate'),
+    liquid: /\b(?:eau|bouillon|lait|vin)\b/, greased: /\b(?:graiss\w*|badigeonn\w*)\b[^.,]{0,40}$/,
     notFood: /^(?:melange|pate|preparation|sauce|soupe|appareil|liquide|cuisson|portion|morceau|temps|minute|seconde|masse|puree|farce)/,
     verbNouns: { saler: ['sel'], salez: ['sel'], poivrer: ['poivre'], poivrez: ['poivre'] },
     stem: (w) => stemOr(w, w.replace(/(?:s|x)$/, '').replace(/e$/, '')),
@@ -460,7 +466,7 @@ export const STEP: Record<Exclude<ImportLang, 'de'>, StepWords> = {
   },
   it: {
     sec: 'second[oi]|sec|s', min: 'minut[oi]|mins?', hour: 'or[ae]|h', halfHour: "mezz'?ora", one: "un[oa']?", primes: true,
-    speed: 'velocita|vel\\.?', to: 'a|fino a', degrees: 'gradi(?: c(?:entigradi)?)?',
+    speed: 'velocita|vel\\.?', to: 'a|fino a', from: 'da', degrees: 'gradi(?: c(?:entigradi)?)?',
     reverse: '(?:in )?(?:senso |rotazione |funzione |modalita )?antiorari[oa]|rotazione (?:a sinistra|verso sinistra|sinistrorsa|inversa)|senso inverso', forward: '(?:senso |rotazione )?orari[oa]|rotazione (?:a destra|destrorsa)',
     dough: '(?:velocita |vel\\.? |funzione |modalita )?spiga|(?:funzione|modalita|programma) (?:impasto|impastare)', gentle: '(?:velocita|vel\\.?) (?:soft|cucchiaio|mescolamento)|(?:funzione|modalita) mescolamento', gentleShort: 'soft|cucchiaio|mescolamento',
     button: '(?:tasto|pulsante|funzione|modalita|programma) (?:di |per )?[«"]?(?:cottura a )?(?:vapore|rosolare|rosolatura|soffriggere|impastare|impasto|spiga|turbo)[»"]?',
@@ -493,9 +499,10 @@ export const STEP: Record<Exclude<ImportLang, 'de'>, StepWords> = {
     someOf: /\b(?:una parte|parte|un po'?) (?:d(?:el |ella |ell'|ei |egli |elle ))(?:[a-z]+\s)?$/, destination: /(?:\b(?:al|allo|alla|ai|agli|alle|sul|sulla|sui|sulle|con (?:il|lo|la|i|gli|le))\s|\b(?:all|sull|con l)')(?:[a-z]+\s)?$/,
     headFirst: true, nameEnd: /\s(?:in|con|senza|per|o|oppure|a|al|alla|allo|circa|tagliat[oaie]|tritat[oaie]|sbucciat[oaie])\s.*$/,
     breaks: set('e ed con in nel nella nello nei negli nelle sul sulla poi per o oppure a al alla allo ai agli alle fino senza su'), fillers: set("il lo la i gli le l di d del dello della dell dei degli delle un uno una tutto tutta tutte tutti"),
-    adjectives: set("piccolo piccola piccoli piccole grande grandi grosso grossa grossi grosse bello bella fresco fresca freschi fresche rosso rossa rossi rosse bianco bianca bianchi bianche verde verdi nero nera neri nere giallo gialla gialli gialle dolce dolci fine fini secco secca secchi secche macinato macinata grattugiato grattugiata tritato tritata tritati tagliato tagliata tagliati tagliate freddo fredda caldo calda tiepido tiepida intero intera interi intere liquida morbido fuso cotto cotta cotti cotte crudo cruda vergine extravergine sale salato affumicato affumicata maturo maturi mature sbucciato sbucciata sbucciate sbucciati semi integrale"),
+    adjectives: set("piccolo piccola piccoli piccole grande grandi grosso grossa grossi grosse bello bella fresco fresca freschi fresche rosso rossa rossi rosse bianco bianca bianchi bianche verde verdi nero nera neri nere giallo gialla gialli gialle dolce dolci fine fini secco secca secchi secche macinato macinata grattugiato grattugiata tritato tritata tritati tagliato tagliata tagliati tagliate freddo fredda caldo calda tiepido tiepida intero intera interi intere liquida morbido fuso cotto cotta cotti cotte crudo cruda vergine extravergine fino salato affumicato affumicata maturo maturi mature sbucciato sbucciata sbucciate sbucciati semi integrale"),
     parts: set('petto petti filetto filetti coscia cosce semi polpa fesa cime'),
     vague: set('verdura verdure ortaggi carne frutta composto polvere salsa concentrato brodo succo semi filetto filetti'),
+    liquid: /\b(?:acqua|brodo|latte|vino)\b/, greased: /\b(?:unt[oaie]|ung\w*|spennell\w*)\b[^.,]{0,40}$/,
     notFood: /^(?:composto|impasto|pastella|salsa|sugo|zuppa|liquido|cottura|porzion|pezz|tempo|minut|second|crema|purea|preparazione)/,
     verbNouns: { salare: ['sale'], salate: ['sale'], pepare: ['pepe'], pepate: ['pepe'] },
     stem: (w) => stemOr(w, w.replace(/([cg])h(?=[ei]$)/, '$1').replace(/[aeio]{1,2}$/, '')),
@@ -506,7 +513,7 @@ export const STEP: Record<Exclude<ImportLang, 'de'>, StepWords> = {
   },
   es: {
     sec: 'segundos?|segs?|s', min: 'minutos?|mins?', hour: 'horas?|h', halfHour: 'media hora', one: 'un[ao]?', primes: true,
-    speed: '(?:velocidad|vel\\.?)(?: progresiva)?', to: 'a|hasta', degrees: 'grados(?: c(?:entigrados|elsius)?)?',
+    speed: '(?:velocidad|vel\\.?)(?: progresiva)?', to: 'a|hasta', from: 'de|desde', degrees: 'grados(?: c(?:entigrados|elsius)?)?',
     reverse: '(?:con |en )?(?:giro|rotacion|marcha) (?:a la izquierda|inversa|inverso|izquierda|atras)|(?:en )?sentido (?:inverso|antihorario|contrario)|giro izquierda', forward: '(?:giro|rotacion) (?:a la derecha|derecha)|sentido horario',
     dough: '(?:velocidad |vel\\.? |funcion |modo |programa )?espiga|(?:funcion|modo|programa) (?:de )?(?:amasar|amasado|masa)', gentle: '(?:velocidad|vel\\.?) (?:cuchara|mariposa cuchara|soft)|(?:funcion|modo) cuchara', gentleShort: 'cuchara|soft',
     button: '(?:boton|tecla|funcion|modo|programa) (?:de |del |para )?[«"]?(?:(?:coccion|cocer|cocinar) (?:al )?)?(?:vapor|vaporera|rehogar|sofreir|saltear|dorar|amasar|amasado|espiga|turbo)[»"]?',
@@ -542,6 +549,7 @@ export const STEP: Record<Exclude<ImportLang, 'de'>, StepWords> = {
     adjectives: set('pequeno pequena pequenos pequenas grande grandes gran buen buena buenas fresco fresca frescos frescas rojo roja rojos rojas blanco blanca blancos blancas verde verdes negro negra negros negras amarillo amarilla dulce dulces fino fina seco seca secos secas molido molida rallado rallada picado picada picados picadas cortado cortada cortados cortadas frio fria caliente tibio templada entero entera enteros enteras liquida espeso blando derretida cocido cocida cocidos cocidas crudo cruda virgen extra salado ahumado ahumada maduro maduros madura maduras pelado pelada pelados peladas mediano mediana medianos medianas suave integral'),
     parts: set('pechuga pechugas filete filetes muslo muslos lomo lomos semillas solomillo ramilletes'),
     vague: set('verdura verduras carne fruta mezcla polvo salsa concentrado caldo zumo semillas filete filetes'),
+    liquid: /\b(?:agua|caldo|leche|vino)\b/, greased: /\b(?:engras\w*|untad[oa]s?|pincel\w*)\b[^.,]{0,40}$/,
     notFood: /^(?:mezcla|masa|salsa|sopa|liquido|coccion|porcion|trozo|tiempo|minuto|segundo|crema|pure|preparacion|relleno)/,
     verbNouns: { salar: ['sal'], salpimentar: ['sal', 'pimienta'], salpimiente: ['sal', 'pimienta'], salpimienta: ['sal', 'pimienta'] },
     stem: (w) => stemOr(w, w.replace(/s$/, '').replace(/z$/, 'c').replace(/[aeo]$/, '')),

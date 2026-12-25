@@ -6,7 +6,7 @@ Unter *Rezepte → Einspielen* gibt es ein Feld für alles. `importRecipes(text)
 1. **Webseite (HTML):** eingebettete schema.org-Daten, sonst der Text der Seite.
 2. **JSON:** Pentolino-Rezept, auch mitten in einer KI-Antwort; schema.org-`Recipe`; JSON aus dem früheren
    Handy-Mockup. Mehrere als Liste oder `{"recipes": […]}`.
-3. **Rezepttext auf Deutsch:** mehrere Rezepte durch eine Zeile `---` getrennt.
+3. **Rezepttext** auf Deutsch, Englisch, Französisch, Italienisch oder Spanisch: mehrere Rezepte durch eine Zeile `---` getrennt.
 
 Jedes Ergebnis läuft durch `validateRecipe`. Was die Umwandlung annehmen musste, steht als Hinweis dabei
 (`IMPORT_NOTE_CODES`, übersetzt in `@pentolino/i18n`). Nichts ist auf einzelne Rezepte zugeschnitten.
@@ -38,6 +38,28 @@ Deshalb gibt es zwei Wege:
 - **Zuordnung:** „Brühe“ trifft „Gemüsebrühe“, „Hähnchen“ trifft „Hähnchenbrust“; „Alles“ und „die Gewürze“ nehmen, was übrig ist.
 - **Teilmengen** („1/2 TL Salz“) und Mengen, die nur in den Schritten stehen („1000 g Wasser“).
 
+## Andere Sprachen
+
+`detectLang` erkennt die Sprache einmal je Rezept an häufigen Wörtern. Deutsch gilt, solange keine andere deutlich vorne liegt.
+Danach zählt nur die Wörtertabelle dieser Sprache ([`import-words.ts`](../packages/recipe/src/import-words.ts)), gelesen von
+[`import-steps.ts`](../packages/recipe/src/import-steps.ts). Schritttexte bleiben, wie sie sind; `lang` im Rezept nennt die Sprache (bei Deutsch fehlt es wie bisher).
+
+| | Einstellungen | Linkslauf | Kneten, sanft rühren | Mengen |
+|---|---|---|---|---|
+| Englisch | `10 min/100°C/speed 1`, `on speed 5 for 10 seconds` | `reverse`, `anti-clockwise` | `dough mode`, `spoon` | `tbsp`, `tsp`, `oz`, `lb`, `1,500 g` |
+| Französisch | `10 min/100°C/vitesse 1`, `1h10` | `sens inverse`, `marche à gauche` | `pétrin`, `mijotage` | `c. à s.`, `càc`, `cs`, `1 500 g` |
+| Italienisch | `10 min./100°C/vel. 1`, `10 min 100° vel 1` | `antiorario` | `spiga`, `soft` | `cucchiai`, `q.b.`, `etto` |
+| Spanisch | `10 min/100°C/vel 1`, `10’, 100º` | `giro a la izquierda`, `giro inverso` | `espiga`, `cuchara` | `cucharadas`, `cdta.`, `al gusto` |
+
+- **Umgerechnet** wird nur Eindeutiges: oz, lb und °F. Das Original steht bei der Zutat, °F als Hinweis (`fahrenheit`).
+- **Tassen, Gläser, fl oz** haben kein festes Gewicht. Sie bleiben Stück mit dem Maß am Namen, dazu kommt der Hinweis `volume`.
+  Steht das Gewicht dabei („1 cup (120 g)“), gilt das.
+- **Kochen ohne Temperatur** („cook 10 min/speed 1“) bliebe kalt. Es wird ein Handgriff mit Hinweis `unread`.
+- **Werte in eigenen Zeilen:** Programmnamen stammen aus den Anleitungen der Schwestergeräte (Englisch, Französisch, Spanisch) und den
+  Bezeichnungen der App. Für Italienisch gibt es keinen Beleg, dort gelten nur die Wörter der App. Unbekannte Programme mit vollständigen
+  Werten werden übernommen und gemeldet (`program`), sonst bleiben sie als Text stehen (`unread`).
+- Portugiesisch und Niederländisch erkennt der Leser, um sie nicht falsch zu verstehen, liest sie aber nicht.
+
 ## Annahmen und Grenzen
 
 - Fehlt eine Zeit, nimmt der Leser 1 min an, beim Dampfgaren 20 min, und sagt das.
@@ -49,10 +71,10 @@ Deshalb gibt es zwei Wege:
 - Kneten kürzt der Leser auf 90 s, so lange läuft das Programm am Compact. Beim Kochen gilt dieselbe Grenze auch für ältere Rezepte.
 - Halbe Stufen rundet er auf, mit Hitze oder im Linkslauf ab, mindestens auf Stufe 1.
 - Schritte mit Backofen, Pfanne, Herd, Grill oder Mikrowelle bleiben Handgriffe, außer im Satz steht eine Einstellung fürs Gerät.
-- Bleiben Zeit, Temperatur oder Stufe nur als Text stehen, meldet er das (`unread`), auch bei Englisch, Französisch, Italienisch und Spanisch.
+- Bleiben Zeit, Temperatur oder Stufe nur als Text stehen, meldet er das (`unread`), auch in anderen Sprachen.
 - Die Anbrat-Taste nennt keine Stufe. Daraus wird Stufe 1 im Linkslauf.
 - Wird nur ein Teil entnommen („die Hälfte umfüllen“), gilt der Topf vorsichtshalber weiter als voll.
-- Der Textleser versteht nur Deutsch. Für andere Sprachen hilft der Weg über die KI.
+- Andere Sprachen als die fünf der App versteht der Textleser nicht. Dafür hilft der Weg über die KI.
 - Zutaten in gemischten Sätzen werden nicht immer zugeordnet. Dann erscheint die Warnung, dass eine Zutat in keinem Schritt
   vorkommt; nachbessern lässt sich das mit **Als JSON bearbeiten**.
 

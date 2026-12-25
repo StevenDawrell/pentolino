@@ -78,6 +78,44 @@ describe('Import in vier weiteren Sprachen: ganzes Rezept', () => {
   });
 });
 
+describe('Import in vier weiteren Sprachen: zweites Rezept', () => {
+  const expected: Record<Lang, { servings: number; steps: string[]; codes?: string[] }> = {
+    en: {
+      servings: 3,
+      steps: ['+ spring onions, roughly chopped', '+ garlic clove', '+ flat-leaf parsley (bunch)', 'chop 4s v6', '·', '+ cooked chickpeas, drained', 'turbo 3s', '+ breadcrumbs', '+ egg', '+ ground cumin', '+ fine sea salt',
+        'mix 15s v4 links', '·', '·', '·', '· leer', '+ mint leaves', 'chop 3s v7', '+ Greek yoghurt', '+ lemon juice', 'mix 10s v2', '+ baby spinach @aside'],
+    },
+    fr: {
+      servings: 4,
+      steps: ['+ parmesan', 'chop 10s v10', '· leer', '+ échalote', 'chop 3s v5', '+ beurre 20', '+ champignons de Paris émincés', 'saute 240s 120° v1 links', '+ riz arborio', 'cook 120s 120° v1 links becher:off', '+ vin blanc sec',
+        '+ bouillon de volaille chaud', 'cook 900s 100° v1 links', '+ beurre 10', '+ crème fraîche épaisse', '+ noix de muscade', '·'],
+    },
+    it: {
+      servings: 4, codes: ['varoma'],
+      steps: ['+ pane raffermo', '+ prezzemolo (ciuffo)', 'chop 10s v7', '+ filetti di merluzzo', '+ uovo', '+ sale fino', 'mix 15s v4', '·', '+ acqua', 'steam 1200s', '· leer', '+ scalogno', '+ peperoni rossi', 'chop 5s v5',
+        "+ olio d'oliva", 'saute 300s 120° v1', '+ passata di pomodoro', '+ peperoncino', 'cook 600s 100° v2 becher:on', 'blend 30s v4-6', '·'],
+    },
+    es: {
+      servings: 8,
+      steps: ['+ leche', '+ levadura fresca de panadería', '+ miel', 'cook 120s 37° v2', '+ harina de trigo integral', '+ aceite de girasol', '+ sal', 'mix 20s v6', 'knead 90s', '+ semillas variadas (lino, sésamo y calabaza) 25', 'mix 15s v3 links',
+        '· leer', '·', '+ semillas variadas (lino, sésamo y calabaza) 25 @aside', '·', '·'],
+    },
+  };
+  it.each(LANGS)('%s', (lang) => {
+    const { recipe, item } = one(fixture(`${lang}-2`));
+    expect({ servings: recipe.servings, steps: short(recipe) }).toEqual({ servings: expected[lang].servings, steps: expected[lang].steps });
+    expect(item.notes.map((n) => n.code)).toEqual(expected[lang].codes ?? []);
+    // Die Stufe 4 im Linkslauf steht so im Rezept, das Gerät kann dort nur 3.
+    expect(item.result.warnings.map((w) => w.code)).toEqual(lang === 'en' ? ['step.speed.capped'] : []);
+  });
+  it('rechnet Mengen im Text um, Zeiten und Stufen nicht', () => {
+    const text = (r: Recipe) => scaleSteps(r, 2).map((s) => s.text).filter(Boolean);
+    const { recipe } = read('fr', 'Ajouter 2 cuillères à soupe d’huile de colza, puis laisser 20 minutes de repos.', '2 cuillères à soupe d’huile de colza\n300 g de riz');
+    expect(text(recipe)).toEqual(['Ajouter 4 cuillères à soupe d’huile de colza, puis laisser 20 minutes de repos.']);
+    expect(text(read('es', 'Añada 150 g de arroz y mezcle 10 seg/velocidad 2.', '300 g de arroz\n1 cebolla').recipe)).toEqual(['Añada 300 g de arroz y mezcle 10 seg/velocidad 2.']);
+  });
+});
+
 describe('Import in vier weiteren Sprachen: Zutaten', () => {
   const list = (lang: Lang, lines: string) => {
     const [item] = importRecipes(FRAME[lang](lines, { en: 'Add everything to the mixing bowl.', fr: 'Mettre tout dans le bol.', it: 'Mettere tutto nel boccale.', es: 'Ponga todo en el vaso.' }[lang]));
@@ -213,6 +251,31 @@ describe('Import in vier weiteren Sprachen: Einstellungen', () => {
       es: 'Añada la mitad de las patatas y trocee 5 seg/vel 5. Añada el resto de las patatas y trocee 5 seg/vel 5.',
     };
     for (const l of LANGS) expect(read(l, text[l]).steps).toEqual([expect.stringMatching(/ 150$/), 'chop 5s v5', expect.stringMatching(/ 150$/), 'chop 5s v5']);
+  });
+
+  it('macht aus „auf hoher Stufe 1 Minute“ nicht Stufe 1', () => {
+    const text: Record<Lang, string> = { en: 'Blend on high speed 1 minute.', fr: 'Mixer à grande vitesse 1 minute.', it: 'Frullare ad alta velocità 1 minuto.', es: 'Triture a máxima velocidad 1 minuto.' };
+    for (const l of LANGS) expect(read(l, text[l])).toMatchObject({ steps: ['·'], codes: ['unread'] });
+  });
+
+  it('kennt den Kocheinsatz, auch schon gefüllt', () => {
+    const text: Record<Lang, string> = {
+      en: 'Pour the water into the mixing bowl, insert the simmering basket with the potatoes and cook 20 min/100°C/speed 1.',
+      fr: 'Verser l’eau dans le bol, mettre les pommes de terre dans le panier de cuisson et cuire 20 min/100°C/vitesse 1.',
+      it: 'Versare l’acqua nel boccale, posizionare il cestello con le patate e cuocere 20 min./100°C/vel. 1.',
+      es: 'Vierta el agua en el vaso, introduzca el cestillo con las patatas y programe 20 min/100°C/vel 1.',
+    };
+    for (const l of LANGS) expect(read(l, text[l]).steps).toEqual([expect.stringMatching(/^\+ \w+$/), expect.stringMatching(/@basket$/), 'cook 1200s 100° v1']);
+  });
+
+  it('liest mehrere Programme und die Zutaten dazwischen in einem Satz', () => {
+    const text: Record<Lang, string> = {
+      en: 'Chop the onion 5 sec/speed 5, add the potatoes and cook 3 min/120°C/speed 1, then add the water.',
+      fr: 'Hacher l’oignon 5 sec/vitesse 5, ajouter les pommes de terre et cuire 3 min/120°C/vitesse 1, puis ajouter l’eau.',
+      it: 'Tritare la cipolla 5 sec./vel. 5, unire le patate e cuocere 3 min./120°C/vel. 1, poi aggiungere l’acqua.',
+      es: 'Trocee la cebolla 5 seg/vel 5, añada las patatas y cueza 3 min/120°C/vel 1, luego añada el agua.',
+    };
+    for (const l of LANGS) expect(read(l, text[l]).steps).toEqual([expect.stringMatching(/^\+/), 'chop 5s v5', expect.stringMatching(/^\+/), 'cook 180s 120° v1', expect.stringMatching(/^\+ (?:water|eau|acqua|agua)$/)]);
   });
 
   it('kochen ohne Temperatur bliebe kalt: Handgriff mit Hinweis', () => {
