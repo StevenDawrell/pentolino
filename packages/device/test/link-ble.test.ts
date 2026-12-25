@@ -119,6 +119,7 @@ describe('BleLink', () => {
     await link.send({ kind: 'set', mode: 'knead', time_s: 90 });
     await link.send({ kind: 'start' });
     expect(parseFrame(dev.sent.at(-1)!).tags[2]!.value).toEqual([0, 4]);
+    expect(link.status.mode).toBe('knead'); // für „Manuell“, wenn man die Seite dazwischen verlässt
   });
 
   it('lässt Kneten nie länger laufen, als das Programm am Gerät darf', async () => {

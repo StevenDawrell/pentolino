@@ -164,7 +164,8 @@ export class BleLink implements DeviceLink {
           this.sent = key;
           this.sentTimeS = program.timeS;
         }
-        this.update({ awaitingStart: !this._status.running });
+        // Welches Programm läuft, meldet das Gerät nicht eindeutig. Was gerade übertragen wurde, weiß die App sicher.
+        this.update({ awaitingStart: !this._status.running, mode: this.next.mode });
         const wanted = this.next.speed;
         return { ok: true, confirm: true, ...(program.mode === 'manual' && program.speed < wanted ? { clamped: { field: 'speed', to: program.speed } } : {}) };
       }
