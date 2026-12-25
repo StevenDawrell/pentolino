@@ -13,9 +13,36 @@ async function shareFile(text: string, fileName: string, intro?: string): Promis
   }
 }
 
+/** Aufträge und Fotos liegen zum Teilen kurz als Datei im Zwischenspeicher. Hat die andere App sie gelesen, sollen sie dort nicht liegen bleiben. */
+const tidy = (path: string) => setTimeout(() => void Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => {}), 10 * 60_000);
+
 export async function shareBrief(text: string, fileName: string, intro: string): Promise<ShareOutcome> {
   const o = await shareFile(text, fileName, intro);
+  tidy(fileName);
   return o !== 'failed' ? o : (await copy(text)) ? 'copied' : 'failed'; // Fernseher haben oft nichts zum Teilen
+}
+
+export const canSharePhoto = (): boolean => true;
+
+const base64 = (file: Blob): Promise<string> => new Promise((done, fail) => {
+  const r = new FileReader();
+  r.onload = () => done(String(r.result).split(',')[1] ?? '');
+  r.onerror = () => fail(r.error);
+  r.readAsDataURL(file);
+});
+
+/** Foto mit Auftrag. Manche Apps nehmen neben einem Bild keinen Text an, darum liegt er auch in der Zwischenablage. */
+export async function sharePhoto(text: string, photo: File): Promise<ShareOutcome> {
+  const copied = await copy(text);
+  try {
+    const { uri } = await Filesystem.writeFile({ path: photo.name, data: await base64(photo), directory: Directory.Cache });
+    tidy(photo.name);
+    await Share.share({ files: [uri], text });
+    return 'shared';
+  } catch (e) {
+    if (/cancel/i.test(String((e as Error | null)?.message))) return 'cancelled';
+    return copied ? 'copied' : 'failed';
+  }
 }
 
 export async function shareText(text: string, title: string): Promise<ShareOutcome> {

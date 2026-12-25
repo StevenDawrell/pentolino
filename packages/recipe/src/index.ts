@@ -8,3 +8,5 @@ export * from './ai';
 export * from './import';
 export * from './backup';
 export * from './shopping';
+export * from './search';
+export * from './edit';

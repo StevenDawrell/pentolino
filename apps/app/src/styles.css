@@ -193,8 +193,9 @@ select{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--
 .ghost.icon{width:52px;min-height:52px;padding:0;display:grid;place-items:center;flex:none}
 .ghost.icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (max-height:560px) and (min-width:600px){
-  .ai-form{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"wish style" "pantry style" "pantry dock";grid-template-rows:auto auto 1fr;gap:10px 16px;align-items:start}
-  .f-wish{grid-area:wish}.f-pantry{grid-area:pantry}.f-style{grid-area:style}.f-dock{grid-area:dock;align-self:end}
+  .ai-form{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"job job" "wish style" "pantry style" "pantry diet" "pantry look" "pantry dock";grid-template-rows:repeat(5,auto) 1fr;gap:10px 16px;align-items:start}
+  .ai-form.old{grid-template-areas:"job job" "pantry pantry" "wish style" "diet look" "diet dock";grid-template-rows:repeat(4,auto) 1fr}
+  .f-job{grid-area:job}.f-wish{grid-area:wish}.f-pantry{grid-area:pantry}.f-style{grid-area:style}.f-diet{grid-area:diet}.f-look{grid-area:look}.f-dock{grid-area:dock;align-self:end}
   .how{display:none}
   .manual{grid-template-areas:"stat ctl" "stat run";grid-template-rows:auto 1fr}
   .dock.m-run{align-self:end}
@@ -450,3 +451,63 @@ a.ghost{display:inline-flex;align-items:center;justify-content:center;color:inhe
   .app{grid-template:'rail top' auto 'rail timers' auto 'rail main' minmax(0,1fr)/84px minmax(0,1fr)}.timers{padding:3px 14px 8px}
   .tbtn{height:44px}.timer{min-height:40px}
 }
+/* Beschriftung über einem Feld */
+.fl{display:block;font-size:14px;font-weight:600;color:var(--text2)}
+.grow{flex:1;min-width:0}
+
+/* Bibliothek: Neues Rezept, Suche, Stern */
+.lib-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}.lib-top h2{flex:1;margin:0}
+.lib-draft{margin-bottom:12px}
+.lib-find{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}.lib-find p{margin:0}.lib-find p:empty{display:none}.lib-find .ghost{align-self:flex-start}
+.lib-find .presets{gap:6px}.lib-find .chip{padding:0 8px;font-size:14px}.lib-find .row{gap:6px;flex-wrap:nowrap}.lib-find .star{width:48px;height:48px;border:1px solid var(--bd);border-radius:14px}.lib-find .star.on{border-color:var(--acc)}
+.star{width:44px;height:44px;flex:none;border:0;border-radius:12px;background:transparent;color:var(--muted);display:grid;place-items:center}
+.star svg{width:26px;height:26px}
+/* Umriss dunkel, weil Gelb auf Hell allein kaum zu sehen ist. */
+.star.on{color:var(--text)}.star.on svg{fill:var(--acc)}
+.acts .edit{display:inline-flex;align-items:center;gap:6px}.acts svg{width:20px;height:20px;flex:none}
+.acts .pic{min-width:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center}
+@container (max-width:480px){.item.lib .star~.acts{width:100%}.item.lib .txt:has(~.star){flex:1 1 calc(100% - 120px)}}
+/* Nur der Stift, wo „Bearbeiten“ dem Rezeptnamen den Platz nähme */
+@container (max-width:400px) or ((min-width:481px) and (max-width:700px)){.acts .edit span{display:none}.acts .edit{padding:0 11px}}
+
+/* Rezept-Editor */
+.ed-top,.ed-dock,.ed>.wide-card{grid-column:1/-1}
+.ed-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ed-top h2{flex:1;margin:0;min-width:100px;outline:0}
+.ed h3{margin:18px 0 10px;font:700 17px 'Space Grotesk',sans-serif}.ed .card>h3:first-child{margin-top:0}
+.ed .fl{margin-bottom:6px}.ed .row>.fl,.ed-switch .fl{margin:0}
+.ed-gap{margin-top:14px}.ed-ask{flex:1 0 100%}
+@media (min-width:761px) and (min-height:561px){.ed{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ed-ask{flex:none}}
+.ed select{min-width:0;width:100%}
+textarea.field{min-height:0;line-height:1.45;resize:vertical}
+.field[aria-invalid]{border-color:var(--err);box-shadow:0 0 0 1px var(--err)}
+.ed .field,.ed button{scroll-margin:90px 0 150px}
+.ed-notes{font-size:14px;line-height:1.4;padding:6px 0 0;display:grid;gap:4px}
+.ed-list{container-type:inline-size}
+.ed-ing{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) 48px;gap:8px;padding:12px 0;border-top:1px solid var(--div)}.ed-ing:first-child{border-top:0;padding-top:0}
+.ed-name{grid-column:1/3}.ed-more{grid-row:1;grid-column:3;min-height:48px;padding:0;font-size:18px}
+.ed-amount{grid-column:1}.ed-unit{grid-column:2/4}
+.ed-full{grid-column:1/-1}.ed-full:empty{display:none}.ed-full .ed-notes{padding:0}
+@container (min-width:430px){.ed-ing{grid-template-columns:minmax(0,1fr) 92px 128px 48px}.ed-name{grid-column:1}.ed-amount{grid-column:2}.ed-unit{grid-column:3}.ed-more{grid-column:4}}
+.ed-extra{padding:12px;border-radius:14px;background:var(--s2)}
+.ed-switch{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;cursor:pointer}.ed-switch b{display:block;font-weight:600}
+.ed-extra .ed-switch{margin:8px 0}
+.ed-steps{margin:0;padding:0;list-style:none}
+.ed-step{padding:8px;border-radius:14px;background:var(--s2);min-width:0}.ed-step.on{box-shadow:inset 0 0 0 2px var(--bd)}
+.ed-step>div>.ed-notes{padding:4px 6px 4px}
+.ed-head{display:flex;gap:6px;align-items:center}
+.ed-toggle{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 6px;border:0;border-radius:10px;background:transparent;text-align:left}
+.ed-toggle .n{width:30px;height:30px;border-radius:50%;background:var(--track);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.ed-toggle .t{min-width:0}.ed-toggle b{display:block}.ed-toggle .sub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ed-mv{width:44px;min-height:44px;padding:0;border-radius:12px;flex:none}
+.ed-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;padding:10px 6px 6px}
+.ed-line{display:flex;gap:10px}.ed-time{display:flex;align-items:center;gap:6px;flex:1;min-width:0;color:var(--text2)}
+.ed-form .field{background:var(--inbg)}
+.ed-pick{padding:12px 6px 6px}.ed-pick .fl{flex:1 0 100%;margin:0}
+.dock.ed-dock{flex-wrap:wrap;margin:0;background:linear-gradient(transparent,var(--bg) 12px)}
+.ed-state{flex:1 0 100%;flex-wrap:nowrap;font-size:14px}
+
+/* KI-Koch: umschreiben, Foto, Allergien */
+.ai-form .f-pantry .sub,.f-diet p{margin:0}.ai-form .legal{margin:0}
+.ai-photo{width:88px;height:88px;object-fit:cover;border-radius:12px}
+.diet .fl{margin-bottom:8px}.diet .ed-gap{margin-top:16px}.diet p{margin:8px 0 12px}
+.diet-on{font-size:14px}

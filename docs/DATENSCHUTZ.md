@@ -16,8 +16,10 @@ Pentolino ist ein privates, kostenloses Projekt. Verantwortlich ist, wer es auf 
 
 Diese Daten bekommen wir nie zu sehen. Sie verlassen dein Gerät nur, wenn du sie selbst teilst oder dein System sie sichert.
 
-- **App-Daten:** Rezepte, Bewertungen, Einkaufsliste und Einstellungen liegen in der App oder in deinem Browser. Löschst du die App oder die Browserdaten, sind sie weg. Android kann App-Daten in deiner eigenen Google-Sicherung mitsichern, wenn du sie eingeschaltet hast.
-- **Sicherung:** ist eine Datei bei dir. Sie enthält keine Verbindungsdaten. Schickst du sie weiter, gelten die Regeln der gewählten App.
+- **App-Daten:** Rezepte, Bewertungen, Favoriten, das Datum des letzten Kochens, angefangene Änderungen, Einkaufsliste und Einstellungen liegen in der App oder in deinem Browser. Löschst du die App oder die Browserdaten, sind sie weg. Android kann App-Daten in deiner eigenen Google-Sicherung mitsichern, wenn du sie eingeschaltet hast.
+- **Beim Kochen:** Pentolino merkt sich das Rezept, den Schritt, die Portionen, die eingefüllten Mengen und den Füllstand, damit du nach einer Unterbrechung weitermachen kannst. Küchentimer merkt es sich mit Name und Endzeit.
+- **Allergien und Ernährung:** Das sind Angaben zur Gesundheit. Pentolino speichert sie nur, wenn du sie im KI-Koch einträgst, und nur auf deinem Gerät. Sie stehen dann in jedem KI-Auftrag, den du teilst oder kopierst. Mit „Alle Angaben löschen“ sind sie weg.
+- **Sicherung:** ist eine Datei bei dir. Sie enthält keine Verbindungsdaten, keine Allergien und keine Angaben vom laufenden Kochen. Schickst du sie weiter, gelten die Regeln der gewählten App.
 - **Bluetooth:** nur zwischen App und Compact. Das WLAN-Passwort geht direkt ans Gerät und wird nicht gespeichert. Bis Android 11 verlangt das System für die Bluetooth-Suche die Standortfreigabe; deinen Standort liest Pentolino nicht aus.
 - **WLAN am Gerät:** Pentolino braucht es nicht. Ist der Compact im WLAN, kann er sich selbst mit seinem Hersteller verbinden. Darauf hat Pentolino keinen Einfluss.
 - **Eigener Server:** Trägst du die Adresse eines eigenen Servers ein, verbindet sich die App mit ihm.
@@ -27,6 +29,7 @@ Diese Daten bekommen wir nie zu sehen. Sie verlassen dein Gerät nur, wenn du si
 ## Was du selbst teilst oder öffnest
 
 - **Teilen und KI:** Ein KI-Auftrag verlässt die App nur, wenn du ihn teilst oder kopierst. Danach gelten die Regeln der gewählten App.
+- **Foto für die KI:** Pentolino speichert es nicht dauerhaft und entfernt vor dem Teilen Ort, Zeit und Gerät aus den Bilddaten. Unter Android liegt es zum Teilen kurz im Zwischenspeicher der App. Der Auftrag liegt danach auch in deiner Zwischenablage. Hängst du das Foto selbst in der KI-App an, entfernt Pentolino nichts.
 - **Rezeptseiten:** Öffnest du einen Rezeptlink, lädt die Seite wie in jedem Browser. Der Anbieter sieht dabei deine IP-Adresse und kann Cookies setzen. In der Android-App bleiben diese Cookies im Speicher der App. Auf vielen Geräten prüft Android die Adresse außerdem mit Google Safe Browsing.
 - **Sprachansagen:** spricht eine Stimme deines Systems oder Browsers. Manche Stimmen arbeiten online, dann geht der angesagte Text an deren Anbieter. Die Stimme stellst du im System ein. Abschalten kannst du die Ansagen unter *Einstellungen → Allgemein*.
 - **Teilen an die Web-App:** Die installierte Web-App nimmt Geteiltes auf deinem Gerät entgegen. Nur wenn ihr Offline-Teil fehlt, etwa weil du die Browserdaten gelöscht hast, geht der Inhalt an pentolino.pages.dev und wird dort ungelesen verworfen.
@@ -54,7 +57,9 @@ Rufst du die Web-App direkt bei GitHub Pages auf, [speichert GitHub deine IP-Adr
 
 | Daten | Dauer |
 |---|---|
-| Rezepte, Bewertungen, Einkaufsliste, Einstellungen | bis du sie, die App oder die Browserdaten löschst |
+| Rezepte, Bewertungen, Favoriten, Einkaufsliste, Einstellungen, Allergien und Ernährung | bis du sie, die App oder die Browserdaten löschst |
+| Stand beim Kochen | bis das Rezept fertig oder verworfen ist, nach 4 Stunden nicht mehr verwendet |
+| Küchentimer | bis du sie ausschaltest, 6 Stunden nach dem Ende nicht mehr verwendet |
 | Sicherungen und Protokolldateien | bis du die Datei löschst |
 | Cookies von Rezeptseiten in der Android-App | bis sie ablaufen oder du die App-Daten löschst |
 | Google-Sicherung | nach den Regeln von Google, in deinem Google-Konto |

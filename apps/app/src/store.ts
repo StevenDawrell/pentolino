@@ -10,6 +10,7 @@ import { devPreview, onBluetoothChange, probeAccess } from './access';
 import { createI18n, resolveLocale, type I18n, type MessageKey } from '@pentolino/i18n';
 import { mergeLibrary, readBackup, sourceUrl, validateRecipe, weighWindow, writeBackup, type Backup, type Basket, WEIGH_TOLERANCE_PCT, type Recipe } from '@pentolino/recipe';
 import example from '../../../examples/kuerbis-ingwer-suppe.json';
+import { isDirty, readDraft, writeDraft, type Draft } from './draft';
 import { speak } from './speech';
 import { record } from './protocol';
 import { CookKeeper, readSaved, type SavedCook } from './resume';
@@ -54,6 +55,11 @@ export interface LibraryEntry {
   recipe: Recipe;
   addedAt: number;
   rating?: { consistency?: 'thin' | 'perfect' | 'thick'; taste?: 'bland' | 'perfect' | 'salty' };
+  favorite?: boolean;
+  /** Zuletzt bis zum Ende gekocht (ms). */
+  cookedAt?: number;
+  /** Von Hand geändert, siehe `addRecipes`. */
+  edited?: boolean;
 }
 
 export interface State {
@@ -72,6 +78,12 @@ export interface State {
   incoming: string | null;
   /** Rezepte auf der Einkaufsliste und was schon im Wagen liegt. */
   basket: Basket;
+  /** Rezept im Editor. Bleibt auch nach einem Neustart, bis es gespeichert oder verworfen ist. */
+  draft: Draft | null;
+  /** Soll als Nächstes in den Editor, wartet aber, weil dort noch Ungespeichertes liegt. */
+  draftNext: Draft | null;
+  /** Dieses Rezept soll die KI umschreiben. */
+  rewrite: string | null;
   /** Gelesene Sicherung, die auf Bestätigung wartet. */
   restore: { backup: Backup; skipped: number } | null;
   /** Rezept, das beim Kochen unterbrochen wurde. Wartet auf „Weiter“ oder „Verwerfen“. */
@@ -143,7 +155,7 @@ function persist(key: string, value: unknown): boolean {
 const isEntry = (e: LibraryEntry | null | undefined): e is LibraryEntry =>
   typeof e?.id === 'string' && typeof e.recipe?.title === 'string' && Array.isArray(e.recipe.ingredients) && Array.isArray(e.recipe.steps);
 
-const EXAMPLE_ID = 'example-kuerbis';
+export const EXAMPLE_ID = 'example-kuerbis';
 const exampleEntry = (): LibraryEntry => {
   const r = validateRecipe(example);
   return { id: EXAMPLE_ID, recipe: r.recipe!, addedAt: 0 };
@@ -241,7 +253,7 @@ class Store {
     this.state = {
       tab: 'cook', screen: 'home', settings, library, currentId: library[0]!.id,
       servings: library[0]!.recipe.servings, status: link.status, cook: null, adapted: null, toast: null, basket, restore: null,
-      incoming: null, egg: false, install: null, access: null,
+      incoming: null, egg: false, install: null, access: null, draft: readDraft(), draftNext: null, rewrite: null,
       saved, timers: this.clock.list, timerPanel: false,
       // Ohne Web Bluetooth (z. B. iPhone) wäre die Frage beim Start nur im Weg.
       guide: link instanceof NoLink && hasBluetooth(),
@@ -397,6 +409,39 @@ class Store {
     if (this.state.saved && !library.some((e) => e.id === this.state.saved?.id)) this.dropSaved();
   }
 
+  /** Ändert nur Merkmale wie den Stern, nicht das Rezept. Darum bleibt `addedAt`. */
+  mark(id: string, p: Pick<LibraryEntry, 'favorite' | 'cookedAt'>): void {
+    this.saveLibrary(this.state.library.map((e) => (e.id === id ? { ...e, ...p } : e)));
+  }
+
+  setDraft(draft: Draft | null): void {
+    // Nur einmal melden, nicht bei jedem Buchstaben.
+    if (!writeDraft(draft)) { if (!this.draftUnsafe) this.toast(this.t('app.storageFull')); this.draftUnsafe = true; } else this.draftUnsafe = false;
+    this.set({ draft, draftNext: null });
+  }
+  private draftUnsafe = false;
+
+  /** Öffnet ein Rezept im Editor. Liegt dort noch Ungespeichertes, fragt der Editor erst nach. */
+  openDraft(next: Draft): void {
+    const { draft } = this.state;
+    if (draft && draft !== next && isDirty(draft)) this.set({ draftNext: next });
+    else this.setDraft(next);
+  }
+
+  /** Speichert den Entwurf als `recipe`, also in der Fassung, die durch die Prüfung kam. */
+  saveDraft(recipe: Recipe): void {
+    const { draft, library } = this.state;
+    if (!draft) return;
+    const known = library.some((e) => e.id === draft.id);
+    const changed = isDirty(draft);
+    this.setDraft(null);
+    if (known && !changed) return;
+    this.toast(this.t('ed.saved', { title: recipe.title }));
+    if (known) this.saveLibrary(library.map((e) => (e.id === draft.id ? { ...e, recipe, addedAt: Date.now(), edited: true } : e)));
+    else this.addRecipes([recipe], true);
+    if (draft.id === this.state.currentId && this.state.screen === 'overview') this.set({ servings: recipe.servings });
+  }
+
   setBasket(p: Partial<Basket>): void {
     const basket = { ...this.state.basket, ...p };
     if (!basket.recipes.length) basket.done = [];
@@ -445,15 +490,23 @@ class Store {
     this.toast(this.t('bak.done', { added, updated }), 5000);
   }
 
-  /** Speichert Rezepte. Eins von derselben Seite wird aktualisiert statt verdoppelt, Bewertung und Platz bleiben. */
-  addRecipes(recipes: Recipe[]): LibraryEntry[] {
+  /**
+   * Speichert Rezepte. Eins von derselben Seite wird aktualisiert statt verdoppelt, Bewertung und Platz bleiben.
+   * Von Hand Geändertes überschreibt das nicht: Es bleibt als eigenes Rezept ohne Link stehen, die neue Fassung kommt dazu.
+   */
+  addRecipes(recipes: Recipe[], edited = false): LibraryEntry[] {
     const now = Date.now();
     const library = [...this.state.library];
     const entries = recipes.map((recipe, n): LibraryEntry => {
       const url = sourceUrl(recipe);
       const at = url ? library.findIndex((e) => sourceUrl(e.recipe) === url) : -1;
-      if (at >= 0) return (library[at] = { ...library[at]!, recipe, addedAt: now });
-      return { id: `r-${now.toString(36)}-${n}`, recipe, addedAt: now };
+      const own = library[at];
+      if (own && !own.edited) return (library[at] = { ...own, recipe, addedAt: now, ...(edited && { edited }) });
+      if (own) {
+        library[at] = { ...own, recipe: { ...own.recipe, source: undefined } };
+        this.toast(this.t('ed.kept'), 6000);
+      }
+      return { id: `r-${now.toString(36)}-${n}`, recipe, addedAt: now, ...(edited && { edited }) };
     });
     this.saveLibrary([...entries.filter((e) => !library.includes(e)), ...library]);
     return entries;
@@ -513,7 +566,10 @@ class Store {
       saltAdj: this.state.settings.saltAdj,
       weighTolerancePct: this.state.settings.weighTolerancePct,
       autoAdvance: this.state.settings.weighAuto,
-      onEvent: (e) => this.onCookEvent(e),
+      onEvent: (e) => {
+        this.onCookEvent(e);
+        if (e.type === 'finished') this.mark(id, { cookedAt: Date.now() });
+      },
     });
     this.session = s;
     this.set({ screen: 'cook', tab: 'cook', currentId: id, servings, adapted: null, saved: null, cook: null });

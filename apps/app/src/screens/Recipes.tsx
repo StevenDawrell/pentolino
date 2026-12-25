@@ -2,22 +2,25 @@ import { useEffect, useState } from 'preact/hooks';
 import good from '../../../../examples/kuerbis-ingwer-suppe.json';
 import sample from '../../../../examples/kartoffel-lauch-suppe.txt?raw';
 import bad from '../../../../examples/fehlerhaft.json';
-import { importRecipes, isBackup, sourceUrl } from '@pentolino/recipe';
+import { isBackup, toEditable, withoutGuesses, type ImportItem } from '@pentolino/recipe';
 import { bookmarklet } from '../bookmarklet';
-import { estimateMinutes } from '../recipeInfo';
+import { newDraft, type Draft } from '../draft';
 import { resolveText } from '../incoming';
 import { paste, shareBrief } from '../share';
 import { store, useStore } from '../store';
 import { IssueList } from '../ui/IssueList';
+import { Library } from '../ui/Library';
 import { Seg } from '../ui/Seg';
 import { Shopping } from '../ui/Shopping';
 import { useImport } from '../ui/useImport';
+import { Editor } from './Editor';
 
-type Page = 'library' | 'shop' | 'import';
+type Page = 'library' | 'shop' | 'import' | 'edit';
 let lastPage: Page = 'library';
 let mounted: ((p: Page) => void) | null = null;
 /** Wählt den Unterreiter von außen, auch wenn „Rezepte“ schon offen ist. */
 export const showPage = (p: Page) => { lastPage = p; mounted?.(p); };
+const openEditor = (d: Draft) => { store.openDraft(d); showPage('edit'); store.set({ tab: 'recipes' }); };
 
 export function Recipes() {
   const s = useStore();
@@ -61,50 +64,19 @@ export function Recipes() {
     setText(txt);
     imp.check(txt);
   };
-  /** Holt die Seite neu. Im Browser geht das nur von Hand, dort führt der Link zur Quelle. */
-  const refresh = async (url: string) => {
-    const txt = await resolveText(url);
-    if (!txt) return;
-    const [item, ...more] = importRecipes(txt);
-    if (!item?.result.recipe || more.length) return store.toast(t('rec.updateFailed'), 6000);
-    store.addRecipes([item.result.recipe]);
-    store.toast(t('rec.updated'));
-  };
-  const remove = (id: string) => store.saveLibrary(s.library.filter((e) => e.id !== id));
 
+  if (page === 'edit' && s.draft) return <Editor onClose={() => setPage('library')} />;
+  const shown = page === 'edit' ? 'library' : page;
   return (
     <div class="grid2 paged">
-      <Seg narrow label={t('nav.recipes')} value={page} onChange={setPage} options={[
+      <Seg narrow label={t('nav.recipes')} value={shown} onChange={setPage} options={[
         { id: 'library', label: t('rec.tab.library') },
         { id: 'shop', label: t('shop.tab') },
         { id: 'import', label: t('rec.tab.import') },
       ]} />
-      <section class={`card pg${page === 'library' ? ' sel' : ''}`}>
-        <h2 class="wide-only">{t('rec.library')}</h2>
-        {!s.library.length && <p class="sub">{t('rec.empty')}</p>}
-        <div class="list libs">
-          {s.library.map((e) => (
-            <div class="item lib">
-              <div class="thumb" aria-hidden="true">{e.recipe.title.slice(0, 1)}</div>
-              <div class="txt">
-                <b>{e.recipe.title}</b>
-                <span>{t('rec.meta', { servings: String(e.recipe.servings), steps: String(e.recipe.steps.length) })} · ~{estimateMinutes(e.recipe)} min</span>
-              </div>
-              <div class="acts">
-              {sourceUrl(e.recipe) && (import.meta.env.MODE === 'android'
-                ? <button type="button" class="ghost small" aria-label={`${t('rec.update')}: ${e.recipe.title}`} title={t('rec.update')} onClick={() => void refresh(sourceUrl(e.recipe)!)}>↻</button>
-                : <a class="ghost small" href={sourceUrl(e.recipe)!} target="_blank" rel="noreferrer" aria-label={`${t('rec.openSource')}: ${e.recipe.title}`} title={t('rec.openSource')}>↗</a>)}
-              <button type="button" class="ghost small cook" onClick={() => store.openRecipe(e.id)}>{t('rec.cook')}</button>
-              {e.id !== 'example-kuerbis' && (
-                <button type="button" class="ghost small" aria-label={`${t('rec.delete')}: ${e.recipe.title}`} onClick={() => remove(e.id)}>✕</button>
-              )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-      <section class={`card pg shopcard${page === 'shop' ? ' sel' : ''}`}><Shopping /></section>
-      <section class={`card pg impcard${page === 'import' ? ' sel' : ''}`}>
+      <section class={`card pg${shown === 'library' ? ' sel' : ''}`}><Library onEdit={openEditor} /></section>
+      <section class={`card pg shopcard${shown === 'shop' ? ' sel' : ''}`}><Shopping /></section>
+      <section class={`card pg impcard${shown === 'import' ? ' sel' : ''}`}>
         <h2>{t('rec.import')}</h2>
         <p class="sub">{t('rec.importSub')}</p>
         <div class="row">
@@ -151,6 +123,14 @@ export function Recipes() {
   );
 }
 
+/** Kein Entwurf, wenn sich aus dem Text gar kein Rezept machen lässt. */
+function draftOf({ json, result, notes }: ImportItem): Draft | null {
+  const recipe = toEditable(JSON.parse(json));
+  // Ohne Werte aus der Quelle stünden hier geratene. Die soll niemand für echte halten.
+  const guessed = result.errors[0]?.code === 'values.missing';
+  return recipe && newDraft(null, guessed ? withoutGuesses(recipe) : recipe, false, guessed ? { kind: 'noValues' } : { notes });
+}
+
 export function ImportResult({ imp, onEdit }: { imp: ReturnType<typeof useImport>; onEdit: (json: string) => void }) {
   const t = store.t;
   const { items, cookable } = imp;
@@ -162,7 +142,13 @@ export function ImportResult({ imp, onEdit }: { imp: ReturnType<typeof useImport
       {many && <p class="sub" role="status">{t('rec.found', { n: items.length, ok: cookable.length })}</p>}
       {items.map((item) => {
         const { ok, recipe, errors, warnings } = item.result;
-        const edit = <button type="button" class="ghost small" onClick={() => onEdit(item.json)}>{t('rec.edit')}</button>;
+        const draft = draftOf(item);
+        const edit = (
+          <>
+            {draft && <button type="button" class="ghost small" onClick={() => openEditor(draft)}>{t('ed.open')}</button>}
+            <button type="button" class="ghost small" onClick={() => onEdit(item.json)}>{t('rec.edit')}</button>
+          </>
+        );
         const take = ok && <button type="button" class={many ? 'go small' : 'go'} onClick={() => imp.take(item)}>{t('rec.take')}</button>;
         // Fehlende Werte kennt auch die KI nicht, sie würde sie erfinden.
         const fix = (!ok || warnings.length > 0) && errors[0]?.code !== 'values.missing' && (

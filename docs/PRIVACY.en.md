@@ -16,8 +16,10 @@ Pentolino is a private, free project. Whoever runs it on GitHub is responsible: 
 
 We never get to see this data. It leaves your device only if you share it yourself or your system backs it up.
 
-- **App data:** recipes, ratings, shopping list and settings are stored in the app or in your browser. If you delete the app or the browser data, they are gone. Android can include app data in your own Google backup if you have switched that on.
-- **Backup:** is a file you keep. It contains no connection details. If you pass it on, the rules of the app you choose apply.
+- **App data:** recipes, ratings, favourites, the date you last cooked them, unfinished edits, shopping list and settings are stored in the app or in your browser. If you delete the app or the browser data, they are gone. Android can include app data in your own Google backup if you have switched that on.
+- **While cooking:** Pentolino remembers the recipe, the step, the servings, the amounts added and the fill level, so that you can carry on after an interruption. It remembers kitchen timers with their name and end time.
+- **Allergies and diet:** this is health information. Pentolino stores it only if you enter it in the AI chef, and only on your device. It is then part of every AI brief you share or copy. “Delete all entries” removes it.
+- **Backup:** is a file you keep. It contains no connection details, no allergies and nothing about cooking in progress. If you pass it on, the rules of the app you choose apply.
 - **Bluetooth:** only between the app and the compact. The Wi-Fi password goes straight to the machine and is not stored. Up to Android 11, the system asks for the location permission before a Bluetooth search; Pentolino does not read your location.
 - **Wi-Fi on the machine:** Pentolino does not need it. If the compact is on your Wi-Fi, it can connect to its manufacturer by itself. Pentolino has no influence on that.
 - **Own server:** if you enter the address of a server of your own, the app connects to it.
@@ -27,6 +29,7 @@ We never get to see this data. It leaves your device only if you share it yourse
 ## What you share or open yourself
 
 - **Sharing and AI:** an AI brief leaves the app only if you share or copy it. After that, the rules of the app you choose apply.
+- **Photo for the AI:** Pentolino does not keep it and removes place, time and device from the image data before sharing. On Android it is held briefly in the app's cache for sharing. The brief is also in your clipboard afterwards. If you attach the photo in the AI app yourself, Pentolino removes nothing.
 - **Recipe pages:** if you open a recipe link, the page loads as it does in any browser. Its provider sees your IP address and can set cookies. In the Android app these cookies stay in the app's storage. On many devices Android also checks the address with Google Safe Browsing.
 - **Spoken steps:** use a voice of your system or browser. Some voices work online, and then the spoken text goes to their provider. You choose the voice in your system. You can switch the spoken steps off under *Settings → General*.
 - **Sharing to the web app:** the installed web app accepts shared content on your device. Only if its offline part is missing, for example after you deleted the browser data, does the content go to pentolino.pages.dev, where it is discarded without being read.
@@ -54,7 +57,9 @@ If you open the web app directly on GitHub Pages, GitHub [stores your IP address
 
 | Data | Duration |
 |---|---|
-| Recipes, ratings, shopping list, settings | until you delete them, the app or the browser data |
+| Recipes, ratings, favourites, shopping list, settings, allergies and diet | until you delete them, the app or the browser data |
+| Progress while cooking | until the recipe is finished or discarded, not used after 4 hours |
+| Kitchen timers | until you switch them off, not used later than 6 hours after they end |
 | Backups and log files | until you delete the file |
 | Cookies from recipe pages in the Android app | until they expire or you delete the app data |
 | Google backup | according to Google's rules, in your Google account |

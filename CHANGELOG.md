@@ -6,6 +6,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Neu
 
+- **Topf beim Wiegen:** füllt sich mit dem Gewicht und zeigt „noch 150 g“, „passt“ oder „zu viel“.
+- **Weiterkochen nach einer Unterbrechung:** Pentolino merkt sich Schritt und Mengen. Von selbst startet dabei nichts.
+- **Fortschritt und Endzeit:** alle Schritte auf einen Blick, dazu „fertig gegen 16:46“.
+- **Küchentimer** nebenher, bis zu sechs mit Namen, und **Signaltöne** für „passt“, „zu viel“ und „fertig“, abschaltbar.
+- **Manuell:** Schnellprogramme und Zielgewicht. Plus und Minus lassen sich gedrückt halten.
+- **Rezepte finden:** Suche auch mit Tippfehlern, Stern, Filter nach Dauer und zuletzt gekocht.
+- **Rezepte bearbeiten und selbst anlegen**, ohne JSON. Von Hand Geändertes überschreibt ein neuer Import nicht.
+- **KI-Koch:** schreibt Rezepte um, liest sie vom Foto und beachtet Allergien und Ernährung. Den Auftrag kannst du vorher ganz lesen.
 - **Import versteht Thermomix-Rezepte besser:** Varoma, Teigstufe, Sanftrührstufe, halbe Stufen und „100 Grad“ werden zu passenden Schritten für den Compact. Was dabei geändert wurde, steht als Hinweis dabei, ebenso, wenn ein Rezept für ein anderes Monsieur-Cuisine-Gerät ist.
 - **Warnung vor verlorenen Schritten:** Bleiben Zeit, Temperatur oder Stufe beim Import nur als Text stehen, sagt Pentolino das. Auch bei englischen, französischen, italienischen und spanischen Rezepten.
 - **Grenzen aus der Anleitung:** Pentolino warnt bei zu langem oder zu häufigem Kneten, zu viel Mehl, mehr als 1 l auf Stufe 10 oder mit Turbo, zu viel beim Anbraten und zu wenig Wasser beim Dampfgaren. Der KI-Koch kennt diese Grenzen auch.
@@ -21,6 +29,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Rezeptseiten, von denen beim Kopieren Zeit, Temperatur und Stufe fehlen, galten als kochbar. Jetzt sperrt Pentolino sie und sagt, wie es klappt.
 - Import: „Einfaches Kneten“ und die Teigknet-Taste gingen verloren, Mengenspannen wie „80–100 g“ auch. Gewogene Zutaten landen im richtigen Schritt, Vorbereitetes neben dem Topf.
 - `20 Min./Varoma/Stufe 1` wurde beim Import zu einer Minute Rühren.
+- Tara direkt nach dem Verbinden konnte ein falsches Gewicht zeigen.
 - Kneten startet nie länger als 1:30 min, auch bei schon gespeicherten Rezepten.
 
 ## [0.8.1] - 2026-12-24

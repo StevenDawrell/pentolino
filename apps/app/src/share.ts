@@ -23,6 +23,21 @@ export async function shareBrief(text: string, fileName: string, intro: string):
   return (await copy(text)) ? 'copied' : 'failed';
 }
 
+/** Lässt sich hier ein Bild an eine andere App geben? Sonst hängt man es in der KI-App selbst an. */
+export const canSharePhoto = (): boolean => !!navigator.canShare?.({ files: [new File([''], 'foto.jpg', { type: 'image/jpeg' })] });
+
+/** Foto mit Auftrag. Manche Apps nehmen neben einem Bild keinen Text an, darum liegt er auch in der Zwischenablage. */
+export async function sharePhoto(text: string, photo: File): Promise<ShareOutcome> {
+  const copied = await copy(text);
+  try {
+    await navigator.share({ files: [photo], text });
+    return 'shared';
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled';
+    return copied ? 'copied' : 'failed';
+  }
+}
+
 /** Kurzer Text, z. B. die Einkaufsliste. */
 export async function shareText(text: string, title: string): Promise<ShareOutcome> {
   if ('share' in navigator) {

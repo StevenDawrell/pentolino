@@ -73,6 +73,13 @@ Die Tabelle folgt den Angaben der Browser-Hersteller. Geprüft ist die Web-App u
 
 **Veröffentlichen:** Ein Tag `vX.Y.Z` baut HTML-Datei, APK und Web-App aus demselben Stand. `.github/workflows/web.yml` legt die Web-App dabei auf GitHub Pages und nimmt nur ein Release an, keinen Zwischenstand. `pentolino.pages.dev` ist ein kleiner Worker bei Cloudflare Pages (`apps/app/cloudflare/_worker.js`), der diese Dateien durchreicht und Sicherheitskopfzeilen ergänzt. Er muss nur neu hochgeladen werden, wenn er sich selbst ändert.
 
+## Rezepte suchen und bearbeiten
+
+- **Suche:** `findRecipes()` in `packages/recipe/src/search.ts` sucht in Titel und Zutaten, ohne Umlaute und Akzente zu unterscheiden. Ähnlich Geschriebenes kommt nur, wenn nichts genau passt.
+- **Editor:** Die Umwandlung liegt als reine Funktionen in `packages/recipe/src/edit.ts`, `screens/Editor.tsx` zeigt nur an. Bei jeder Eingabe läuft `validateRecipe()`, und der Pfad jeder Meldung bestimmt das Feld, an dem sie steht. Mit Fehlern lässt sich nichts speichern, in der Bibliothek stehen also weiter nur Rezepte, die durch die Prüfung kamen.
+- **Entwurf:** Ungespeichertes liegt unter `pentolino.draft` und übersteht einen Neustart.
+- **Eigene Fassung:** Von Hand geänderte Rezepte tragen `edited`. Ein erneuter Import derselben Seite überschreibt sie nicht, sondern legt die neue Fassung daneben.
+
 ## Android-App
 
 Dieselbe App in Capacitor (`apps/app/android`). Beim Bau mit `--mode android` ersetzen die Bausteine in `apps/app/src/native`, was ein WebView nicht kann.
