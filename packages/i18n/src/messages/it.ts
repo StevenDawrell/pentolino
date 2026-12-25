@@ -427,6 +427,8 @@ export const it: Messages = {
   'import.knead_time': 'Tempo di impasto accorciato da {from} a {to} secondi, il programma non dura di più.',
   'import.speed_rounded': 'La velocità {from} non esiste sul Compact, è stata usata la velocità {to}.',
   'import.unread': 'Non letti come passaggi dell’apparecchio: tempo, temperatura o velocità in {n} punti, il primo «{text}». Completali prima di cucinare.',
+  'import.fahrenheit': '{from} °F sono stati ripresi come {to} °C.',
+  'import.volume': 'Non convertite: {n} quantità in una misura senza peso fisso, per esempio «{unit}». Non contano per il riempimento del recipiente. Misurale tu.',
   'import.other_device': 'La ricetta è per il Monsieur Cuisine {device}. Quantità e velocità possono essere troppo alte per il Compact.',
   'import.no_title': 'Nessun titolo trovato.',
 

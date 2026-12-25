@@ -427,6 +427,8 @@ export const fr: Messages = {
   'import.knead_time': 'Pétrissage raccourci de {from} à {to} secondes, le programme ne dure pas plus longtemps.',
   'import.speed_rounded': 'La vitesse {from} n’existe pas sur le Compact, la vitesse {to} a été reprise.',
   'import.unread': 'Non repris comme étapes de l’appareil : temps, température ou vitesse à {n} endroit(s), d’abord « {text} ». Complète-les avant de cuisiner.',
+  'import.fahrenheit': '{from} °F ont été repris comme {to} °C.',
+  'import.volume': 'Non converti : {n} quantité(s) dans une mesure sans poids fixe, par exemple « {unit} ». Elles ne comptent pas dans le remplissage du bol. Mesure-les toi-même.',
   'import.other_device': 'Cette recette est prévue pour le Monsieur Cuisine {device}. Quantités et vitesses peuvent être trop élevées pour le Compact.',
   'import.no_title': 'Aucun titre trouvé.',
 

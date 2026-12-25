@@ -426,6 +426,8 @@ export const de = {
   'import.knead_time': 'Knetzeit von {from} auf {to} Sekunden gekürzt, länger läuft das Knetprogramm nicht.',
   'import.speed_rounded': 'Stufe {from} gibt es am Compact nicht, übernommen ist Stufe {to}.',
   'import.unread': 'Nicht als Geräteschritt gelesen: {n}-mal Zeit, Temperatur oder Stufe, zuerst „{text}“. Bitte vor dem Kochen ergänzen.',
+  'import.fahrenheit': '{from} °F sind als {to} °C übernommen.',
+  'import.volume': 'Nicht umgerechnet: {n}-mal ein Maß ohne festes Gewicht, zum Beispiel „{unit}“. Solche Mengen zählen nicht zur Füllmenge. Bitte selbst abmessen.',
   'import.other_device': 'Das Rezept ist für den Monsieur Cuisine {device}. Mengen und Stufen können für den Compact zu groß sein.',
   'import.no_title': 'Kein Titel erkannt.',
 

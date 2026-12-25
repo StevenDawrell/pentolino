@@ -302,10 +302,15 @@ describe('Import: Thermomix-Schreibweise', () => {
   });
 
   it('sagt, wenn Werte nicht gelesen wurden', () => {
+    // Englisch und Französisch liest die App inzwischen, siehe import-lang.test.ts.
     const en = one('Pumpkin soup\nServes 4\nIngredients\n500 g pumpkin\n500 g water\nMethod\nAdd pumpkin and water.\nCook 20 min / 100°C / speed 1.');
-    expect(en.item.notes).toContainEqual({ code: 'unread', params: { n: 1, text: 'Cook 20 min / 100°C / speed 1' } });
+    expect(en.recipe.steps.at(-1)).toMatchObject({ type: 'cook', time_s: 1200, temp_c: 100, speed: 1 });
+    expect(en.item.notes).toEqual([]);
     const fr = one('Soupe\nIngredients\n500 g potiron\nInstructions\nMettre le potiron. Cuire 15 min/100 °C/vitesse 1.');
-    expect(fr.item.notes.map((n) => n.code)).toContain('unread');
+    expect(fr.recipe.steps.at(-1)).toMatchObject({ type: 'cook', time_s: 900, temp_c: 100, speed: 1 });
+    // Niederländisch nicht: Dort bleibt es beim Hinweis.
+    const nl = one('Pompoensoep\nIngredients\n500 g pompoen\nInstructions\nDoe de pompoen in de kom. Kook 20 min / 100°C / speed 1.');
+    expect(nl.item.notes).toContainEqual({ code: 'unread', params: { n: 1, text: 'Kook 20 min / 100°C / speed 1' } });
     expect(steps('Alles in den Topf geben. 15 Minuten köcheln lassen.').notes).toMatchObject([{ code: 'unread', params: { n: 1 } }]);
   });
 
