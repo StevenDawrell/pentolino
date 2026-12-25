@@ -335,3 +335,65 @@ a.ghost{display:inline-flex;align-items:center;justify-content:center;color:inhe
 @media (min-width:761px) and (min-height:561px){.get-item{display:none}}
 @media (max-width:1100px){.get small{display:none}}
 .inst{display:grid;gap:8px}.inst ol{margin:0;padding-left:20px;display:grid;gap:6px}.inst p{margin:0}
+
+/* Topf beim Wiegen: füllt sich mit dem Gewicht. Das Essen ist blass genug, damit die Schrift davor in jedem Design lesbar bleibt. */
+.pot{--food:var(--acc);position:relative;width:min(100%,300px);margin:4px auto;container-type:inline-size;scroll-margin:84px 0 100px} /* die Schrift wächst mit dem Topf */
+.pot svg{display:block;width:100%}
+.pot .in{fill:var(--s2)}.pot .ear{fill:none;stroke:var(--muted);stroke-width:6}.pot .wall{fill:none;stroke:var(--text2);stroke-width:5}.pot .rim{fill:none;stroke:var(--text2);stroke-width:7;stroke-linecap:round}
+.pot .fill{transition:transform .35s ease-out}.pot .food{fill:color-mix(in srgb,var(--food) 32%,var(--s2))}.pot .top{stroke:var(--food);stroke-width:4}
+.pot .line{fill:none;stroke:var(--text);stroke-width:2.5;stroke-dasharray:7 5}.pot .mark{fill:var(--text)}
+.pot .hatch{stroke:var(--hint);stroke-width:4}
+.pot.is-ok{--food:var(--ok)}.pot.is-over{--food:var(--hint)}.pot.is-over .line{stroke-width:4}
+.pot-text{position:absolute;inset:36% 14% 6%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;text-align:center;color:var(--text)}
+.pot-big,.pot-word{font:700 14.6cqw/1 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}.pot-big small{font-size:max(13px,6.3cqw);font-weight:700}.pot-word{font-size:10cqw}
+/* Die Oberfläche läuft beim Einfüllen hinter der Schrift durch. */
+.pot.is-low .pot-text{--halo:color-mix(in srgb,var(--food) 16%,var(--s2));text-shadow:0 0 2px var(--halo),0 0 3px var(--halo),0 0 4px var(--halo)}
+.pot-of{margin-top:2cqw;font-size:max(12px,4.6cqw);color:var(--text2);font-variant-numeric:tabular-nums}
+.pot .pot-sign{width:9.4cqw;height:9.4cqw;margin-bottom:1.4cqw;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.pot.is-ok .pot-text,.pot.is-over .pot-text{inset:32% 14% 6%}.pot.is-over .pot-big{font-size:11.4cqw}
+
+/* Alle Schritte und die Endzeit */
+.prog{display:flex;align-items:center;gap:12px;align-self:stretch}.prog .sub{flex:none}
+.prog-bar{flex:1;min-width:0;display:flex;align-items:center;gap:2px;height:12px}
+.prog-bar i{flex:1;min-width:0;height:6px;border-radius:3px;background:var(--track);overflow:hidden}.prog-bar i.now{height:12px;border-radius:4px;box-shadow:0 0 0 1.5px var(--text2)}
+.prog-bar b{display:block;height:100%;background:var(--acc)}.prog-bar .m b{background:var(--blue)}
+
+/* Gedrückt halten: kein Markieren, kein Kontextmenü, kein Zoom */
+.hold{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+/* Küchentimer */
+.tbtn{width:48px;height:48px;flex:none;display:grid;place-items:center;border:0;border-radius:14px;background:var(--card);color:var(--text)}.tbtn svg{width:24px;height:24px}.tbtn.on{background:var(--hintbbg);color:var(--hintb)}
+.timers{flex:1 1 100%;display:flex;gap:8px;min-width:0;overflow-x:auto;scrollbar-width:none;padding:3px}
+.timer{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:44px;padding:0 14px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--text)}
+.timer svg{width:18px;height:18px;flex:none}.timer b{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.timer span,.num{font-variant-numeric:tabular-nums}
+.timer.up{border-color:transparent;background:var(--acc);color:var(--onacc);font-weight:700;animation:bell 1.2s ease-in-out infinite}
+@keyframes bell{50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 45%,transparent)}}
+.timer-tap{align-self:center;flex:none;font-size:13px;color:var(--text2)}
+.tpanel{display:flex;flex-direction:column;gap:12px;outline:0}.tpanel h2{margin:0}.tpanel .go{flex:none}.tpanel .sub{margin:0}
+.tform{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.between{justify-content:space-between;flex-wrap:nowrap}
+
+/* Unterbrochenes Rezept */
+.hero h2{margin:0;font-size:18px}.hero .go{text-wrap:balance}.t-salbei .hero h2,.t-markt .hero h2{color:#fff}
+.hero .ghost{min-height:64px;border-color:currentColor}.t-salbei .hero .ghost,.t-markt .hero .ghost{color:#fff}
+
+/* Manuell: Schnellprogramme und Zielgewicht */
+.manual{grid-template-areas:"quick quick" "stat ctl" "run ctl" "scale ctl"}
+.m-quick{grid-area:quick;display:flex;flex-direction:column;gap:8px;min-width:0}.quicks{display:flex;flex-wrap:wrap;gap:8px}.m-quick .chip{background:var(--card)}.m-quick .chip.on{background:var(--acc)}
+.m-scale{grid-area:scale;display:flex;flex-direction:column;gap:10px}.m-scale h2,.m-scale p{margin:0}.m-scale .pot{width:min(100%,210px)}.tpre .chip{padding:0 10px}
+@media (min-width:761px) and (min-height:561px){.m-scale{display:grid;grid-template-columns:minmax(0,1fr) 210px;align-content:start}.m-scale h2{grid-column:1}.m-scale .row,.m-scale .presets,.m-scale p{grid-column:1}.m-pot{grid-column:2;grid-row:1/span 4}}
+@media (max-width:760px),(max-height:560px){
+  .m-scale:not(.sel),.m-ctl.away{display:none}
+  .quicks{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:3px 14px}.quicks .chip{flex:none}
+  .m-quick .hint{padding:8px 12px;font-size:13px}
+  .tpre{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:3px 12px;gap:6px}.tpre .chip{flex:none}
+}
+@media (max-width:760px){
+  .manual{grid-template-areas:"quick" "stat" "ctl" "run"}.m-scale{grid-area:ctl}
+  .top{gap:8px}
+}
+@media (max-height:560px) and (min-width:600px){
+  .manual{grid-template-areas:"quick quick" "stat ctl" "stat run"}.m-scale{grid-area:ctl}
+  .pot{width:190px}
+  .tbtn{height:44px}.timer{min-height:36px}.hero .ghost{min-height:52px}
+}

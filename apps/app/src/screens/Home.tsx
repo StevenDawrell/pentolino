@@ -1,6 +1,7 @@
 import { store, useStore } from '../store';
 import { estimateMinutes } from '../recipeInfo';
 import { InstallItem } from '../ui/Install';
+import { Resume } from '../ui/Resume';
 import { showPage } from './Recipes';
 
 export function Home() {
@@ -9,7 +10,7 @@ export function Home() {
   const cur = store.current;
   return (
     <div class="grid2">
-      {cur && (
+      {s.saved ? <Resume saved={s.saved} /> : cur && (
         <section class="hero">
           <span class="lbl">{t('home.suggestion')}</span>
           <p class="what">{cur.recipe.title}</p>

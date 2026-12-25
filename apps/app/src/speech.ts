@@ -5,6 +5,15 @@ if ('speechSynthesis' in window) window.addEventListener('click', () => {
   window.speechSynthesis.speak(u);
 }, { once: true, capture: true });
 
+/** Bricht die laufende Ansage ab, damit ein Ton nicht hineinklingt. */
+export function hush(): void {
+  try {
+    window.speechSynthesis?.cancel();
+  } catch {
+    /* dann spricht sie eben zu Ende */
+  }
+}
+
 /** Sprachansagen offline über die Stimmen des Geräts. */
 export function speak(text: string, lang: string, rate = 1): void {
   try {

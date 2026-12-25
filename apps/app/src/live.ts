@@ -48,7 +48,7 @@ export function stepTitle(v: CookView, i: I18n): string {
 interface Running { leftS: number; timerS: number }
 
 /** Restzeit nur, solange sie wirklich läuft. */
-function withTime(title: string, text: string, run: Running | null, i: I18n): Live {
+export function withTime(title: string, text: string, run: Running | null, i: I18n): Live {
   if (!run || run.leftS <= 0) return { title, text };
   const minutes = Math.ceil(run.leftS / 60);
   const live: Live = { title: `${title} · ${run.leftS > 30 ? i.t('live.left', { min: minutes }) : i.t('live.soon')}`, text, minutes };
@@ -94,8 +94,8 @@ export interface WatchOptions {
   i18n: () => I18n;
   /** Laufenden Status zeigen, `null` = nichts läuft mehr. */
   show: (live: Live | null) => void;
-  /** Etwas ist passiert, das man wissen muss. */
-  tell: (text: string) => void;
+  /** Etwas ist passiert, das man wissen muss. `done` = eine Zeit ist zu Ende. */
+  tell: (text: string, done?: boolean) => void;
   /** Zeitraffer im Demo-Modus. */
   scale?: () => number;
 }
@@ -142,7 +142,7 @@ export class Watch {
       this.bye = { live: { title: s.recipe, text: i.t('say.finished') }, until: now + LINGER_MS };
     } else if (wasManual && !this.manual && !cook && this.left !== null && this.left <= 2 * scale) {
       // Die Zeit lief bis zum Schluss. Bei einem Stopp mittendrin gibt es nichts zu melden.
-      this.o.tell(i.t('live.timeUp'));
+      this.o.tell(i.t('live.timeUp'), true);
       this.bye = { live: { title: 'Compact', text: i.t('live.timeUp') }, until: now + LINGER_MS };
     }
     if (!this.manual) this.left = null;

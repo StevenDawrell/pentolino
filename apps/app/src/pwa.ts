@@ -35,7 +35,8 @@ const keep = () => void navigator.storage?.persist?.().catch(() => {});
 /** Nichts offen, was beim Neuladen verloren ginge. Die Verbindungshilfe zählt nicht, sie kommt von selbst wieder. */
 function idle(): boolean {
   const s = store.state;
-  return s.tab === 'cook' && s.screen === 'home' && !store.session && !s.status.connected && !s.restore && !s.access;
+  return s.tab === 'cook' && s.screen === 'home' && !store.session && !s.status.connected && !s.restore && !s.access
+    && !s.timers.length && !s.timerPanel; // nach dem Neuladen dürfte ein Timer erst nach einem Tipp wieder klingeln
 }
 
 /** Cache Storage überlebt den Wechsel vom Service Worker zur frisch geladenen Seite. */

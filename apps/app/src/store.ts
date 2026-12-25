@@ -1,16 +1,20 @@
 import { useLayoutEffect, useState } from 'preact/hooks';
 import { CookSession, type AnnounceCode, type CookEvent, type CookView } from '@pentolino/cook';
+import { ownTone, ToneOf, WeighCue, type Tone } from './cues';
 import { BleLink, NoLink, SimLink, WlanLink, accessFromError, accessSteps, assessAccess, normalizeServerUrl, type AccessProblem, type AccessStep, type Command, type DeviceLink, type DeviceStatus, type LinkKind, type Platform } from '@pentolino/device';
 import { hasBluetooth, pickCompact } from './bluetooth';
 import { buzz, type Haptic } from './haptics';
-import { Joiner, Watch } from './live';
+import { Joiner, Watch, withTime, type Live } from './live';
 import { askNotify, notice, showLive } from './notify';
 import { devPreview, onBluetoothChange, probeAccess } from './access';
 import { createI18n, resolveLocale, type I18n, type MessageKey } from '@pentolino/i18n';
-import { mergeLibrary, readBackup, sourceUrl, validateRecipe, writeBackup, type Backup, type Basket, WEIGH_TOLERANCE_PCT, type Recipe } from '@pentolino/recipe';
+import { mergeLibrary, readBackup, sourceUrl, validateRecipe, weighWindow, writeBackup, type Backup, type Basket, WEIGH_TOLERANCE_PCT, type Recipe } from '@pentolino/recipe';
 import example from '../../../examples/kuerbis-ingwer-suppe.json';
 import { speak } from './speech';
 import { record } from './protocol';
+import { CookKeeper, readSaved, type SavedCook } from './resume';
+import { play, soundLeft } from './sounds';
+import { leftS, readTimers, TimerClock, type Timer } from './timers';
 import { keepAwake } from './wakelock';
 
 export type Tab = 'cook' | 'manual' | 'recipes' | 'ai' | 'settings';
@@ -35,6 +39,8 @@ export interface Settings {
   notify: boolean;
   /** Kurz vibrieren, wenn ein Schritt wechselt. */
   vibrate: boolean;
+  /** Signaltöne für „passt“, „zu viel“, „fertig“ und den Küchentimer. */
+  sounds: boolean;
   /** Sprechtempo der Ansagen, 0,85 … 1,2. */
   speechRate: number;
   /** Eigener Name für das Gerät, nur in Pentolino. */
@@ -68,6 +74,11 @@ export interface State {
   basket: Basket;
   /** Gelesene Sicherung, die auf Bestätigung wartet. */
   restore: { backup: Backup; skipped: number } | null;
+  /** Rezept, das beim Kochen unterbrochen wurde. Wartet auf „Weiter“ oder „Verwerfen“. */
+  saved: SavedCook | null;
+  timers: Timer[];
+  /** Küchentimer stellen ist offen. */
+  timerPanel: boolean;
   /** Das kleine Geheimnis hinter dem Namen ist offen. */
   egg: boolean;
   /** Verbindungshilfe ist offen. */
@@ -82,8 +93,10 @@ const LS_SETTINGS = 'pentolino.settings';
 const LS_LIBRARY = 'pentolino.library';
 const LS_BASKET = 'pentolino.basket';
 const LS_ASKED = 'pentolino.notifyAsked';
+const LS_COOKING = 'pentolino.cooking';
+const LS_TIMERS = 'pentolino.timers';
 /** Was mit umzieht. Verbindung und Gerätename gehören zum Gerät, auf dem sie eingestellt sind. */
-const PORTABLE = ['locale', 'theme', 'voice', 'saltAdj', 'weighAuto', 'weighTolerancePct', 'wakeLock', 'notify', 'vibrate', 'speechRate'] as const satisfies readonly (keyof Settings)[];
+const PORTABLE = ['locale', 'theme', 'voice', 'saltAdj', 'weighAuto', 'weighTolerancePct', 'wakeLock', 'notify', 'vibrate', 'sounds', 'speechRate'] as const satisfies readonly (keyof Settings)[];
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -93,6 +106,28 @@ function load<T>(key: string, fallback: T): T {
     return fallback;
   }
 }
+
+/** Angefangenes Rezept. Lässt der Browser nichts speichern, gibt es später eben nichts fortzusetzen. */
+const cookStore = {
+  read(): SavedCook | null {
+    try {
+      const raw = localStorage.getItem(LS_COOKING);
+      const saved = readSaved(raw);
+      if (raw && !saved) this.write(null);
+      return saved;
+    } catch {
+      return null;
+    }
+  },
+  write(text: string | null): void {
+    try {
+      if (text === null) localStorage.removeItem(LS_COOKING);
+      else localStorage.setItem(LS_COOKING, text);
+    } catch {
+      /* siehe oben */
+    }
+  },
+};
 
 /** `false`, wenn der Browser nichts speichern lässt (voll oder privater Modus). */
 function persist(key: string, value: unknown): boolean {
@@ -125,6 +160,7 @@ const defaultSettings: Settings = {
   wakeLock: true,
   notify: true,
   vibrate: true,
+  sounds: true,
   speechRate: 1,
 };
 
@@ -147,6 +183,8 @@ export let sim: SimLink | null = link instanceof SimLink ? link : null;
 
 /** So lange braucht der Ton der Meldung. Erst danach spricht die Ansage, sonst übertönt er sie. */
 const CHIME_MS = 900;
+/** So oft rückt der Status eines Küchentimers nach. */
+const BEAT_MS = 15_000;
 
 /** Wie sich eine Ansage anfühlt. Alles andere ist ein normaler Schrittwechsel. */
 const HAPTICS: Partial<Record<AnnounceCode, Haptic>> = {
@@ -160,12 +198,21 @@ class Store {
   private listeners = new Set<() => void>();
   private unlisten = () => {};
   private readonly joiner = new Joiner();
+  private readonly toneOf = new ToneOf();
+  private readonly cue = new WeighCue();
+  private readonly keeper = new CookKeeper((text) => cookStore.write(text));
+  private readonly clock: TimerClock;
+  /** Was der Compact gerade tut. Hat Vorrang vor den Küchentimern. */
+  private live: Live | null = null;
+  private liveShown = false;
+  private beat: ReturnType<typeof setInterval> | undefined;
+  private awake = false;
   /** Wartet auf das Ende des Meldungstons. Was bis dahin dazukommt, wird mitgesprochen. */
   private afterChime = '';
   private readonly watch = new Watch({
     i18n: () => this.i18n,
-    show: (live) => { if (this.state.settings.notify) showLive(live); },
-    tell: (text) => this.tell(text),
+    show: (live) => { this.live = live; this.showStatus(); },
+    tell: (text, done) => this.tell(text, done ? 'done' : null),
     scale: () => sim?.timeScale ?? 1,
   });
 
@@ -181,17 +228,32 @@ class Store {
     const basket: Basket = { recipes: Array.isArray(kept?.recipes) ? kept.recipes : [], done: Array.isArray(kept?.done) ? kept.done : [] };
     this.i18n = createI18n(settings.locale);
     if (sim) sim.timeScale = settings.timeScale;
+    const read = cookStore.read();
+    const saved = read && library.some((e) => e.id === read.id) ? read : null;
+    this.clock = new TimerClock(readTimers(load(LS_TIMERS, [])), {
+      changed: (timers) => {
+        if (!persist(LS_TIMERS, timers)) this.toast(this.t('app.storageFull'));
+        this.set({ timers });
+        this.watchTimers();
+      },
+      ring: (t, again) => this.ringTimer(t, again),
+    });
     this.state = {
       tab: 'cook', screen: 'home', settings, library, currentId: library[0]!.id,
       servings: library[0]!.recipe.servings, status: link.status, cook: null, adapted: null, toast: null, basket, restore: null,
       incoming: null, egg: false, install: null, access: null,
-      // Ohne Web Bluetooth (z. B. iPhone) wäre die Frage beim Start nur im Weg.
-      guide: link instanceof NoLink && hasBluetooth(),
+      saved, timers: this.clock.list, timerPanel: false,
+      // Ohne Web Bluetooth (z. B. iPhone) wäre die Frage beim Start nur im Weg. Ein unterbrochenes Rezept fragt selbst danach.
+      guide: link instanceof NoLink && hasBluetooth() && !saved,
     };
     this.unlisten = link.subscribe((status) => this.set({ status }));
     void link.connect();
     void this.checkAccess();
-    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void this.checkAccess());
+    this.watchTimers();
+    document.addEventListener('visibilitychange', () => {
+      this.clock.check();
+      if (document.visibilityState === 'visible') void this.checkAccess();
+    });
     onBluetoothChange(() => void this.checkAccess());
   }
 
@@ -221,7 +283,7 @@ class Store {
 
   /** Tauscht die Verbindung im laufenden Betrieb, z. B. Demo gegen echtes Gerät. */
   private useLink(next: DeviceLink): void {
-    if (this.session) this.endCooking();
+    if (this.session) this.endCooking(sim === null);
     this.unlisten();
     this.watch.reset();
     void link.disconnect();
@@ -306,11 +368,14 @@ class Store {
     this.session?.configure({ saltAdj: settings.saltAdj, weighTolerancePct: settings.weighTolerancePct, autoAdvance: settings.weighAuto });
     if (p.locale) this.i18n = createI18n(settings.locale);
     if (p.timeScale && sim) sim.timeScale = settings.timeScale;
-    if (p.wakeLock !== undefined && this.session) keepAwake(p.wakeLock);
     document.documentElement.lang = this.i18n.locale.code;
     this.set({ settings });
+    if (p.wakeLock !== undefined) this.stayAwake();
     if (p.notify === false) showLive(null);
-    else if (p.notify || p.locale) this.watch.refresh();
+    else if (p.notify || p.locale) {
+      this.watch.refresh();
+      this.showStatus();
+    }
   }
 
   /**
@@ -328,6 +393,8 @@ class Store {
   saveLibrary(library: LibraryEntry[]): void {
     if (!persist(LS_LIBRARY, library)) this.toast(this.t('app.storageFull'));
     this.set({ library });
+    // Gelöscht ist gelöscht, dann gibt es auch nichts mehr fortzusetzen.
+    if (this.state.saved && !library.some((e) => e.id === this.state.saved?.id)) this.dropSaved();
   }
 
   setBasket(p: Partial<Basket>): void {
@@ -414,25 +481,61 @@ class Store {
     this.session?.dispose();
     // Läuft noch etwas (z. B. aus „Manuell“), erst anhalten. Neues Rezept, sauberer Anfang.
     if (link.status.running && !(await this.send({ kind: 'stop' }))) return;
-    const s = new CookSession(entry.recipe, link, {
-      servings: this.state.servings,
+    await this.follow(entry.id, entry.recipe, this.state.servings).start();
+  }
+
+  /** Nach einem Abbruch der App weiter im selben Schritt. Dabei startet nichts, und ein laufendes Gerät läuft weiter. */
+  async resumeCooking(): Promise<void> {
+    const { saved } = this.state;
+    if (!saved) return;
+    if (saved.demo !== (sim !== null)) this.setDemo(saved.demo);
+    if (link instanceof NoLink) return this.askConnect(() => void this.resumeCooking());
+    if (!link.status.connected) return this.toast(this.t('reject.not_connected'));
+    this.askOnce();
+    // Auch der virtuelle Topf ist nach dem Neuladen leer.
+    if (saved.demo) sim?.hands((x) => x.addContent(saved.progress.contentG - x.trueContentG));
+    const s = this.follow(saved.id, saved.recipe, saved.progress.servings);
+    await s.resume(saved.progress);
+    if (s.factor !== 1) this.set({ adapted: { factor: s.factor, name: saved.recipe.ingredients.find((g) => g.base)?.name ?? '' } });
+  }
+
+  /** Unterbrochenes Rezept verwerfen. */
+  dropSaved(): void {
+    this.keeper.drop();
+    this.set({ saved: null });
+  }
+
+  /** Neue Koch-Sitzung samt allem, was sie begleitet: Anzeige, Speichern, Töne, Vibration. */
+  private follow(id: string, recipe: Recipe, servings: number): CookSession {
+    const demo = sim !== null;
+    const s = new CookSession(recipe, link, {
+      servings,
       saltAdj: this.state.settings.saltAdj,
       weighTolerancePct: this.state.settings.weighTolerancePct,
       autoAdvance: this.state.settings.weighAuto,
       onEvent: (e) => this.onCookEvent(e),
     });
     this.session = s;
-    this.set({ screen: 'cook', adapted: null });
-    keepAwake(this.state.settings.wakeLock);
+    this.set({ screen: 'cook', tab: 'cook', currentId: id, servings, adapted: null, saved: null, cook: null });
+    this.stayAwake();
     s.onChange((cook) => {
       const was = this.state.cook;
       if (was?.index === cook.index && was.phase === 'filling') {
         if (cook.phase === 'settling') buzz('hit');
         else if (was.progress < 0.85 && cook.progress >= 0.85) buzz('near');
       }
+      this.ringFill(cook, was?.index !== cook.index || was.kind !== cook.kind);
+      this.keeper.update({ id, recipe, demo, progress: s.progress() });
       this.set({ cook });
     });
-    await s.start();
+    return s;
+  }
+
+  /** „Passt“ kommt, sobald die Menge stimmt, damit man aufhört einzufüllen. „Zu viel“ meldet die Koch-Engine. */
+  private ringFill(v: CookView, fresh: boolean): void {
+    if (fresh) this.cue.reset();
+    if (v.kind === 'machine' || !v.target || v.potOff || v.phase === 'finished') return;
+    if (this.cue.update(v.got ?? 0, weighWindow(v.target, this.state.settings.weighTolerancePct)) === 'ok') play('ok');
   }
 
   /** Fragt beim ersten Kochen einmal, ob Pentolino Meldungen zeigen darf. Später geht es in den Einstellungen. */
@@ -442,22 +545,87 @@ class Store {
     void askNotify().then((state) => { if (state === 'on') this.watch.refresh(); });
   }
 
-  /** Sagt etwas an. Ist die App nicht zu sehen, steht es zusätzlich als Meldung im System. */
-  private tell(text: string): void {
+  /**
+   * Sagt etwas an. Ist die App nicht zu sehen, steht es zusätzlich als Meldung im System.
+   * Es klingelt höchstens einer, das System oder Pentolino. Gesprochen wird erst danach.
+   */
+  private tell(text: string, tone: Tone | null = null, title = (this.session && this.current?.recipe.title) || 'Pentolino'): void {
     const { voice, notify, speechRate } = this.state.settings;
     const say = (what: string) => { if (voice) speak(what, this.i18n.locale.voice, speechRate); };
-    if (!notify) return say(text);
-    const { text: all, silent } = this.joiner.add(text);
-    const title = this.session ? this.current?.recipe.title : undefined;
-    void notice(title ?? 'Pentolino', all, silent).then((shown) => {
-      if (!shown) this.joiner.clear();
-      if (this.afterChime) this.afterChime = all;
-      else if (!shown || silent) say(text);
+    const after = (ms: number, now: string, later: string) => {
+      if (this.afterChime) this.afterChime = later;
+      else if (!ms) say(now);
       else {
-        this.afterChime = all;
-        setTimeout(() => { say(this.afterChime); this.afterChime = ''; }, CHIME_MS);
+        this.afterChime = later;
+        const speakUp = () => {
+          // Kam inzwischen noch ein Ton dazu, wartet die Ansage auch den ab.
+          const left = soundLeft();
+          if (left) return void setTimeout(speakUp, left);
+          say(this.afterChime);
+          this.afterChime = '';
+        };
+        setTimeout(speakUp, ms);
       }
+    };
+    const ring = (own: Tone | null) => (own ? play(own) : soundLeft());
+    if (!notify) return after(ring(tone), text, text);
+    const { text: all, silent } = this.joiner.add(text);
+    void notice(title, all, silent).then((shown) => {
+      if (!shown) this.joiner.clear();
+      const ms = ring(ownTone(tone, { shown, silent }));
+      after(shown && !silent ? Math.max(ms, CHIME_MS) : ms, text, all);
     });
+  }
+
+  /** Name eines Timers, auch wenn keiner vergeben ist. */
+  timerName = (t: Timer): string => t.name || this.t('timer.title');
+
+  addTimer(name: string, minutes: number): void {
+    this.askOnce();
+    this.clock.add(name, minutes);
+  }
+
+  removeTimer(id: string): void {
+    this.clock.remove(id);
+  }
+
+  private ringTimer(t: Timer, again: boolean): void {
+    buzz('timer');
+    const name = this.timerName(t);
+    // Die Wiederholung läutet nur, gesagt und gemeldet ist es schon.
+    if (again) play('timer');
+    else this.tell(this.t('timer.say', { name }), 'timer', name);
+  }
+
+  private timerLive(): Live | null {
+    const t = this.clock.next();
+    if (!t) return null;
+    const left = leftS(t);
+    if (!left) return { title: this.timerName(t), text: this.t('timer.up') };
+    return { ...withTime(this.timerName(t), this.t('timer.title'), { leftS: left, timerS: t.lengthS }, this.i18n), endsAt: t.endsAt };
+  }
+
+  /** Zeigt, was läuft: zuerst der Compact, sonst der nächste Küchentimer. Solange etwas dasteht, bleibt die Android-App wach. */
+  private showStatus(): void {
+    const live = this.live ?? this.timerLive();
+    if (!live && !this.liveShown) return;
+    this.liveShown = live !== null;
+    if (this.state.settings.notify) showLive(live);
+  }
+
+  /** Hält Status und Bildschirm auf dem Stand, solange ein Timer läuft. */
+  private watchTimers(): void {
+    this.stayAwake();
+    this.showStatus();
+    clearInterval(this.beat);
+    if (this.clock.next()) this.beat = setInterval(() => { this.clock.check(); this.watchTimers(); }, BEAT_MS);
+  }
+
+  /** Bildschirm anlassen, solange gekocht wird oder ein Timer läuft. */
+  private stayAwake(): void {
+    const on = this.state.settings.wakeLock && (this.session !== null || !!this.clock.next());
+    if (on !== this.awake) keepAwake(on);
+    this.awake = on;
   }
 
   /** Vom Abschluss zurück zum letzten Schritt. */
@@ -474,7 +642,7 @@ class Store {
       if (typeof params.unit === 'string') params.unit = params.unit === 'g' || params.unit === 'ml' ? i.t(`unit.say.${params.unit}`) : i.unit(params.unit as never);
       if (typeof params.amount === 'number') params.amount = i.num(params.amount, 2); // sonst würde ein Viertel zu „0,3“
       if (typeof params.kind === 'string') params.kind = i.stepName(params.kind);
-      this.tell(i.t(`say.${e.code}` as MessageKey, params));
+      this.tell(i.t(`say.${e.code}` as MessageKey, params), this.toneOf.of(e.code));
       buzz(HAPTICS[e.code] ?? 'next');
     } else if (e.type === 'adapted') {
       const g = this.current?.recipe.ingredients.find((x) => x.id === e.ingredient);
@@ -508,11 +676,13 @@ class Store {
     buzz(r.ok ? 'stop' : 'failed');
   }
 
-  endCooking(): void {
+  /** `keep`: Nur die Verbindung wechselt. Dann lässt sich das Rezept danach fortsetzen. */
+  endCooking(keep = false): void {
     this.session?.dispose();
     this.session = null;
-    keepAwake(false);
-    this.set({ screen: 'home', cook: null });
+    this.stayAwake();
+    if (!keep) this.keeper.drop();
+    this.set({ screen: 'home', cook: null, saved: keep ? cookStore.read() : null });
   }
 }
 

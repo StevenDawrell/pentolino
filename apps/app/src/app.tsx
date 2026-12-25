@@ -16,6 +16,7 @@ import { ConnectGuide } from './ui/ConnectGuide';
 import { Restore } from './ui/Restore';
 import { AccessGate } from './ui/AccessGate';
 import { InstallTab } from './ui/Install';
+import { TimerButton, TimerPanel, TimerRow } from './ui/Timers';
 
 const TABS: { id: Tab; icon: () => ComponentChildren; key: 'nav.cook' | 'nav.manual' | 'nav.recipes' | 'nav.ai' | 'nav.settings' }[] = [
   { id: 'cook', icon: IconCook, key: 'nav.cook' },
@@ -63,8 +64,11 @@ export function App() {
               store.toast(t(voice ? 'top.voiceOn' : 'top.voiceOff'));
             }} />
           </label>
+          <TimerButton />
           <button type="button" class="stop" onClick={() => void store.emergencyStop()}>{t('top.stop')}</button>
+          <TimerRow />
         </header>
+        {s.timerPanel && <TimerPanel />}
         {s.tab === 'cook' && s.screen === 'home' && <Home />}
         {s.tab === 'cook' && s.screen === 'overview' && <Overview />}
         {s.tab === 'cook' && s.screen === 'cook' && <Cook />}

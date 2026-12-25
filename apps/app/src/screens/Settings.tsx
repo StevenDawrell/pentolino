@@ -12,7 +12,9 @@ import { link, sim as simLink, store, useStore, type Theme } from '../store';
 import { privacyUrl } from '../links';
 import { save, sendFile } from '../share';
 import { hasProtocol, saveProtocol } from '../protocol';
+import { sample } from '../sounds';
 import { eggTap } from '../ui/Egg';
+import { PlusMinus } from '../ui/Hold';
 import { Seg } from '../ui/Seg';
 import { WlanSetup } from '../ui/WlanSetup';
 
@@ -235,22 +237,21 @@ export function SettingsScreen() {
           )}
           <Toggle label={t('set.wake')} on={st.wakeLock} set={(v) => store.settings({ wakeLock: v })} />
           <NotifyBox on={st.notify} />
+          <Toggle label={t('sound.title')} on={st.sounds} set={(sounds) => { store.settings({ sounds }); if (sounds) void sample(); }}>
+            <span class="sub">{t('sound.sub')}</span>
+          </Toggle>
           <Toggle label={t('set.vibrate')} on={st.vibrate} set={(v) => { store.settings({ vibrate: v }); buzz('hit'); }} />
           <div class="sect">
             <span class="lbl">{t('set.salt')}</span>
             <div class="row">
-              <button type="button" class="sq" aria-label="−" disabled={st.saltAdj <= -0.3} onClick={() => salted(-0.1)}>−</button>
-              <span class="val">{salt > 0 ? '+' : ''}{salt} %</span>
-              <button type="button" class="sq" aria-label="+" disabled={st.saltAdj >= 0.3} onClick={() => salted(0.1)}>+</button>
+              <PlusMinus name={t('set.salt')} value={`${salt > 0 ? '+' : ''}${salt} %`} min={st.saltAdj <= -0.3} max={st.saltAdj >= 0.3} step={(d) => salted(d * 0.1)} />
             </div>
           </div>
           <Toggle label={t('set.weighAuto')} on={st.weighAuto} set={(v) => store.settings({ weighAuto: v })} />
           <div class="sect">
             <span class="lbl">{t('set.weighTol')}</span>
             <div class="row">
-              <button type="button" class="sq" aria-label="−" disabled={st.weighTolerancePct <= 0} onClick={() => tolerance(-1)}>−</button>
-              <span class="val">{st.weighTolerancePct} %</span>
-              <button type="button" class="sq" aria-label="+" disabled={st.weighTolerancePct >= 30} onClick={() => tolerance(1)}>+</button>
+              <PlusMinus name={t('set.weighTol')} value={`${st.weighTolerancePct} %`} min={st.weighTolerancePct <= 0} max={st.weighTolerancePct >= 30} step={tolerance} />
             </div>
             <p class="sub" style={{ margin: 0 }}>{t('set.weighTolHint', { target: 50, max: Math.floor(weighWindow(50, st.weighTolerancePct).max) })}</p>
           </div>

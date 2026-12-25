@@ -2,6 +2,8 @@ const base = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stro
 
 export const IconBack = () => (<svg {...base}><path d="M15 5l-7 7 7 7" /></svg>);
 export const IconSkip = () => (<svg {...base}><path d="M6 5l8 7-8 7zM18 5v14" /></svg>);
+export const IconTimer = () => (<svg {...base}><circle cx="12" cy="13.5" r="7.5" /><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6" /></svg>);
+export const IconBell = () => (<svg {...base}><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4" /></svg>);
 export const IconCook = () => (<svg {...base}><path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" /><path d="M2 10h2M20 10h2M9 7c0-1 1-1 1-2M14 7c0-1 1-1 1-2" /></svg>);
 export const IconManual = () => (<svg {...base}><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></svg>);
 export const IconRecipes = () => (<svg {...base}><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h11" /></svg>);

@@ -1,6 +1,7 @@
 import { maxServings, scaleIngredients } from '@pentolino/recipe';
 import { store, useStore } from '../store';
 import { estimateMinutes } from '../recipeInfo';
+import { PlusMinus } from '../ui/Hold';
 
 export function Overview() {
   const s = useStore();
@@ -23,9 +24,8 @@ export function Overview() {
         <div class="sect" style={{ marginTop: '12px' }}>
           <span class="lbl">{t('over.servings')}</span>
           <div class="row">
-            <button type="button" class="sq" aria-label="−" disabled={s.servings <= 1} onClick={() => store.set({ servings: s.servings - 1 })}>−</button>
-            <span class="val">{s.servings}</span>
-            <button type="button" class="sq" aria-label="+" disabled={s.servings >= max} onClick={() => store.set({ servings: s.servings + 1 })}>+</button>
+            <PlusMinus name={t('over.servings')} value={s.servings} min={s.servings <= 1} max={s.servings >= max}
+              step={(d) => store.set({ servings: Math.max(1, Math.min(max, s.servings + d)) })} />
           </div>
           {s.servings >= max && <div class="hint">{t('over.maxHint', { n: max })}</div>}
         </div>

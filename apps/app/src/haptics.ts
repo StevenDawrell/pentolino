@@ -22,6 +22,8 @@ const PATTERNS = {
   /** Befehl abgelehnt oder nicht angekommen. */
   failed: [90, 50, 90, 50, 260],
   stop: [350],
+  /** Küchentimer. */
+  timer: [400, 150, 400, 150, 400],
   /** Kleine Fanfare am Ende. */
   finished: [50, 50, 50, 50, 50, 110, 280],
   /** Blubbernder Brei. */

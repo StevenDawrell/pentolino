@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { buildAiBrief } from '@pentolino/recipe';
 import { copy, download, paste, shareBrief } from '../share';
 import { store, useStore } from '../store';
+import { PlusMinus } from '../ui/Hold';
 import { Seg } from '../ui/Seg';
 import { useImport } from '../ui/useImport';
 import { ImportResult } from './Recipes';
@@ -85,9 +86,7 @@ export function Ai() {
             <div class="presets">
               {STYLES.map((k) => <button type="button" class={`chip${style === k ? ' on' : ''}`} aria-pressed={style === k} onClick={() => setStyle(style === k ? null : k)}>{t(`ai.style.${k}`)}</button>)}
               <span class="stepper" aria-label={t('over.servings')}>
-                <button type="button" class="sq" aria-label="−" onClick={() => setServings(Math.max(1, servings - 1))}>−</button>
-                <b>{servings}</b>
-                <button type="button" class="sq" aria-label="+" onClick={() => setServings(Math.min(12, servings + 1))}>+</button>
+                <PlusMinus small name={t('over.servings')} value={servings} min={servings <= 1} max={servings >= 12} step={(d) => setServings(Math.max(1, Math.min(12, servings + d)))} />
               </span>
             </div>
             {salt !== 0 && <p class="sub" style={{ margin: 0 }}>{t('ai.profile')}: {t('ai.profileSalt', { adj: `${salt > 0 ? '+' : ''}${salt}` })}</p>}
