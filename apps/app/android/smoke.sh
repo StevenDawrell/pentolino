@@ -24,10 +24,29 @@ sees() {
 tap() {
   sees "$1" -iE || return 1
   local box x1 y1 x2 y2
-  box=$(grep -oiE "text=\"$1\"[^>]*bounds=\"[^\"]*" <<<"$screen" | tail -1 | sed 's/.*bounds="//; s/\]\[/,/; s/[][]//g')
+  box=$(grep -oiE "(text|content-desc)=\"$1\"[^>]*bounds=\"[^\"]*" <<<"$screen" | tail -1 | sed 's/.*bounds="//; s/\]\[/,/; s/[][]//g')
   IFS=, read -r x1 y1 x2 y2 <<<"$box"
+  echo "getippt: $1 bei $x1,$y1 bis $x2,$y2"
   adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
   sleep 1
+}
+# Schiebt die Seite bis ans Ende.
+down() { for _ in 1 2; do adb shell input swipe 540 1500 540 600 400; done; sleep 1; }
+# Schaltet die Demo ein und prüft es: Erst mit ihr erscheint darunter die Wahl des Zeitraffers.
+demo() {
+  local n
+  for n in 1 2 3; do
+    down # der Schalter liegt sonst hinter der unteren Leiste
+    tap "Demo without a machine" || return 1
+    shot "$1" "5-demo-$n"
+    down
+    screen=$(adb exec-out uiautomator dump /dev/tty 2>/dev/null || true)
+    if grep -q "Time-lapse" <<<"$screen"; then echo "Demo läuft nach $n Versuch(en)"; return 0; fi
+    echo "::warning::Demo nach Versuch $n noch aus"
+    echo "$screen" > "shots/$1-5-demo-$n.xml"
+  done
+  echo "::error::Demo lässt sich nicht einschalten"
+  return 1
 }
 # Titel und Text der Meldungen von Pentolino in einem Kanal: „live“ ist der laufende Status, „news“ sind Ereignisse.
 notes() {
@@ -68,6 +87,8 @@ crashed() {
 ok=0
 # Hängt sich im Emulator eine andere App auf, soll ihr Fehlerfenster nicht über Pentolino liegen.
 adb shell settings put global hide_error_dialogs 1
+# Ohne Grafikchip stürzt der Emulator beim Zeichnen mancher Seiten ab. Die WebView zeichnet hier deshalb mit dem Prozessor.
+adb shell "echo '_ --disable-gpu-rasterization' > /data/local/tmp/webview-command-line && chmod 644 /data/local/tmp/webview-command-line"
 adb install -r pentolino.apk
 if [ "$1" = tv ]; then
   # Der Einrichtungsassistent eines frischen Fernsehers würde sich sonst davorlegen.
@@ -87,7 +108,7 @@ adb shell input keyevent KEYCODE_DPAD_DOWN
 sleep 1
 shot "$1" 2-fokus-unten
 adb shell input keyevent KEYCODE_DPAD_CENTER
-sees "What are we cooking?" || ok=1
+sees "Cook from the fridge" || ok=1
 shot "$1" 3-ok-gedrueckt
 adb shell input keyevent KEYCODE_DPAD_RIGHT
 adb shell input keyevent KEYCODE_DPAD_DOWN
@@ -112,9 +133,7 @@ if [ "$1" != tv ]; then
   adb shell pm grant "$app" android.permission.BLUETOOTH_CONNECT
   adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS
   tap "Settings" && tap "Device" || ok=1
-  adb shell input swipe 540 1500 540 700 # der Schalter liegt sonst hinter der unteren Leiste
-  sleep 1
-  tap "Demo without a machine" || ok=1
+  demo "$1" || ok=1
   if [ "${LONG:-}" = true ]; then tap "Time-lapse ×1" || ok=1; fi
   tap "Manual" || ok=1
   if [ "${LONG:-}" = true ]; then first=9 wait=700; tap 'Time left[^"]*' && tap "10:00" || ok=1; else first=4 wait=60; fi
@@ -123,7 +142,7 @@ if [ "$1" != tv ]; then
   shot "$1" 5-manuell
   adb shell input keyevent KEYCODE_SLEEP
   told live "android.title=.*$first min left" 90 || ok=1
-  adb shell dumpsys activity services "$app" | grep -E "CookService|isForeground|foregroundId" | tee "shots/$1-dienst.txt"
+  adb shell dumpsys activity services "$app" | grep -E "CookService|isForeground|foregroundId" | tee "shots/$1-dienst.txt" || true
   grep -q "isForeground=true" "shots/$1-dienst.txt" || { echo "::error::Der Dienst läuft nicht im Vordergrund"; ok=1; }
   told news "android.text=.*Time is up" "$wait" || ok=1
   adb shell dumpsys power | grep -m1 "mWakefulness=" # muss noch Asleep oder Dozing sein

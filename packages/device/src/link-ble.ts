@@ -1,6 +1,7 @@
 import { LIMITS, maxSpeed } from '@pentolino/recipe';
 import type { BlufiChannel } from './blufi';
 import { checkCommand } from './command';
+import { LidScale } from './lid';
 import { encodeManualStart, encodePause, encodeRead, encodeStop, type McManualStart } from './mc-encoder';
 import { applyMcStatus, bytesToHex, decodeFrame, hexToBytes, McFrameReader, MC_TAG } from './mc-protocol';
 import type { Command, CommandResult, DeviceInfo, DeviceLink, DeviceMode, DeviceStatus } from './types';
@@ -57,7 +58,11 @@ export class BleLink implements DeviceLink {
   private online = false;
   private paused = false;
   private rawScaleG = 0;
-  private tareG = 0;
+  /** Läuft, sobald das erste Gewicht da ist. `null` = die Waage hat sich schon gemeldet. */
+  private onFirstWeight: (() => void) | null = () => {};
+  private readonly scale = new LidScale();
+  /** Den Deckelschalter meldet das Gerät erst kurz nach dem Verbinden. */
+  private lidKnown = false;
   private seq = 0;
   private lastHeard = 0;
   private next = { temp_c: null as number | null, speed: 0, reverse: false, time_s: 0, mode: 'normal' as DeviceMode };
@@ -124,7 +129,8 @@ export class BleLink implements DeviceLink {
     if (!this.online) return { ok: false, reason: 'not_connected' };
     switch (cmd.kind) {
       case 'tare': // Tara rechnet die App, so bleibt die Anzeige am Gerät unberührt.
-        this.tareG = this.rawScaleG;
+        await this.firstWeight();
+        this.scale.tare();
         this.update({ scaleG: 0 });
         return { ok: true };
       case 'set': {
@@ -161,19 +167,20 @@ export class BleLink implements DeviceLink {
           this.sent = key;
           this.sentTimeS = program.timeS;
         }
-        this.update({ awaitingStart: !this._status.running });
+        // Welches Programm läuft, meldet das Gerät nicht eindeutig. Was gerade übertragen wurde, weiß die App sicher.
+        this.update({ awaitingStart: !this._status.running, mode: this.next.mode });
         const wanted = this.next.speed;
         return { ok: true, confirm: true, ...(program.mode === 'manual' && program.speed < wanted ? { clamped: { field: 'speed', to: program.speed } } : {}) };
       }
     }
   }
 
-  /** Feste Werte der Programme am Gerät: Dampf 120 °C/Stufe 1, Kneten Stufe 4 ohne Hitze. */
+  /** Feste Werte der Programme am Gerät: Dampf 120 °C/Stufe 1, Kneten Stufe 4 ohne Hitze und höchstens 1:30 min. */
   private program(): McManualStart {
     const { mode, temp_c, speed, reverse, time_s } = this.next;
     const base = { mode: MODES[mode], timeS: Math.round(time_s) };
     if (mode === 'steam') return { ...base, tempC: 120, speed: 1, reverse: false };
-    if (mode === 'knead') return { ...base, tempC: 0, speed: 4, reverse: false };
+    if (mode === 'knead') return { ...base, timeS: Math.min(base.timeS, LIMITS.kneadMaxS), tempC: 0, speed: 4, reverse: false };
     // Das Gerät würde unpassende Werte still selbst ändern. Lieber gleich senden, was wirklich läuft.
     const v = Math.min(speed, maxSpeed(temp_c, reverse));
     const timeS = v >= LIMITS.fastFromSpeed ? Math.min(base.timeS, LIMITS.fastTimeMaxS) : base.timeS;
@@ -212,6 +219,17 @@ export class BleLink implements DeviceLink {
   private nextSeq(): number {
     this.seq = (this.seq % 255) + 1;
     return this.seq;
+  }
+
+  /** Gleich nach dem Verbinden kennt die App das Gewicht noch nicht. Tara ginge sonst vom falschen Wert aus. */
+  private async firstWeight(): Promise<void> {
+    if (!this.onFirstWeight) return;
+    const heard = new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, this.o.ackTimeoutMs);
+      this.onFirstWeight = () => { clearTimeout(timer); resolve(); };
+    });
+    void this.poll();
+    await heard;
   }
 
   private async open(): Promise<void> {
@@ -253,16 +271,22 @@ export class BleLink implements DeviceLink {
       const ack = frame.opcode === 0x40 ? this.acks.get(frame.seq) : undefined;
       if (ack) ack(frame.tags.every((t) => t.value[0] === 0));
       const mc = decodeFrame(frame);
-      if (mc.weightG !== undefined) this.rawScaleG = mc.weightG;
+      const first = mc.weightG !== undefined ? this.onFirstWeight : null;
+      if (mc.weightG !== undefined) {
+        this.rawScaleG = mc.weightG;
+        this.onFirstWeight = null;
+      }
       if (mc.paused !== undefined) this.paused = mc.paused;
       const next = applyMcStatus(this._status, mc);
-      next.scaleG = this.rawScaleG - this.tareG;
+      if (mc.lidClosed !== undefined) this.lidKnown = true;
+      if (!this.onFirstWeight) next.scaleG = this.scale.feed(this.rawScaleG, this.lidKnown ? next.lidClosed : undefined, next.running || next.turbo, Date.now() / 1000);
       if (next.running) next.awaitingStart = false;
       if (next.awaitingStart && frame.tags.some((t) => t.tag === MC_TAG.START_EXPIRED && t.value[0] === 0xff)) {
         next.awaitingStart = false;
         this.sent = ''; // beim nächsten Start neu übertragen
       }
       this.update(next);
+      first?.();
     }
     // Im Hintergrund bremst der Browser Zeitgeber auf bis zu einen Takt pro Minute, Meldungen vom Gerät nicht.
     // Dann fragt die App die Waage in deren Takt ab, sonst liefe das Einkochen über das Ziel hinaus.

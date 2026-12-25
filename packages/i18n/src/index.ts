@@ -59,6 +59,8 @@ export interface I18n {
   num(n: number, digits?: number): string;
   /** Sekunden als m:ss bzw. h:mm:ss. */
   time(s: number): string;
+  /** Uhrzeit (ms) in Ortszeit, wie man sie in der Sprache schreibt. */
+  clock(at: number): string;
   unit(u: Unit): string;
   /** Menge mit Einheit, z. B. „½ TL“ oder „nach Geschmack“. */
   amount(n: number, u: Unit): string;
@@ -101,6 +103,7 @@ export function createI18n(code: string): I18n {
       const sec = String(v % 60).padStart(2, '0');
       return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
     },
+    clock: (at) => new Date(at).toLocaleTimeString(locale.code, { timeStyle: 'short' }),
     unit: (u) => t(`unit.${u}` as MessageKey),
     amount: (n, u) => (u === 'taste' ? t('unit.taste') : `${fraction(n) ?? num(n, 2)} ${t(`unit.${u}` as MessageKey)}`),
     importNote: (n) => t(`import.${n.code}`, typeof n.params.type === 'string' ? { ...n.params, type: stepName(n.params.type) } : n.params),

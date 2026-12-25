@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { SimLink, type Command, type CommandResult } from '@pentolino/device';
 import { importRecipes, validateRecipe, type Recipe } from '@pentolino/recipe';
-import { CookSession, type CookEvent, type CookOptions } from '../src/index';
+import { CookSession, type CookEvent, type CookOptions, type CookProgress } from '../src/index';
 
 const load = (): Recipe => {
   const r = validateRecipe(readFileSync(new URL('../../recipe/test/fixtures/suppe.json', import.meta.url), 'utf8'));
@@ -251,7 +251,8 @@ describe('Waage: Toleranz', () => {
     add(50); wait(6);
     expect(s.index).toBe(1);
     said.length = 0;
-    return { s, add, wait, said };
+    const lid = (on: boolean) => link.hands((sim) => sim.setLid(on));
+    return { s, lid, add, wait, said };
   }
 
   it('etwas herausgenommen: zählt von selbst neu ab 0, damit nicht zu viel nachgefüllt wird', async () => {
@@ -265,6 +266,23 @@ describe('Waage: Toleranz', () => {
     expect(s.view().got).toBe(100);
     wait(6);
     expect(s.phase).toBe('finished');
+  });
+
+  it('Deckel ab zum Einfüllen und wieder drauf: gilt nicht als herausgenommen und nicht als eingefüllt', async () => {
+    const { s, lid, add, wait, said } = await second();
+    lid(true); wait(4);
+    expect(s.view()).toMatchObject({ index: 1, got: 0, phase: 'filling' });
+    lid(false); wait(4);
+    expect(s.view()).toMatchObject({ index: 1, got: 0, phase: 'filling' });
+    expect(s.view().removed).toBeUndefined();
+    expect(s.view().potOff).toBeUndefined();
+    expect(said).toEqual([]);
+    add(60); wait(2);
+    lid(true); wait(4);
+    expect(s.view().got).toBe(60);
+    lid(false); add(40); wait(8);
+    expect(s.phase).toBe('finished');
+    expect(said).not.toContain('removed 400');
   });
 
   it('kurzes Rütteln am Topf stellt nichts um', async () => {
@@ -669,5 +687,163 @@ describe('Dampfgaren: erst aufheizen, dann zählen', () => {
     await link.connect();
     expect(s.view().heating).toBeUndefined();
     expect(said('steam_ready')).toBe(0);
+  });
+});
+
+describe('Kneten', () => {
+  it('zeigt und startet höchstens 1:30 min, auch bei alten Rezepten', async () => {
+    const link = new SimLink({ autoTick: false, scaleNoiseG: 0 });
+    await link.connect();
+    const s = new CookSession({
+      schema: 'mc-compact-recipe/1', title: 'Teig', servings: 1,
+      ingredients: [{ id: 'mehl', name: 'Mehl', amount: 200, unit: 'g' }],
+      steps: [{ type: 'knead', time_s: 1200 }, { type: 'mix', time_s: 1200, speed: 1 }],
+    }, link);
+    await s.start();
+    expect(s.steps.map((x) => 'time_s' in x && x.time_s)).toEqual([90, 1200]);
+    await s.confirm();
+    link.tick(1);
+    expect(link.status.remainingS).toBeLessThanOrEqual(90);
+  });
+});
+
+describe('Nach einem Abbruch der App fortsetzen', () => {
+  const recipe: Recipe = {
+    schema: 'mc-compact-recipe/1', title: 'T', servings: 2,
+    ingredients: [
+      { id: 'a', name: 'Kürbis', amount: 300, unit: 'g', base: true },
+      { id: 'b', name: 'Möhren', amount: 100, unit: 'g' },
+      { id: 'c', name: 'Salz', amount: 5, unit: 'g' },
+    ],
+    steps: [
+      { type: 'weigh', ingredient: 'a' },
+      { type: 'weigh', ingredient: 'b' },
+      { type: 'cook', time_s: 600, temp_c: 90, speed: 1 },
+      { type: 'season', ingredient: 'c', percent: 1 },
+      { type: 'mix', time_s: 10, speed: 2 },
+    ],
+  };
+  const drive = async (o: CookOptions = {}, link = new SimLink({ autoTick: false })) => {
+    await link.connect();
+    const said: string[] = [];
+    const sent: string[] = [];
+    const send = link.send.bind(link);
+    link.send = (c: Command) => { sent.push(c.kind); return send(c); };
+    const s = new CookSession(recipe, link, { servings: 4, ...o, onEvent: (e) => { if (e.type === 'announce') said.push(e.code); } });
+    const add = (g: number) => link.hands((x) => x.addContent(g));
+    const wait = (n: number) => { for (let i = 0; i < n; i++) link.tick(1); };
+    return { s, link, said, sent, add, wait };
+  };
+  /** Die App ist weg: Das Gerät bleibt, wie es ist, eine neue Sitzung übernimmt den gespeicherten Stand. */
+  const reopen = async (from: { s: CookSession; link: SimLink }, meanwhile?: () => Promise<unknown>) => {
+    const p = JSON.parse(JSON.stringify(from.s.progress())) as CookProgress;
+    from.s.dispose();
+    await meanwhile?.();
+    const next = await drive({}, from.link);
+    next.sent.length = 0;
+    await next.s.resume(p);
+    return { ...next, p };
+  };
+
+  it('mitten im Wiegen: zählt dort weiter, wo man war, mit Portionen und Faktor', async () => {
+    const one = await drive();
+    await one.s.start();
+    one.add(720); // 20 % mehr als die 600 g für vier Portionen
+    one.wait(5);
+    await one.s.confirm();
+    one.add(90);
+    one.wait(1);
+    const { s, sent, add, wait, p } = await reopen(one);
+    expect(p).toMatchObject({ index: 1, servings: 4, contentG: 810, ran: false });
+    expect(s.view()).toMatchObject({ index: 1, phase: 'filling', got: 90, target: 240, contentG: 810, resumed: 'step' });
+    expect(sent).toEqual(['tare']);
+    wait(60);
+    expect(s.index).toBe(1);
+    add(150);
+    wait(1);
+    expect(s.view().resumed).toBeUndefined();
+    wait(6);
+    expect(s.index).toBe(2);
+    await s.back();
+    await s.back();
+    expect(s.view()).toMatchObject({ index: 0, got: 720 }); // auch frühere Schritte kennt sie noch
+  });
+
+  it('schaltet nicht von selbst weiter, wenn die Menge beim Abbruch schon stimmte', async () => {
+    const one = await drive();
+    await one.s.start();
+    one.add(600);
+    one.wait(1);
+    const { s, wait } = await reopen(one);
+    wait(60);
+    expect(s).toMatchObject({ index: 0, phase: 'ready' });
+    await s.confirm();
+    expect(s.index).toBe(1);
+  });
+
+  it('Programm lief: landet davor, schickt nichts und fasst das laufende Gerät nicht an', async () => {
+    const one = await drive();
+    await one.s.start();
+    one.add(600); one.wait(6);
+    one.add(200); one.wait(6);
+    await one.s.confirm();
+    one.wait(60);
+    const { s, link, sent, said, wait } = await reopen(one);
+    expect(s.view()).toMatchObject({ index: 2, phase: 'ready', resumed: 'program' });
+    expect(said).toEqual(['check_device']);
+    expect(link.status.running).toBe(true);
+    await s.confirm(); // auch ein Tipp auf „Start“ bringt das laufende Programm nicht durcheinander
+    wait(5);
+    expect(sent).toEqual(['tare']);
+    expect(s).toMatchObject({ index: 2, phase: 'ready' });
+    // Noch ein Abbruch: Der Hinweis gilt weiter.
+    expect(s.progress()).toMatchObject({ index: 2, ran: true });
+    await s.skip();
+    expect(link.status.running).toBe(false);
+    expect(s.view()).toMatchObject({ index: 3, target: 8 }); // 1 % von 800 g, die vor dem Abbruch gewogen wurden
+  });
+
+  it('steht das Gerät schon, startet erst ein Tipp das Programm von vorn', async () => {
+    const one = await drive();
+    await one.s.start();
+    await one.s.skip();
+    await one.s.skip();
+    await one.s.confirm();
+    one.wait(60);
+    const { s, link, wait } = await reopen(one, () => one.link.send({ kind: 'stop' }));
+    wait(120);
+    expect(link.status.running).toBe(false);
+    await s.confirm();
+    expect(s.view()).toMatchObject({ phase: 'running', remainingS: 600 });
+    expect(s.view().resumed).toBeUndefined();
+  });
+
+  it('Programm war fertig, nur noch nicht weitergeschaltet: weiter mit dem nächsten Schritt', async () => {
+    const one = await drive({ autoAdvance: false });
+    await one.s.start();
+    await one.s.skip();
+    await one.s.skip();
+    await one.s.confirm();
+    one.wait(605);
+    expect(one.s.phase).toBe('done');
+    expect(one.s.progress()).toMatchObject({ index: 3, ran: false });
+    await one.s.confirm();
+    await one.s.skip();
+    await one.s.confirm();
+    one.wait(12);
+    expect(one.s.progress()).toBeNull(); // der letzte Schritt ist durch, es gibt nichts mehr fortzusetzen
+  });
+
+  it('merkt sich nicht das Gewicht eines Topfs, der gerade nicht auf dem Gerät steht', async () => {
+    const { s, add, wait, link } = await drive();
+    await s.start();
+    add(300);
+    wait(1);
+    const status = link.status;
+    const off = vi.spyOn(link, 'status', 'get').mockReturnValue({ ...status, scaleG: -1400 });
+    link.hands(() => {});
+    expect(s.view().potOff).toBe(true);
+    expect(s.progress()).toMatchObject({ contentG: 300, filled: [{ step: 0, got: 300 }] });
+    off.mockRestore();
   });
 });

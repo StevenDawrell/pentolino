@@ -1,6 +1,7 @@
 import { shoppingList, type ShoppingItem } from '@pentolino/recipe';
 import { copy, shareText } from '../share';
 import { store, useStore } from '../store';
+import { PlusMinus } from './Hold';
 
 /** Einkaufsliste aus mehreren Rezepten. Die Mengen rechnen mit den Portionen mit. */
 export function Shopping() {
@@ -34,9 +35,7 @@ export function Shopping() {
             <div class="txt"><b>{recipe.title}</b></div>
             <div class="acts">
               <span class="stepper" aria-label={t('over.servings')}>
-                <button type="button" class="sq" aria-label="−" disabled={servings <= 1} onClick={() => store.putInBasket(id, servings - 1)}>−</button>
-                <b>{servings}</b>
-                <button type="button" class="sq" aria-label="+" disabled={servings >= 24} onClick={() => store.putInBasket(id, servings + 1)}>+</button>
+                <PlusMinus small name={t('over.servings')} value={servings} min={servings <= 1} max={servings >= 24} step={(d) => store.putInBasket(id, Math.max(1, servings + d))} />
               </span>
               <button type="button" class="ghost small" aria-label={`${t('shop.remove')}: ${recipe.title}`} onClick={() => store.putInBasket(id, 0)}>✕</button>
             </div>

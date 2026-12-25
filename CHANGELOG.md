@@ -2,6 +2,41 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Neu
+
+- **Dein Compact in 3D:** Beim Wiegen füllt sich der aufgeschnittene Topf mit dem Gewicht, dazu „noch 150 g“, „passt“ oder „zu viel“. Vor jedem Programm zeigt das Gerät den nächsten Handgriff, etwa Deckel zu oder Messbecher ab. Seitlich ziehen dreht es, Antippen hält es an. Ohne 3D-Grafik erscheinen Standbilder.
+- **Dampfgaraufsatz:** In den Einstellungen unter „Gerät“ gibst du an, ob du ihn hast. Fehlt er, sagt Pentolino das, bevor ein Rezept startet, das ihn braucht. Hast du ihn, plant auch der KI-Koch damit.
+- **Weiterkochen nach einer Unterbrechung:** Pentolino merkt sich Schritt und Mengen. Von selbst startet dabei nichts.
+- **Fortschritt und Endzeit:** alle Schritte auf einen Blick, dazu „fertig gegen 16:46“.
+- **Küchentimer** nebenher, bis zu sechs mit Namen, und **Signaltöne** für „passt“, „zu viel“ und „fertig“, abschaltbar.
+- **Manuell:** Schnellprogramme und Zielgewicht, dazu dein Compact in 3D mit Deckel, Füllhöhe und drehendem Messer. Vor dem Start prüft die Waage die Menge: Beim Vorspülen und Dampfgaren fehlt sonst Wasser. Plus und Minus lassen sich gedrückt halten.
+- **Rezepte finden:** Suche auch mit Tippfehlern, Stern, Filter nach Dauer und zuletzt gekocht.
+- **Rezepte bearbeiten und selbst anlegen**, ohne JSON. Von Hand Geändertes überschreibt ein neuer Import nicht.
+- **KI-Koch:** schreibt Rezepte um, liest sie vom Foto und beachtet Allergien und Ernährung. Den Auftrag kannst du vorher ganz lesen.
+- **Rezepttexte in fünf Sprachen einspielen:** Deutsch, Englisch, Französisch, Italienisch und Spanisch. °F, oz und lb rechnet Pentolino um. Bei Tassen und Gläsern sagt es, dass es das nicht kann.
+- **Import versteht Thermomix-Rezepte besser:** Varoma, Teigstufe, Sanftrührstufe, halbe Stufen und „100 Grad“ werden zu passenden Schritten für den Compact. Was dabei geändert wurde, steht als Hinweis dabei, ebenso, wenn ein Rezept für ein anderes Monsieur-Cuisine-Gerät ist.
+- **Warnung vor verlorenen Schritten:** Bleiben Zeit, Temperatur oder Stufe beim Import nur als Text stehen, sagt Pentolino das. Auch bei englischen, französischen, italienischen und spanischen Rezepten.
+- **Grenzen aus der Anleitung:** Pentolino warnt bei zu langem oder zu häufigem Kneten, zu viel Mehl, mehr als 1 l auf Stufe 10 oder mit Turbo, zu viel beim Anbraten und zu wenig Wasser beim Dampfgaren. Der KI-Koch kennt diese Grenzen auch.
+- **Datenschutzerklärung:** ausführlicher, auch auf Englisch und in den Einstellungen verlinkt.
+
+### Geändert
+
+- **Neue Startseite:** Der Compact steht groß neben dem Vorschlag für heute, darunter „Schnell“ und deine Rezepte. Die Einstellungen liegen jetzt hinter dem Zahnrad, am PC stehen die Reiter oben. STOPP bleibt immer in der Kopfzeile.
+- **Designs überarbeitet:** „Aprikose“ heißt jetzt „Kürbis“ und ist kräftig gelb. Salbei und Marktblau haben helle Kopfflächen, damit das schwarze Gerät zu sehen ist. In Marktblau ist die Schrift auf gelben Marken jetzt dunkel und damit lesbar.
+
+### Behoben
+
+- Rezeptseiten, von denen beim Kopieren Zeit, Temperatur und Stufe fehlen, galten als kochbar. Jetzt sperrt Pentolino sie und sagt, wie es klappt.
+- Import: „Einfaches Kneten“ und die Teigknet-Taste gingen verloren, Mengenspannen wie „80–100 g“ auch. Gewogene Zutaten landen im richtigen Schritt, Vorbereitetes neben dem Topf.
+- Import: `100 °C/15-20 Min./Stufe 1` verlor die Temperatur, `5 Sek. Stufe 5` ohne Schrägstrich wurde zu einer Minute und „1 ½ TL“ zu einem Stück.
+- `20 Min./Varoma/Stufe 1` wurde beim Import zu einer Minute Rühren.
+- **Deckel und Messbecher** zählen auf der Waage nicht mehr mit. Bisher galt ein abgenommener Deckel als „herausgenommen“ oder als fehlender Topf, und beim Aufsetzen als Zutat.
+- Tara direkt nach dem Verbinden konnte ein falsches Gewicht zeigen.
+- Kneten startet nie länger als 1:30 min, auch bei schon gespeicherten Rezepten.
+- *Manuell*: Mit einer älteren Android-WebView fehlten die Balken in den Anzeigen.
+
 ## [0.8.1] - 2026-12-24
 
 HTML-Datei, Android-App und Web-App sind wieder auf demselben Stand.

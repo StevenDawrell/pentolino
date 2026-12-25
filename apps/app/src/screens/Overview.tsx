@@ -1,12 +1,18 @@
-import { maxServings, scaleIngredients } from '@pentolino/recipe';
+import { maxServings, needsSteamer, scaleIngredients } from '@pentolino/recipe';
+import { useEffect } from 'preact/hooks';
 import { store, useStore } from '../store';
 import { estimateMinutes } from '../recipeInfo';
+import { PlusMinus } from '../ui/Hold';
+import { KitView } from '../ui/Kit';
+import { loadStage } from '../stage';
 
 export function Overview() {
   const s = useStore();
   const t = store.t;
   const i = store.i18n;
   const cur = store.current;
+  // Schon hier laden, damit beim Kochen das erste 3D-Bild gleich da ist.
+  useEffect(loadStage, []);
   if (!cur) return null;
   const r = cur.recipe;
   const max = maxServings(r);
@@ -23,12 +29,12 @@ export function Overview() {
         <div class="sect" style={{ marginTop: '12px' }}>
           <span class="lbl">{t('over.servings')}</span>
           <div class="row">
-            <button type="button" class="sq" aria-label="−" disabled={s.servings <= 1} onClick={() => store.set({ servings: s.servings - 1 })}>−</button>
-            <span class="val">{s.servings}</span>
-            <button type="button" class="sq" aria-label="+" disabled={s.servings >= max} onClick={() => store.set({ servings: s.servings + 1 })}>+</button>
+            <PlusMinus name={t('over.servings')} value={s.servings} min={s.servings <= 1} max={s.servings >= max}
+              step={(d) => store.set({ servings: Math.max(1, Math.min(max, s.servings + d)) })} />
           </div>
           {s.servings >= max && <div class="hint">{t('over.maxHint', { n: max })}</div>}
         </div>
+        {store.lacksKit(r) && <div class="hint">{t('kit.need')} {t('kit.missing')}</div>}
         <p class="sub ready">{t('over.emptyBowl')} {t('over.stay')}</p>
         {r.notes && (
           <details class="legal"><summary>{t('over.notes')}</summary><p style={{ whiteSpace: 'pre-line' }}>{r.notes}</p></details>
@@ -40,6 +46,7 @@ export function Overview() {
       </section>
       <section class="card">
         <h2>{t('over.standBy')}</h2>
+        {needsSteamer(r) && <KitView><b>{t('kit.steamer')}</b><span class="sub">{t('kit.hot')}</span></KitView>}
         <div class="list">
           {list.map((g) => (
             <div class="item" style={{ minHeight: '46px' }}>

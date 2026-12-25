@@ -39,11 +39,11 @@
     }
   },
   "screenshots": [
-    { "src": "screens/phone-weigh.png", "sizes": "780x1560", "type": "image/png", "form_factor": "narrow", "label": "Einfüllen: Der Ring füllt sich mit der Waage" },
-    { "src": "screens/phone-overview.png", "sizes": "780x1560", "type": "image/png", "form_factor": "narrow", "label": "Rezept öffnen und Portionen wählen" },
+    { "src": "screens/phone-weigh.png", "sizes": "780x1560", "type": "image/png", "form_factor": "narrow", "label": "Einfüllen: Der Topf füllt sich mit der Waage" },
+    { "src": "screens/phone-home.png", "sizes": "780x1560", "type": "image/png", "form_factor": "narrow", "label": "Startseite mit deinem Compact in 3D" },
     { "src": "screens/phone-shop.png", "sizes": "780x1560", "type": "image/png", "form_factor": "narrow", "label": "Einkaufsliste für mehrere Rezepte" },
     { "src": "screens/phone-ai.png", "sizes": "780x1560", "type": "image/png", "form_factor": "narrow", "label": "Auftrag für deine eigene KI" },
     { "src": "screens/desktop-dark.png", "sizes": "2560x1280", "type": "image/png", "form_factor": "wide", "label": "Geführtes Kochen am PC, Design Dunkel" },
-    { "src": "screens/desktop-apri.png", "sizes": "2560x1280", "type": "image/png", "form_factor": "wide", "label": "Geführtes Kochen am PC, Design Aprikose" }
+    { "src": "screens/desktop-apri.png", "sizes": "2560x1280", "type": "image/png", "form_factor": "wide", "label": "Geführtes Kochen am PC, Design Kürbis" }
   ]
 }

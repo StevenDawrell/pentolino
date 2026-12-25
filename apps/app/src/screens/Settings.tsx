@@ -1,3 +1,4 @@
+import device from '../assets/compact.webp?inline';
 import licenses from '../../../../THIRD-PARTY-LICENSES.txt?raw';
 import { LOCALES } from '@pentolino/i18n';
 import { DEFAULT_SERVER_URL } from '@pentolino/device';
@@ -9,9 +10,13 @@ import { buzz } from '../haptics';
 import type { NotifyState } from '../live';
 import { askNotify, notifyIsNative, notifyState, openNotifySettings } from '../notify';
 import { link, sim as simLink, store, useStore, type Theme } from '../store';
+import { privacyUrl } from '../links';
 import { save, sendFile } from '../share';
 import { hasProtocol, saveProtocol } from '../protocol';
+import { sample } from '../sounds';
 import { eggTap } from '../ui/Egg';
+import { PlusMinus } from '../ui/Hold';
+import { KitView } from '../ui/Kit';
 import { Seg } from '../ui/Seg';
 import { WlanSetup } from '../ui/WlanSetup';
 
@@ -88,21 +93,6 @@ function BackupBox() {
   );
 }
 
-/** Eigene, schlichte Zeichnung einer Küchenmaschine (kein Herstellerbild). */
-function DeviceArt() {
-  return (
-    <svg class="dev-art" viewBox="0 0 96 96" aria-hidden="true">
-      <circle cx="48" cy="48" r="46" class="halo" />
-      <rect x="40" y="16" width="16" height="7" rx="2" class="lid" />
-      <rect x="30" y="22" width="36" height="6" rx="3" class="lid" />
-      <path d="M32 28h32l-3 34H35z" class="bowl" />
-      <path d="M64 34h6a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-7" class="handle" />
-      <rect x="22" y="60" width="52" height="20" rx="6" class="base" />
-      <circle cx="48" cy="70" r="4" class="knob" />
-    </svg>
-  );
-}
-
 function DevicePage() {
   const s = useStore();
   const t = store.t;
@@ -129,7 +119,7 @@ function DevicePage() {
   return (
     <section class="card dev" role="tabpanel">
       <div class="dev-head">
-        <DeviceArt />
+        <img class="dev-art" src={device} alt="" />
         <span class={`dev-dot${s.status.connected ? ' on' : ''}`} aria-hidden="true" />
         {editing ? (
           <div class="row" style={{ width: '100%' }}>
@@ -165,6 +155,10 @@ function DevicePage() {
           </div>}
           {(askServer || onServer) && <p class="sub" style={{ margin: 0 }}>{onServer ? t(s.status.connected ? 'dev.connServerActive' : 'reject.not_connected') : t('dev.connNote')}</p>}
         </div>
+        <Toggle label={t('set.steamer')} on={st.steamer} set={(steamer) => store.settings({ steamer })}>
+          <span class="sub">{t('set.steamerSub')}</span>
+          <KitView />
+        </Toggle>
         <div class="sect">
           <span class="lbl">{t('dev.wlanTitle')}</span>
           <div class="row">
@@ -234,22 +228,21 @@ export function SettingsScreen() {
           )}
           <Toggle label={t('set.wake')} on={st.wakeLock} set={(v) => store.settings({ wakeLock: v })} />
           <NotifyBox on={st.notify} />
+          <Toggle label={t('sound.title')} on={st.sounds} set={(sounds) => { store.settings({ sounds }); if (sounds) void sample(); }}>
+            <span class="sub">{t('sound.sub')}</span>
+          </Toggle>
           <Toggle label={t('set.vibrate')} on={st.vibrate} set={(v) => { store.settings({ vibrate: v }); buzz('hit'); }} />
           <div class="sect">
             <span class="lbl">{t('set.salt')}</span>
             <div class="row">
-              <button type="button" class="sq" aria-label="−" disabled={st.saltAdj <= -0.3} onClick={() => salted(-0.1)}>−</button>
-              <span class="val">{salt > 0 ? '+' : ''}{salt} %</span>
-              <button type="button" class="sq" aria-label="+" disabled={st.saltAdj >= 0.3} onClick={() => salted(0.1)}>+</button>
+              <PlusMinus name={t('set.salt')} value={`${salt > 0 ? '+' : ''}${salt} %`} min={st.saltAdj <= -0.3} max={st.saltAdj >= 0.3} step={(d) => salted(d * 0.1)} />
             </div>
           </div>
           <Toggle label={t('set.weighAuto')} on={st.weighAuto} set={(v) => store.settings({ weighAuto: v })} />
           <div class="sect">
             <span class="lbl">{t('set.weighTol')}</span>
             <div class="row">
-              <button type="button" class="sq" aria-label="−" disabled={st.weighTolerancePct <= 0} onClick={() => tolerance(-1)}>−</button>
-              <span class="val">{st.weighTolerancePct} %</span>
-              <button type="button" class="sq" aria-label="+" disabled={st.weighTolerancePct >= 30} onClick={() => tolerance(1)}>+</button>
+              <PlusMinus name={t('set.weighTol')} value={`${st.weighTolerancePct} %`} min={st.weighTolerancePct <= 0} max={st.weighTolerancePct >= 30} step={tolerance} />
             </div>
             <p class="sub" style={{ margin: 0 }}>{t('set.weighTolHint', { target: 50, max: Math.floor(weighWindow(50, st.weighTolerancePct).max) })}</p>
           </div>
@@ -261,7 +254,7 @@ export function SettingsScreen() {
             <p><b>{t('set.licenses')}</b></p>
             <pre tabIndex={0}>{licenses}</pre>
           </details>
-          <p class="sub about"><b>{t('set.about')}</b> · {t('set.aboutText')} · <b class="egg-name" onClick={eggTap}>Pentolino</b> {__APP_VERSION__} · MIT</p>
+          <p class="sub about"><b>{t('set.about')}</b> · {t('set.aboutText')} · <b class="egg-name" onClick={eggTap}>Pentolino</b> {__APP_VERSION__} · MIT · <a href={privacyUrl(store.i18n.locale.lang)} target="_blank" rel="noreferrer">{t('set.privacyLink')}</a></p>
         </section>
       )}
 

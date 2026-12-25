@@ -126,6 +126,9 @@ describe('Import: feindliche und kaputte Eingaben', () => {
   it.each([
     ['offene Skripte', `<html>${'<script '.repeat(n)}`], ['offene Klammern', `<html>${'<'.repeat(n)}`], ['geschweifte Klammern', '{'.repeat(n)],
     ['Ziffern', method('1'.repeat(n))], ['Ziffernpaare', method('1 '.repeat(n))], ['ein langes Wort', method('a'.repeat(n))],
+    ['Mengen aus Ziffern', `T\nZutaten\n${'1'.repeat(n)}\nZubereitung\nX`], ['Spannen', `T\nZutaten\n${'1-'.repeat(n)} g\nZubereitung\nX`], ['Spannen mit Lücken', `T\nZutaten\nMehl ${'1 '.repeat(n)}\nZubereitung\nX`],
+    ['Zeiten', method('1 Min, '.repeat(n / 5))], ['Zeiten ohne Trennzeichen', method('10 Min 100 °C '.repeat(n / 10))], ['Zeitspannen', method('1 - 2 bis '.repeat(n / 8))], ['Brüche', `T\nZutaten\n${'1 ½ '.repeat(n / 4)}\nZubereitung\nX`],
+    ['Zeiten', method('1 Min, '.repeat(n / 5))], ['Bindewörter', method('1 Min bei '.repeat(n / 5))], ['Leerzeichen', method(`1 Min${' '.repeat(n)}bei`)], ['Stufen', method('Stufe 1'.repeat(n / 5))],
   ])('%s bremsen nicht', (_, input) => {
     const t = performance.now();
     importRecipes(input);
@@ -245,5 +248,162 @@ describe('Import: Gewürze, Formen und Stufen', () => {
     expect(x!.result.recipe).toMatchObject({ servings: 3, ingredients: [{ amount: 1200 }] });
     expect(weighed(x!.result).map((s) => s.amount)).toEqual([600, 600]);
     expect(weighed(x!.result)[0]!.text).toContain('600 g Tomaten');
+  });
+});
+
+describe('Import: Thermomix-Schreibweise', () => {
+  const steps = (method: string, ingredients = '500 g Wasser\n300 g Kartoffeln') => {
+    const { recipe, item } = one(text(ingredients, method));
+    return { last: recipe.steps.at(-1)!, all: recipe.steps, notes: item.notes };
+  };
+
+  it('macht aus Varoma Dampfgaren mit der ganzen Zeit', () => {
+    const { last, all, notes } = steps('Wasser in den Mixtopf geben. Kartoffeln in den Varoma legen. 20 Min./Varoma/Stufe 1 garen.');
+    expect(all).toMatchObject([{ type: 'weigh', ingredient: 'wasser' }, { type: 'weigh', where: 'steamer' }, { type: 'steam', time_s: 1200 }]);
+    expect(last).not.toHaveProperty('speed');
+    expect(notes).toEqual([{ code: 'varoma', params: { type: 'steam' } }]);
+  });
+
+  it('nimmt Varoma beim Einkochen und Dünsten nur als Hitze', () => {
+    expect(steps('Alles 10 Min./Varoma/Stufe 2 ohne Messbecher einkochen.').last).toMatchObject({ type: 'cook', time_s: 600, temp_c: 120, speed: 2, cup: 'off' });
+    expect(steps('Alles 3 Min./Varoma/Stufe 1 andünsten.').last).toMatchObject({ temp_c: 120, time_s: 180 });
+  });
+
+  it('macht aus der Teigstufe Kneten und kürzt auf das, was das Gerät kann', () => {
+    const { last, notes } = steps('Alles 3 Min./Teigstufe kneten.', '300 g Mehl\n180 g Wasser');
+    expect(last).toMatchObject({ type: 'knead', time_s: 90 });
+    expect(notes).toEqual([{ code: 'knead_time', params: { from: 180, to: 90 } }]);
+    expect(steps('Alles 1 Min./Teigmodus verarbeiten.', '300 g Mehl\n180 g Wasser').last).toMatchObject({ type: 'knead', time_s: 60 });
+  });
+
+  it('rundet halbe Stufen und sagt das', () => {
+    expect(steps('Alles 10 Sek./Stufe 3,5 mischen.')).toMatchObject({ last: { speed: 4 }, notes: [{ code: 'speed_rounded', params: { from: 3.5, to: 4 } }] });
+    expect(steps('Alles 5 Min./90 °C/Stufe 1.5 rühren.').last).toMatchObject({ speed: 1, temp_c: 90 });
+    expect(steps('Alles 20 Sek./Stufe 0,5 mischen.').last).toMatchObject({ speed: 1 });
+    expect(steps('Alles 30 Sek./Stufe 4-6,5 pürieren.').last).toMatchObject({ speed: 4, ramp_to: 7 });
+  });
+
+  it('kennt Sanftrührstufe, Turbo ohne Taste und Grad', () => {
+    expect(steps('Alles 15 Min./100 Grad/Linkslauf/Sanftrührstufe garen.')).toMatchObject({ last: { type: 'cook', time_s: 900, temp_c: 100, speed: 1, reverse: true }, notes: [] });
+    expect(steps('Kartoffeln 2 Sek./Turbo zerkleinern.').last).toMatchObject({ type: 'turbo', time_s: 2 });
+  });
+
+  it('liest auch Kommas und Bindewörter zwischen den Werten', () => {
+    expect(steps('Alles 12 Minuten, 100 °C, Stufe 1 kochen.').last).toMatchObject({ type: 'cook', time_s: 720, temp_c: 100, speed: 1 });
+    expect(steps('Alles 5 Sekunden auf Stufe 5 zerkleinern.').last).toMatchObject({ type: 'chop', time_s: 5, speed: 5 });
+    expect(steps('Alles 12 Minuten bei 95 °C auf Stufe 2 garen.').last).toMatchObject({ type: 'cook', time_s: 720, temp_c: 95, speed: 2 });
+  });
+
+  it('hält Backofen und Pfanne für Handgriffe', () => {
+    for (const s of ['Im Backofen 40 Minuten/180 °C backen.', 'Den Backofen auf 180 °C, Umluft vorheizen.', 'In der Pfanne 5 Minuten/Stufe 7 braten.'].slice(0, 2)) {
+      expect(steps(`Alles in den Mixtopf geben. ${s}`)).toMatchObject({ last: { type: 'manual', text: s }, notes: [] });
+    }
+    // Im selben Satz gilt weiter, was klar fürs Gerät ist.
+    expect(steps('Backofen auf 180 °C vorheizen und Kartoffeln 5 Sek./Stufe 5 zerkleinern.').last).toMatchObject({ type: 'chop', time_s: 5, speed: 5 });
+  });
+
+  it('sagt, wenn Werte nicht gelesen wurden', () => {
+    // Englisch und Französisch liest die App inzwischen, siehe import-lang.test.ts.
+    const en = one('Pumpkin soup\nServes 4\nIngredients\n500 g pumpkin\n500 g water\nMethod\nAdd pumpkin and water.\nCook 20 min / 100°C / speed 1.');
+    expect(en.recipe.steps.at(-1)).toMatchObject({ type: 'cook', time_s: 1200, temp_c: 100, speed: 1 });
+    expect(en.item.notes).toEqual([]);
+    const fr = one('Soupe\nIngredients\n500 g potiron\nInstructions\nMettre le potiron. Cuire 15 min/100 °C/vitesse 1.');
+    expect(fr.recipe.steps.at(-1)).toMatchObject({ type: 'cook', time_s: 900, temp_c: 100, speed: 1 });
+    // Niederländisch nicht: Dort bleibt es beim Hinweis.
+    const nl = one('Pompoensoep\nIngredients\n500 g pompoen\nInstructions\nDoe de pompoen in de kom. Kook 20 min / 100°C / speed 1.');
+    expect(nl.item.notes).toContainEqual({ code: 'unread', params: { n: 1, text: 'Kook 20 min / 100°C / speed 1' } });
+    expect(steps('Alles in den Topf geben. 15 Minuten köcheln lassen.').notes).toMatchObject([{ code: 'unread', params: { n: 1 } }]);
+  });
+
+  it('meldet Ruhezeiten, Backofen und Kühlschrank nicht als verloren', () => {
+    expect(steps('Alles in den Topf geben. Den Teig 60 Minuten ruhen lassen. 30 Minuten im Backofen bei 200 °C backen. 2 Stunden kalt stellen.').notes).toEqual([]);
+  });
+});
+
+describe('Import: Ansicht „Schritte“, Sonderfälle', () => {
+  /** Ein Schritt steht auf der Seite mit Kurztitel, Text, Programm und Werten. */
+  const page = (steps: string[][], ingredients: string, top = '') => one([
+    'Testgericht', top, 'Schritte', 'Text', 'Schritte', ...steps.flatMap(([t, ...rest], i) => [String(i + 1), t!, ...rest]), 'Nährwerte', 'Zutaten', ingredients,
+  ].filter(Boolean).join('\n'));
+  const servings = '2 Portionen\n';
+
+  it('liest „Einfaches Kneten“ als Programm', () => {
+    const { recipe } = page([['100 g Mehl in den Mixbehälter geben.', 'Waage', '100g'], ['Einfaches Kneten', '1Min. 30Sek.']], `${servings}Mehl\n100 g`);
+    expect(recipe.steps).toMatchObject([{ type: 'weigh', ingredient: 'mehl' }, { type: 'knead', time_s: 90 }]);
+  });
+
+  it('gibt eine gewogene Zutat dem Schritt, der sie nennt', () => {
+    const { recipe } = page([['Das vorbereitete Gemüse in den Mixbehälter geben.'], ['300 g Gemüsebrühe dazugeben.', 'Waage', '300g']], `${servings}Gemüsebrühe\n300 g`);
+    expect(recipe.steps).toMatchObject([{ type: 'manual' }, { type: 'weigh', ingredient: 'gemuesebruehe' }]);
+  });
+
+  it('stellt Vorbereitetes daneben, aber nie etwas, das in den Topf kommt', () => {
+    const where = (steps: string[][]) => page(steps, `${servings}Schnittlauch\n15 g\nWasser\n500 g`).recipe.steps.find((s) => s.type === 'weigh' && s.ingredient === 'schnittlauch');
+    const cut = ['15 g Schnittlauch waschen und fein schneiden.', 'Waage', '15g'];
+    const water = ['500 g Wasser.', 'Waage', '500g'];
+    expect(where([water, cut, ['Mit Schnittlauch bestreuen.']])).toMatchObject({ where: 'aside' });
+    expect(where([water, cut, ['Schnittlauch in den Mixbehälter geben.']])).not.toHaveProperty('where');
+    expect(where([water, cut, ['Alles in den Mixbehälter geben.']])).not.toHaveProperty('where');
+    expect(page([water, cut, ['Servieren.']], `${servings}Schnittlauch\n15 g\nWasser\n500 g`).recipe.steps[0]).not.toHaveProperty('where');
+  });
+
+  it('nimmt bei Mengenspannen den kleineren Wert und merkt sich die Spanne', () => {
+    const { recipe } = page([['Butter in den Mixbehälter geben.'], ['Servieren.']], `${servings}Butter\n5-10 g\n2-3 Kartoffeln\n80 bis 100 g Mehl\nDinkelmehl Type 630 - 700 g`);
+    expect(recipe.ingredients).toMatchObject([
+      { name: 'Butter', amount: 5, unit: 'g', note: '5–10' }, { name: 'Kartoffeln', amount: 2, note: '2–3' }, { name: 'Mehl', amount: 80, note: '80–100' },
+      { amount: 700, unit: 'g' },
+    ]);
+  });
+
+  it('erfindet aus „jeweils 1 Stück“ keine Zutat und zählt „1 Stück“ als Portion', () => {
+    const { recipe, item } = page([['200 g Tofu in den Mixbehälter geben.', 'Waage', '200g'], ['Jeweils 1 Stück Räucherware auf den Teller geben.']], '1 Stück\nTofu\n200 g');
+    expect(recipe).toMatchObject({ servings: 1, ingredients: [{ name: 'Tofu' }] });
+    expect(item.notes).toEqual([]);
+  });
+
+  it('sagt, wenn das Rezept für ein anderes Gerät ist', () => {
+    const steps = [['500 g Wasser in den Mixbehälter geben.', 'Waage', '500g'], ['Manuelles Kochen', '100℃', '10Min.', '1']];
+    const notes = (top: string) => page(steps, `${servings}Wasser\n500 g`, top).item.notes;
+    expect(notes('MC smart')).toEqual([{ code: 'other_device', params: { device: 'smart' } }]);
+    expect(notes('MC smart\nMC compact')).toEqual([]);
+  });
+
+  it('sperrt ein Rezept, dessen Werte beim Kopieren verloren gingen', () => {
+    const raw = 'Testgericht\nSchritte\n1\nWasser in den Mixbehälter geben.\nWaage\n2\nManuelles Kochen\n3\nAnbraten\nZutaten\n2 Portionen\nWasser\n500 g';
+    for (const text of [raw, `${raw}\nQuelle: https://example.org/r`]) {
+      const [item] = importRecipes(text);
+      expect(item).toMatchObject({ notes: [], result: { ok: false, recipe: null, errors: [{ code: 'values.missing', params: { n: 2 } }] } });
+    }
+    // Fehlt nur ein Wert, bleibt es beim Hinweis.
+    expect(importRecipes(raw.replace('Manuelles Kochen', 'Manuelles Kochen\n100℃\n10Min.\n1'))[0]!.result.ok).toBe(true);
+  });
+
+  it('liest in der Ansicht „Text“ Tasten und Werte mit Bindewörtern', () => {
+    const last = (method: string) => one(text('300 g Mehl\n20 g Öl', method)).recipe.steps.at(-1);
+    expect(last('Alles in den Mixbehälter geben und mit der Teigknet-Taste verkneten.')).toMatchObject({ type: 'knead' });
+    expect(last('Öl mit der Anbrat-Taste bei 120 °C für 6 Minuten anbraten.')).toMatchObject({ type: 'saute', temp_c: 120, time_s: 360, speed: 1 });
+    expect(last('Alles auf Stufe 5 für 10 Sekunden zerkleinern.')).toMatchObject({ type: 'chop', speed: 5, time_s: 10 });
+  });
+
+  it('verliert keinen Wert bei Spannen und bei Leerzeichen statt Schrägstrich', () => {
+    const last = (values: string) => {
+      const { recipe, item } = one(text('500 g Wasser\n200 g Möhren', `Möhren in den Mixbehälter geben und ${values}.`));
+      expect(item.notes.map((x) => x.code)).not.toContain('time');
+      return recipe.steps.at(-1);
+    };
+    const cook = (time_s: number, temp_c = 100) => ({ type: 'cook', time_s, temp_c, speed: 1 });
+    expect(last('100 °C/15-20 Minuten/Stufe 1 kochen')).toMatchObject(cook(1200));
+    expect(last('15 bis 20 Min./100 °C/Stufe 1 kochen')).toMatchObject(cook(1200));
+    expect(last('10 Min./90–100 °C/Stufe 1 kochen')).toMatchObject(cook(600));
+    expect(last('10 Min 100 °C Stufe 1 kochen')).toMatchObject(cook(600));
+    expect(last('10 Min. 30 Sek. 95 °C Linkslauf Stufe 1 kochen')).toMatchObject({ ...cook(630, 95), reverse: true });
+    expect(last('5 Sek. Stufe 5 zerkleinern')).toMatchObject({ type: 'chop', time_s: 5, speed: 5 });
+    // Eine Ruhezeit davor gehört nicht zum Programm.
+    expect(last('5 Minuten ruhen lassen, dann 3 Min. Stufe 2 rühren')).toMatchObject({ type: 'mix', time_s: 180, speed: 2 });
+  });
+
+  it('liest „1 ½ TL“ als eineinhalb Teelöffel', () => {
+    const { recipe } = one(text('500 g Mehl\n1 ½ TL Salz\nÖl 2 ½ EL\n1 ½ Zwiebeln', 'Alles in den Mixbehälter geben und 10 Sek./Stufe 3 verrühren.'));
+    expect(recipe.ingredients.slice(1)).toMatchObject([{ name: 'Salz', amount: 1.5, unit: 'tsp' }, { name: 'Öl', amount: 2.5, unit: 'tbsp' }, { name: 'Zwiebeln', amount: 1.5, unit: 'pc' }]);
   });
 });

@@ -73,6 +73,13 @@ Die Tabelle folgt den Angaben der Browser-Hersteller. Geprüft ist die Web-App u
 
 **Veröffentlichen:** Ein Tag `vX.Y.Z` baut HTML-Datei, APK und Web-App aus demselben Stand. `.github/workflows/web.yml` legt die Web-App dabei auf GitHub Pages und nimmt nur ein Release an, keinen Zwischenstand. `pentolino.pages.dev` ist ein kleiner Worker bei Cloudflare Pages (`apps/app/cloudflare/_worker.js`), der diese Dateien durchreicht und Sicherheitskopfzeilen ergänzt. Er muss nur neu hochgeladen werden, wenn er sich selbst ändert.
 
+## Rezepte suchen und bearbeiten
+
+- **Suche:** `findRecipes()` in `packages/recipe/src/search.ts` sucht in Titel und Zutaten, ohne Umlaute und Akzente zu unterscheiden. Ähnlich Geschriebenes kommt nur, wenn nichts genau passt.
+- **Editor:** Die Umwandlung liegt als reine Funktionen in `packages/recipe/src/edit.ts`, `screens/Editor.tsx` zeigt nur an. Bei jeder Eingabe läuft `validateRecipe()`, und der Pfad jeder Meldung bestimmt das Feld, an dem sie steht. Mit Fehlern lässt sich nichts speichern, in der Bibliothek stehen also weiter nur Rezepte, die durch die Prüfung kamen.
+- **Entwurf:** Ungespeichertes liegt unter `pentolino.draft` und übersteht einen Neustart.
+- **Eigene Fassung:** Von Hand geänderte Rezepte tragen `edited`. Ein erneuter Import derselben Seite überschreibt sie nicht, sondern legt die neue Fassung daneben.
+
 ## Android-App
 
 Dieselbe App in Capacitor (`apps/app/android`). Beim Bau mit `--mode android` ersetzen die Bausteine in `apps/app/src/native`, was ein WebView nicht kann.
@@ -84,12 +91,28 @@ Dieselbe App in Capacitor (`apps/app/android`). Beim Bau mit `--mode android` er
 
 `Watch` (`apps/app/src/live.ts`) verfolgt Koch-Engine und Gerätestatus und entscheidet, was als Status dasteht und was gemeldet wird. Wie es angezeigt wird, steckt in `notify.ts`: einmal für Browser, einmal unter `native/` für Android.
 
+`resume.ts` hält den Stand des laufenden Rezepts (`CookSession.progress()`), damit es nach einem Abbruch der App weitergeht. `CookSession.resume()` schickt dabei nur Tara und nie einen Start. `cues.ts` entscheidet, wann ein Ton kommt, `sounds.ts` spielt ihn: Hat das System schon geklingelt, bleibt Pentolino still, und die Ansage wartet den Ton ab. Küchentimer (`timers.ts`) speichern den Zeitpunkt, nicht die Restzeit.
+
+`scene.ts` entscheidet, welcher Handgriff ansteht, `stage-gl.ts` zeigt ihn in 3D. Es gibt nur eine Bühne für alle Bilder, sie wandert von Ansicht zu Ansicht. `stage.ts` lädt sie erst, wenn ein Rezept offen ist, und zeichnet nur, solange sich etwas bewegt, höchstens 30-mal je Sekunde. Fehlt schnelles WebGL, zeichnet nur der Prozessor oder verliert das Gerät die Grafik dreimal, bleibt es bei Standbildern und dem gezeichneten Topf.
+
+`needsSteamer()` erkennt am Platz der Zutat (`where: steamer`) oder am Text, ob ein Rezept den Dampfgaraufsatz braucht. Er liegt dem Gerät nicht bei, der Kocheinsatz schon.
+
 - **Status:** Schritt, Restzeit und Fortschritt. Neu gesendet wird nur, wenn sich etwas ändert, spätestens alle 2 Minuten. Nach 30 Minuten ohne laufendes Gerät und ohne neuen Schritt endet der Status, damit der Akku hält.
 - **Meldungen:** jede Ansage, dazu Störungen, eine seit 15 s verlorene Verbindung und das Ende der Zeit bei *Manuell*. Sie erscheinen nur, wenn die App nicht zu sehen ist. Was kurz nacheinander passiert, steht in einer Meldung. Gesprochen wird nach dem Meldungston.
 - **Android:** `LivePlugin` zeigt die Restzeit an, als Live-Aktualisierung mit laufender Uhr, wo Android sie anbietet (ab 16), sonst als Minutenzahl im Symbol der Statusleiste. `CookService` ist ein Vordergrunddienst vom Typ `connectedDevice`. Er und eine Wachsperre laufen nur, solange der Status steht.
 - **Ansagen unter Android:** `SpeechPlugin` nutzt die Stimme des Systems. Die ist eine eigene App, und Android 17 schränkt Ton aus dem Hintergrund ein. Deshalb schreibt sie den Satz nur in eine Datei, und Pentolino spielt ihn selbst ab.
 - **`LiveWebView`:** Chromium bremst verdeckte Seiten, und nach etwa 5 Minuten kommen dort keine Bluetooth-Meldungen mehr an. Solange der Status steht, gilt die Seite deshalb weiter als sichtbar. `document.hidden` bleibt dann `false`; ob die App zu sehen ist, weiß nur `LivePlugin`.
 - **Browser:** Meldungen kommen über den Service Worker, bei `pentolino.html` als Datei direkt. Zeitgeber laufen in verdeckten Tabs nur noch einmal pro Minute, deshalb fragt `BleLink` die Waage auch im Takt der Gerätemeldungen ab. Sperrt sich das Handy, hält das System den Browser an.
+
+## Waage und Deckel (`packages/device/src/lid.ts`)
+
+Der Deckel liegt mit auf der Waage. `LidScale` rechnet ihn heraus, für das echte Gerät und den Simulator gleich. `scaleG` ist deshalb überall der Inhalt ohne Deckel und Messbecher.
+
+- Das Gewicht des Deckels muss niemand eingeben. Ist er drauf und das Gewicht fällt um mindestens 100 g, war es der Deckel, denn sonst kann nichts heraus. Meldet das Gerät „zu“, war der letzte Sprung nach oben der Deckel.
+- Fällt es mit Deckel um weniger, war es der Messbecher. Kommt genau dieses Gewicht wieder dazu, ist er wieder drin.
+- Fällt es um mehr als 1200 g, fehlt der Topf. Kam vorher ein schwererer Dampfgaraufsatz drauf, liegt die Grenze entsprechend höher.
+- Grenze: Eine Zutat, die auf 4 g genau so viel wiegt wie der herausgenommene Messbecher und auf einmal durch die Öffnung kommt, gilt als Messbecher.
+- Am echten Gerät noch zu prüfen: wie schnell der Deckelschalter gemeldet wird und wie schwer Deckel, Messbecher und Topf sind.
 
 ## Simulator (`@pentolino/device`)
 
@@ -98,7 +121,7 @@ Ein kleines physikalisches Modell des Compact mit diesen Werten:
 - 1100 W, davon 85 % im Topf; Wärmekapazität Inhalt 3,9 J/gK, Topf 320 J/K; Verlust 2,4 W/K.
 - Sieden bei 99,5 °C mit 2260 J/g Verdampfung. Mit Messbecher entweicht nur ein Viertel des Dampfs.
 - Dampfgaren zählt erst herunter, wenn das Wasser kocht. Das echte Gerät wartet länger: Die Anleitung der Édition Plus nennt feste 10 Minuten Aufheizzeit, in der die Zeit steht.
-- Rauschen der Waage beim Rühren, Deckelschalter.
+- Rauschen der Waage beim Rühren, Deckelschalter. Der Deckel wiegt 400 g. Das ist geschätzt, der echte ist noch nicht gewogen.
 
 Damit lassen sich die Koch-Engine und die UI ohne Gerät ehrlich testen.
 

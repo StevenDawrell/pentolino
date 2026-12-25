@@ -1,5 +1,6 @@
 import { LIMITS } from '@pentolino/recipe';
 import { checkCommand } from './command';
+import { LidScale } from './lid';
 import type { Command, CommandResult, DeviceMode, DeviceStatus } from './types';
 
 export interface SimOptions {
@@ -18,6 +19,10 @@ const LATENT_J_PER_G = 2260;
 const BOIL_C = 99.5;
 /** Ab dieser Füllmenge verhält sich der Inhalt wie Wasser und kocht bei ~100 °C. */
 const WATERY_G = 400;
+/** Deckel mit Messbecher, geschätzt. Der echte ist noch nicht gewogen. */
+const LID_G = 400;
+/** So lange dauert es, ihn zu drehen, und noch einmal so lange, ihn zu heben oder aufzulegen. */
+const LID_HAND_S = 1;
 /** Anteil des Dampfs, der bei aufgesetztem Messbecher wirklich entweicht. */
 const CUP_ON_ESCAPE = 0.25;
 
@@ -29,7 +34,8 @@ const CUP_ON_ESCAPE = 0.25;
  */
 export class SimulatedCompact {
   private contentG = 0;
-  private tareG = 0;
+  private readonly scale = new LidScale();
+  private scaleG = 0;
   private tempC: number;
   private targetTempC: number | null = null;
   private speed = 0;
@@ -41,6 +47,7 @@ export class SimulatedCompact {
   private timerS = 0;
   private remainingS = 0;
   private lidClosed = true;
+  private lidOn = true;
   private cupOn = true;
   private clockS = 0;
   private error: DeviceStatus['error'] = null;
@@ -53,17 +60,34 @@ export class SimulatedCompact {
     this.tempC = this.ambientC;
     this.noise = o.scaleNoiseG ?? 0;
     this.random = o.random ?? Math.random;
+    this.weigh();
+    this.command({ kind: 'tare' });
   }
 
   // ——— Hände in der Küche (nur Simulator) ———
-  addContent(g: number): void { this.contentG = Math.max(0, this.contentG + g); }
+  addContent(g: number): void {
+    // Heraus kommt etwas nur ohne Deckel.
+    if (g < 0 && this.lidClosed) this.setLid(false);
+    this.contentG = Math.max(0, this.contentG + g);
+    this.weigh();
+  }
   removeContent(g: number): void { this.addContent(-g); }
   setLid(closed: boolean): void {
-    this.lidClosed = closed;
-    if (!closed && (this.running || this.turboLeftS > 0)) {
-      this.halt();
-      this.error = 'lid_open';
+    if (closed === this.lidClosed) return;
+    // Abnehmen: erst entriegeln, dann heben. Aufsetzen: erst auflegen, dann verriegeln. Beides braucht einen Moment.
+    if (closed) this.lidOn = true;
+    else {
+      this.lidClosed = false;
+      if (this.running || this.turboLeftS > 0) {
+        this.halt();
+        this.error = 'lid_open';
+      }
     }
+    this.weigh();
+    this.advance(LID_HAND_S);
+    this.lidClosed = this.lidOn = closed;
+    this.weigh();
+    this.advance(LID_HAND_S);
   }
   setCup(on: boolean): void { this.cupOn = on; }
   get trueContentG(): number { return this.contentG; }
@@ -75,7 +99,8 @@ export class SimulatedCompact {
     if (refused) return { ok: false, reason: refused };
     switch (c.kind) {
       case 'tare':
-        this.tareG = this.contentG;
+        this.scale.tare();
+        this.scaleG = 0;
         return { ok: true };
       case 'set': {
         let clamped: { field: string; to: number } | undefined;
@@ -123,6 +148,7 @@ export class SimulatedCompact {
     while (left > 1e-9) {
       const h = Math.min(1, left);
       this.stepPhysics(h);
+      this.weigh();
       left -= h;
     }
   }
@@ -135,7 +161,7 @@ export class SimulatedCompact {
       transport: 'sim',
       lidClosed: this.lidClosed,
       cupOn: this.cupOn,
-      scaleG: Math.round(Math.min(LIMITS.scaleMaxG, this.contentG) - this.tareG + jitter),
+      scaleG: Math.round(this.scaleG + jitter),
       tempC: Math.round(this.tempC * 10) / 10,
       targetTempC: this.targetTempC,
       speed: this.turboLeftS > 0 ? LIMITS.speedMax : this.speed,
@@ -148,6 +174,12 @@ export class SimulatedCompact {
       error: this.error,
       clockS: this.clockS,
     };
+  }
+
+  /** Wie am Gerät: Der Deckel liegt mit auf der Waage. */
+  private weigh(): void {
+    const raw = Math.min(LIMITS.scaleMaxG, this.contentG) + (this.lidOn ? LID_G : 0);
+    this.scaleG = this.scale.feed(raw, this.lidClosed, this.running || this.turboLeftS > 0, this.clockS);
   }
 
   private isHot(): boolean { return this.tempC > LIMITS.hotThresholdC; }

@@ -1,0 +1,17 @@
+{
+  "name": "pentolino-3d-build",
+  "private": true,
+  "type": "module",
+  "description": "Werkzeuge fuer assets/3d (Vereinfachung, Kompression, Pruefung, Vorschau)",
+  "scripts": { "optimize": "node optimize.mjs", "preview": "node build-preview.mjs" },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "esbuild": "0.28.2",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "meshoptimizer": "1.3.0",
+    "sharp": "0.35.6",
+    "three": "0.188.0"
+  }
+}

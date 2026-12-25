@@ -17,6 +17,21 @@ export const LIMITS = {
   fastFromSpeed: 7,
   fastTimeMaxS: 600,
   turboMaxS: 10,
+  /** Auf Stufe 10 und mit Turbo darf höchstens 1 l Flüssigkeit im Topf sein, sonst spritzt es heraus. */
+  fullSpeedMaxG: 1000,
+  /** Programm „Kneten“: höchstens so lange, danach braucht es eine Pause vor dem nächsten Kneten. */
+  kneadMaxS: 90,
+  kneadPauseS: 1800,
+  /** Mehl beim Kneten: fester Teig (Pizza, Brot) und flüssiger Teig (Pfannkuchen). */
+  flourFirmMaxG: 350,
+  flourMaxG: 500,
+  /** Programm „Anbraten“. */
+  sauteMaxG: 500,
+  sauteMaxS: 840,
+  /** Wasser im Topf beim Dampfgaren. */
+  steamWaterMinG: 500,
+  /** So viel Wasser soll die KI beim Dampfgaraufsatz nehmen. Die Anleitung des Connect nennt dafür 1 l, sonst 0,5 l. */
+  steamerWaterG: 1000,
   timeMinS: 1,
   /** Längster Lauf am Stück: 90 Minuten. Längeres verkettet die App. */
   timeMaxS: 5400,

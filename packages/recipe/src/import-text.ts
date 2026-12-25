@@ -1,29 +1,26 @@
 import { LIMITS, SCHEMA_ID } from './limits';
 import { isMachineStep, type Ingredient, type MachineStep, type Recipe, type Step, type Unit, type Where } from './types';
 import { countsAsMass } from './fill';
+import { machineStep, parseNumber, type DraftIngredient, type DraftStep, type DraftWeigh, type ImportNote, type ImportNoteCode, type Settings, type StepHints } from './import-draft';
+import { hitsIn, idFrom, ingredientSyntax, readSteps, shouts, splitTips, stepUp, volumeWords, type IngredientSyntax, type StepsRead } from './import-steps';
+import { detectLang, fold, PAGE, STEP, type ImportLang, type PageWords } from './import-words';
 
 /**
- * Macht aus kopiertem, deutschem Rezepttext ein Pentolino-Rezept. Kennt zwei Formen:
+ * Macht aus kopiertem Rezepttext ein Pentolino-Rezept. Kennt zwei Formen:
  * Fließtext („… 10 Minuten/100 °C/Stufe 1 kochen“) und nummerierte Schritte mit
  * Programm-Zeilen („Manuelles Kochen“, „100℃“, „10Min.“). Siehe docs/REZEPT-IMPORT.md.
+ *
+ * Hier stehen der Aufbau der Seite für alle Sprachen und die Schritte auf Deutsch.
+ * Englisch, Französisch, Italienisch und Spanisch liest import-steps.ts.
  *
  * Nichts ist auf einzelne Rezepte zugeschnitten. Was geraten werden muss, steht in
  * `notes`; das Ergebnis läuft danach durch dieselbe Prüfung wie jedes andere Rezept.
  */
-export const IMPORT_NOTE_CODES = ['steam_time', 'time', 'split', 'extra', 'no_servings', 'servings_capped', 'no_title', 'fill_reduced'] as const;
-export type ImportNoteCode = (typeof IMPORT_NOTE_CODES)[number];
-/** Hinweis zur Umwandlung, ohne fertigen Text (wie `Issue`). */
-export interface ImportNote { code: ImportNoteCode; params: Record<string, string | number> }
-
-interface DraftIngredient { name: string; amount: number; unit: Unit; note: string; used: number; usedAmount: number }
-interface DraftWeigh { type: 'weigh'; g: DraftIngredient; amount?: number; where?: Where; text?: string }
-type DraftStep = DraftWeigh | Exclude<Step, { type: 'weigh' }>;
 
 // ---------- Mengen und Einheiten ----------
 
-const FRACTIONS: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125 };
 /** Stellenzahl begrenzt, damit endlose Ziffernfolgen den Leser nicht ausbremsen. */
-const NUM = '(?:\\d{1,3}\\/\\d{1,3}|\\d{1,6}(?:[.,]\\d{1,3})?(?:\\s+\\d{1,3}\\/\\d{1,3})?|\\d{0,6}\\s?[½¼¾⅓⅔⅛])';
+const NUM = '(?:\\d{1,3}\\/\\d{1,3}|\\d{0,6}\\s?[½¼¾⅓⅔⅛]|\\d{1,6}(?:[.,]\\d{1,3})?(?:\\s+\\d{1,3}\\/\\d{1,3})?)';
 const UNIT_WORDS: [RegExp, Unit, number][] = [
   [/^(g|gr\.?|gramm)$/i, 'g', 1], [/^kg$/i, 'g', 1000],
   [/^(ml|milliliter)$/i, 'ml', 1], [/^cl$/i, 'ml', 10], [/^(l|liter)$/i, 'ml', 1000],
@@ -34,23 +31,10 @@ const UNIT_WORDS: [RegExp, Unit, number][] = [
 const COUNT_WORDS = 'bund|zehen?|dosen?|becher|pck\\.?|päckchen|packungen?|scheiben?|blätter|blatt|zweige?|stangen?|tassen?|handvoll|gläser|glas|knollen?|köpfe?|kopf';
 const COUNT_WORD = new RegExp(`^(${COUNT_WORDS})$`, 'i');
 const UNIT = `(?:kg|gramm|gr\\.?|g|milliliter|ml|cl|liter|l|teelöffel|esslöffel|tl|el|msp\\.?|messerspitzen?|prisen?|stück|stk\\.?|${COUNT_WORDS})`;
-const AMOUNT_ONLY = new RegExp(`^(${NUM})\\s*(${UNIT})?\\.?$`, 'i');
+const AMOUNT_ONLY = new RegExp(`^(?:${NUM}\\s*[-–]\\s*)?(${NUM})\\s*(${UNIT})?\\.?$`, 'i');
 const AMOUNT_FIRST = new RegExp(`^(${NUM})\\s*(${UNIT})?\\.?\\s+(.+)$`, 'i');
 const AMOUNT_LAST = new RegExp(`^(.+?)\\s+(${NUM})\\s*(${UNIT})?\\.?$`, 'i');
 const TO_TASTE = /\s*,?\s*(?:^|\s)(zum Abschmecken|nach Belieben|nach Geschmack|zum Verarbeiten|zum Bestreuen|zum Anrichten|zum Garnieren|zum Einfetten|optional|etwas)(?=\s|$)\s*/i;
-
-function parseNumber(text: string): number {
-  let total = 0;
-  for (const part of text.trim().split(/\s+/)) {
-    const frac = part.match(/^(\d*)([½¼¾⅓⅔⅛])$/);
-    if (frac) total += Number(frac[1] || 0) + FRACTIONS[frac[2]!]!;
-    else if (part.includes('/')) {
-      const [a, b] = part.split('/');
-      total += Number(b) ? Number(a) / Number(b) : 0;
-    } else total += parseFloat(part.replace(',', '.')) || 0;
-  }
-  return Math.round(total * 1000) / 1000;
-}
 
 function parseUnit(word: string | undefined): { unit: Unit; mult: number; label?: string } {
   const known = word && UNIT_WORDS.find(([rx]) => rx.test(word));
@@ -72,7 +56,17 @@ function makeIngredient(rawName: string, amount: number, unitWord: string | unde
   return { ...base, amount: countsAsMass(u.unit) ? Math.max(1, Math.round(a)) : a, unit: u.unit };
 }
 
-function parseIngredientLine(line: string, group: string): DraftIngredient {
+/** „5–10 g Butter“: Nachlegen geht, Herausnehmen nicht. Deshalb zählt der kleinere Wert, die Spanne steht im Hinweis. */
+const RANGE = new RegExp(`(?<![\\d.,/]|Type ?)(${NUM})\\s*(?:[-–]|bis)\\s*(${NUM})(?=\\s*(?:${UNIT})?(?:\\s|$))`, 'i');
+
+function parseIngredientLine(raw: string, group: string): DraftIngredient {
+  const found = RANGE.exec(raw);
+  const span = found && parseNumber(found[1]!) < parseNumber(found[2]!) ? found : null;
+  const line = span ? raw.replace(span[0], span[1]!) : raw;
+  const g = readIngredientLine(line, group);
+  return span ? { ...g, note: [g.note, span[0].replace(/\s*(?:-|bis)\s*/, '–')].filter(Boolean).join(', ') } : g;
+}
+function readIngredientLine(line: string, group: string): DraftIngredient {
   const first = line.match(AMOUNT_FIRST);
   if (first) return makeIngredient(first[3]!, parseNumber(first[1]!), first[2], group);
   const last = line.match(AMOUNT_LAST);
@@ -82,58 +76,66 @@ function parseIngredientLine(line: string, group: string): DraftIngredient {
 
 // ---------- Aufbau der Seite ----------
 
-/** Bedienelemente und Randtexte, die beim Kopieren ganzer Seiten mitkommen. */
-const JUNK = /^(MC (compact|Koch-Team|Smart|Connect|Trend|Plus)|Monsieur Cuisine.*|Recipe Detail.*|Rezensionen.*|\(\s*\d+\s*\)|Rating \d.*|Rezept von.*|©.*|Zuletzt aktualisiert.*|Hohe Auflösung|Text|Schritte|Portionsgrößen|Allgemeine Zutaten|Zur Einkaufsliste.*|Registriere.*|Anmelden.*|Passende Kollektionen|Impressum|Nutzungsbedingungen|Datenschutz.*|Cookie.*|Drucken|Teilen|Waage)$|^[\W\d_]{0,3}$/i;
-const H_INGREDIENTS = /^(zutaten|zutatenliste|ingredients|du brauchst|einkaufsliste)\s*:?$/i;
-const H_STEPS = /^(anweisung|anweisungen|zubereitung|schritte|anleitung|so geht['’]?s|instructions|method|zubereitungsschritte)\s*:?$/i;
-const H_STOP = /^(nährwerte|nährwertangaben|rezensionen.*|kommentare|passende kollektionen|zur einkaufsliste hinzufügen|registriere.*|kurzbeschreibung|das könnte dir auch gefallen)\s*:?$/i;
-const H_META = /^(vorbereitung|fertig in|gesamtzeit|arbeitszeit|kochzeit|backzeit|schwierigkeit|einfach|mittel|schwer)(\s|:|\d|$)/i;
-const VIEW_SWITCH = /^(Text|Schritte)$/i;
-const SERVINGS = /(\d{1,3})\s*(?:Portionen|Portion|Personen|Pers\.|servings)|(?:ergibt|für)\s+(?:ca\.\s*)?(\d{1,3})\s*Stück/i;
-
 const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const groupName = (l: string) => l.toLowerCase().replace(/:$/, '').split(' ')
-  .map((w, k) => (k && /^(die|der|das|den|und|zum|zur|mit|von|für)$/.test(w) ? w : titleCase(w))).join(' ');
+const groupName = (l: string, w: PageWords) => l.toLowerCase().replace(/\s?:$/, '').split(' ')
+  .map((x, k) => (k && w.small.test(x) ? x : titleCase(x))).join(' ');
 
-function sectionEnd(lines: string[], start: number): number {
+/** Alle Muster des Seitenaufbaus gelten für die gefaltete Zeile; auf Deutsch ist das die Zeile selbst. */
+interface Page { w: PageWords; lines: string[]; is: (rx: RegExp, line: string) => boolean }
+
+/** „Preparation“ und darunter „15 min“ ist eine Zeitangabe, keine Überschrift. */
+const isSteps = ({ w, lines, is }: Page, i: number) => is(w.steps, lines[i]!) && !(w.onlyDuration && is(w.onlyDuration, lines[i + 1] ?? ''));
+
+function sectionEnd(page: Page, start: number): number {
+  const { w, lines, is } = page;
   for (let i = start + 1; i < lines.length; i++) {
     const l = lines[i]!;
     // Direkt unter „Anweisung“ steht der Umschalter „Text / Schritte“.
-    if (i <= start + 3 && VIEW_SWITCH.test(l)) continue;
-    if (H_INGREDIENTS.test(l) || H_STEPS.test(l) || H_STOP.test(l)) return i;
+    if (i <= start + 3 && is(w.viewSwitch, l)) continue;
+    if (is(w.ingredients, l) || isSteps(page, i) || is(w.stop, l)) return i;
   }
   return lines.length;
 }
 
-function findTitle(lines: string[]): string {
-  const labelled = lines.find((l) => /^(titel|title|rezept)\s*:/i.test(l));
+function findTitle(page: Page): string {
+  const { w, lines, is } = page;
+  const labelled = lines.find((l) => is(w.titleLabel, l));
   if (labelled) return labelled.replace(/^[^:]+:\s*/, '');
-  const heads = lines.findIndex((l) => H_INGREDIENTS.test(l) || H_STEPS.test(l) || H_META.test(l) || /^(kurzbeschreibung|nährwerte)$/i.test(l));
-  const intro = lines.slice(0, heads < 0 ? undefined : heads)
-    .filter((l) => !JUNK.test(l) && !SERVINGS.test(l) && l.length <= 90 && /[a-zäöü]/i.test(l));
+  const heads = lines.findIndex((l) => is(w.ingredients, l) || is(w.steps, l) || is(w.meta, l) || is(w.belowTitle, l));
+  const above = lines.slice(0, heads < 0 ? undefined : heads)
+    .filter((l) => !is(w.junk, l) && !is(w.servings, l) && l.length <= 90 && /[a-zäöü]/i.test(l));
+  // Zwischen Titel und Zeiten steht oft noch ein beschreibender Satz.
+  const names = w.lang === 'de' ? [] : above.filter((l) => !/[.!?…]$/.test(l));
+  const intro = names.length ? names : above;
   // Auf Rezeptseiten steht der Titel direkt vor den Zeitangaben, sonst ganz oben.
-  return (heads >= 0 && H_META.test(lines[heads]!) ? intro.at(-1) : intro[0]) ?? '';
+  return (heads >= 0 && is(w.meta, lines[heads]!) ? intro.at(-1) : intro[0]) ?? '';
 }
 
-function readIngredients(lines: string[], equipment: string[]): DraftIngredient[] {
+const GERMAN: IngredientSyntax = {
+  only: (l) => AMOUNT_ONLY.test(l),
+  complete: (l) => AMOUNT_FIRST.test(l) || AMOUNT_LAST.test(l),
+  heading: shouts,
+  parse: parseIngredientLine,
+};
+
+function readIngredients({ w, is }: Page, lines: string[], syntax: IngredientSyntax, equipment: string[]): DraftIngredient[] {
   const out: DraftIngredient[] = [];
   let group = '';
   let isEquipment = false;
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i]!;
-    if (/^allgemeine zutaten$/i.test(l)) { group = ''; isEquipment = false; continue; }
-    if (SERVINGS.test(l) || JUNK.test(l) || AMOUNT_ONLY.test(l)) continue;
-    const letters = l.replace(/[^A-Za-zÄÖÜäöüß]/g, '');
-    if ((letters.length >= 3 && letters === letters.toUpperCase()) || /^(für (den|die|das)\s.*|außerdem|zubehör):?$/i.test(l)) {
-      group = groupName(l);
-      isEquipment = /zubehör|utensilien/i.test(l);
+    if (is(w.generalGroup, l)) { group = ''; isEquipment = false; continue; }
+    if (is(w.servings, l) || is(w.junk, l) || syntax.only(l)) continue;
+    if (syntax.heading(l) || is(w.group, l)) {
+      group = groupName(l, w);
+      isEquipment = is(w.equipment, l);
       continue;
     }
     // „Zwiebeln“ und „60 g“ in zwei Zeilen gehören zusammen.
     const next = lines[i + 1];
-    const joined = next && AMOUNT_ONLY.test(next) && !AMOUNT_FIRST.test(l) && !AMOUNT_LAST.test(l) ? `${l} ${lines[++i]}` : l;
+    const joined = next && syntax.only(next) && !syntax.complete(l) ? `${l} ${lines[++i]}` : l;
     if (isEquipment) { equipment.push(l.replace(/\s+\d+$/, '')); continue; }
-    const g = parseIngredientLine(joined.replace(/^[-•*·]\s*/, ''), group);
+    const g = syntax.parse(joined.replace(/^[-•*·]\s*/, ''), group);
     if (g.name) out.push(g);
   }
   return out;
@@ -141,11 +143,23 @@ function readIngredients(lines: string[], equipment: string[]): DraftIngredient[
 
 // ---------- Maschinen-Einstellungen ----------
 
-interface Settings { program?: string; temp?: number; time?: number; speed?: number; ramp?: number; reverse: boolean }
 const DURATION = '(\\d{1,5}(?:[.,]\\d{1,3})?)\\s*(Sekunden?|Sek|Minuten?|Min|Stunden?|Std)\\.?';
 const LONG = '\\d{1,3}\\s*(?:Stunden?|Std\\.?|Minuten?|Min\\.?)\\s+(?:und\\s+)?\\d{1,2}\\s*(?:Minuten?|Min\\.?|Sekunden?|Sek\\.?)';
-const TOKEN = `(?:${LONG}|` + 'Linkslauf|Rechtslauf|[A-ZÄÖÜ][a-zäöü]+-Taste|\\d{2,3}\\s*(?:°\\s*C|℃)|\\d{1,5}(?:[.,]\\d{1,3})?\\s*(?:Sekunden?|Sek\\.?|Minuten?|Min\\.?|Stunden?|Std\\.?)|Stufe\\s*\\d{1,2}(?:\\s*[-–→]\\s*\\d{1,2})?)';
-const SETTINGS = new RegExp(`${TOKEN}(?:\\s*\\/\\s*${TOKEN})*`, 'g');
+/** Halbe Stufen gibt es beim Thermomix, beim Compact nicht. */
+const SPEED = '(?:Stufe|St\\.)\\s*(\\d{1,2}(?:[.,]\\d)?)(?:\\s*[-–→]\\s*(\\d{1,2}(?:[.,]\\d)?))?';
+/** „15–20 Minuten“ und „90-100 °C“: Es zählt der höhere Wert, die Spanne bleibt im Text stehen. */
+const UP_TO = '\\s{0,2}(?:[-–]|bis)\\s{0,2}';
+const DEGREES = `(?:\\d{2,3}${UP_TO})?\\d{2,3}\\s*(?:°(?:\\s*C)?|℃|Grad(?:\\s+Celsius)?)(?![a-zäöü])`;
+/** Einstellungen ohne Zahl: Dampf, Teig und Sanftrühren beim Thermomix, Turbo ohne „-Taste“. */
+const NAMED = '(?:Varoma|Teigmodus|Teigstufe|Knetstufe|Knetmodus|Sanftrührstufe|Rührstufe|Turbo)(?![-a-zäöüß])';
+const TOKEN = `(?:${LONG}|Linkslauf|Rechtslauf|[A-ZÄÖÜ][a-zäöü]+-Taste|${NAMED}|${DEGREES}|(?:\\d{1,5}${UP_TO})?\\d{1,5}(?:[.,]\\d{1,3})?\\s*(?:Sekunden?|Sek\\.?|Minuten?|Min\\.?|Stunden?|Std\\.?)|${SPEED.replace(/\((?!\?)/g, '(?:')})`;
+/** „5 Sek./Stufe 5“, „10 Minuten, 100 °C, Stufe 1“, „5 Sekunden auf Stufe 5“ oder nur Leerzeichen dazwischen. */
+const JOIN = '(?:\\s{0,3}(?:[\\/|]|,(?!\\d))\\s{0,3}|\\s+(?:bei|auf|für|mit|und|im)\\s+|\\s{1,3})';
+const SETTINGS = new RegExp(`${TOKEN}(?:${JOIN}${TOKEN})*`, 'g');
+/** Daran erkennt man das Gerät. „10 Minuten bei 180 °C“ allein kann auch der Backofen sein. */
+const FOR_MACHINE = /-Taste|Stufe|St\. ?\d|stufe|modus|Varoma|Turbo|lauf/;
+/** Kochstellen neben dem Gerät. */
+const ELSEWHERE = /(?:^|[^a-zäöüß])(?:(?:back|heißluft)?ofen|backrohr|umluft|(?:ober|unter)hitze|grill|[a-zäöüß]{0,20}pfanne|herd|mikrowelle|airfryer|oven|pan|four|poêle|forno|padella|horno|sartén)(?:$|[^a-zäöüß])/i;
 
 function seconds(n: string, unit: string): number {
   const factor = /^sek/i.test(unit) ? 1 : /^st/i.test(unit) ? 3600 : 60;
@@ -155,20 +169,26 @@ function seconds(n: string, unit: string): number {
 /** Findet „Linkslauf/90 °C/10 Minuten/Stufe 1“. Einzelne Zeiten („3 Stunden marinieren“) zählen nicht. */
 function readSettings(sentence: string): { set: Settings; from: number; to: number }[] {
   const out: { set: Settings; from: number; to: number }[] = [];
+  const elsewhere = ELSEWHERE.test(sentence);
   for (const m of sentence.matchAll(SETTINGS)) {
     const run = m[0];
-    if (!run.includes('/') && !/-Taste|Stufe/.test(run)) continue;
+    // Ein einzelnes Wort wie „Varoma“ oder „Turbo“ im Satz ist noch keine Einstellung.
+    if (!/[/|]/.test(run) && !(/-Taste|Stufe/.test(run) || (FOR_MACHINE.test(run) && /\d/.test(run)))) continue;
+    if (elsewhere && (!FOR_MACHINE.test(run) || Number(/(\d{2,3})\s*(?:°|℃|Grad)/.exec(run)?.[1] ?? 0) > LIMITS.tempMaxC)) continue;
     const set: Settings = { reverse: false };
-    for (const raw of run.split('/')) {
-      const tok = raw.trim();
+    for (const [tok] of run.matchAll(new RegExp(TOKEN, 'g'))) {
       let x: RegExpMatchArray | null;
       if (tok === 'Linkslauf') set.reverse = true;
-      else if ((x = tok.match(/^(.+)-Taste$/))) set.program = x[1]!.toLowerCase();
-      else if ((x = tok.match(/^(\d{2,3})\s*(?:°|℃)/))) set.temp = Number(x[1]);
-      else if (new RegExp(`^${DURATION}`).test(tok)) for (const d of tok.matchAll(new RegExp(DURATION, 'g'))) set.time = (set.time ?? 0) + seconds(d[1]!, d[2]!);
-      else if ((x = tok.match(/^Stufe\s*(\d{1,2})(?:\D+(\d{1,2}))?$/))) {
-        set.speed = Number(x[1]);
-        if (x[2]) set.ramp = Number(x[2]);
+      else if ((x = tok.match(/^(.+)-Taste$/))) set.program = programKey(x[1]!) ?? x[1]!.toLowerCase();
+      else if (tok === 'Varoma') set.varoma = true;
+      else if (tok === 'Turbo') set.program = 'turbo';
+      else if (/^(Teig|Knet)/.test(tok)) set.program = 'knet';
+      else if (/^(Sanft)?r(ü)hrstufe$/i.test(tok)) set.speed = 1;
+      else if ((x = tok.match(/(\d{2,3})\s*(?:°|℃|Grad)/))) set.temp = Number(x[1]);
+      else if (/^\d/.test(tok)) for (const d of tok.matchAll(new RegExp(DURATION, 'g'))) set.time = (set.time ?? 0) + seconds(d[1]!, d[2]!);
+      else if ((x = tok.match(new RegExp(`^${SPEED}$`)))) {
+        set.speed = parseNumber(x[1]!);
+        if (x[2]) set.ramp = parseNumber(x[2]);
       }
     }
     out.push({ set, from: m.index, to: m.index + run.length });
@@ -187,41 +207,12 @@ function typeFromVerb(text: string): MachineStep['type'] | undefined {
   return verb ? VERB_TYPES[verb] : undefined;
 }
 
-function machineStep(set: Settings, text: string, after: string, note: (c: ImportNoteCode, p?: ImportNote['params']) => void): MachineStep {
-  const verb = typeFromVerb(after) ?? typeFromVerb(text);
-  const s: MachineStep = { type: 'cook', time_s: set.time ?? 0 };
-  if (set.program === 'turbo') {
-    s.type = 'turbo';
-    s.time_s = Math.min(LIMITS.turboMaxS, set.time || 1);
-  } else if (set.program === 'dampfgar') s.type = 'steam';
-  else if (set.program === 'knet' || set.program === 'teig') s.type = 'knead';
-  else if (set.program === 'anbrat' || set.program === 'brat') {
-    // Die Anbrat-Taste nennt keine Stufe; sanft im Linkslauf entspricht ihr am ehesten.
-    s.type = 'saute';
-    s.speed = set.speed ?? 1;
-    if (set.speed === undefined) s.reverse = true;
-  } else {
-    if (set.program === 'rampe') { s.type = 'blend'; s.cup = 'on'; }
-    else if (set.temp) s.type = verb === 'saute' ? 'saute' : 'cook';
-    else s.type = verb && verb !== 'saute' ? verb : (set.speed ?? 0) >= 5 ? 'chop' : 'mix';
-    if (s.type !== 'knead') {
-      s.speed = set.speed ?? 1;
-      if (set.ramp && set.ramp > s.speed) s.ramp_to = set.ramp;
-    }
-  }
-  if (set.temp && s.type !== 'steam' && s.type !== 'knead' && s.type !== 'turbo') s.temp_c = set.temp;
-  if (set.reverse) s.reverse = true;
-  if (/ohne (eingesetzte[nm] )?Messbecher/i.test(text)) s.cup = 'off';
-  else if (/mit (eingesetzte[nm] )?Messbecher/i.test(text)) s.cup = 'on';
-  if (!s.time_s) {
-    s.time_s = s.type === 'steam' ? 1200 : 60;
-    if (s.type === 'steam') note('steam_time', { minutes: 20 });
-    else note('time', { type: s.type, minutes: 1 });
-  }
-  if (s.time_s > LIMITS.timeMaxS) note('split', { type: s.type, minutes: LIMITS.timeMaxS / 60 });
-  if (text) s.text = text;
-  return s;
-}
+const VAROMA_HEAT = /einkoch|eindick|einreduzier|reduzier|dünst|anbrat|röst|schwitz|karamellisier/i;
+const hintsFrom = (text: string, after: string): StepHints => ({
+  verb: typeFromVerb(after) ?? typeFromVerb(text),
+  heat: VAROMA_HEAT.test(after || text),
+  cup: /ohne (eingesetzte[nm] )?Messbecher/i.test(text) ? 'off' : /mit (eingesetzte[nm] )?Messbecher/i.test(text) ? 'on' : undefined,
+});
 
 // ---------- Zutaten im Text wiederfinden ----------
 
@@ -272,11 +263,13 @@ function mentions(text: string, ings: DraftIngredient[]): { word: string; hits: 
   return out;
 }
 
-const NOT_FOOD = /^(Mixbehälter|Kocheinsatz|Dampfgar.*|Schüssel|Messbecher|Deckel|Spatel|Minuten?|Sekunden?|Stunden?|Stufe|Stücken?|Portionen?|Grad|Backofen.*|Backblech|Teller|Würfel|Streifen|Scheiben|Knödel|Kantenlänge|Hälften?|Drittel|Rührzeit|Garzeit|Personen|Zentimeter|Liter)$/i;
+const NOT_FOOD = /^(Mixbehälter|Mixtopf|Kocheinsatz|Gareinsatz|Garkörbchen|Varoma.*|Rühraufsatz|Schmetterling|Dampfgar.*|Schüssel|Messbecher|Deckel|Spatel|Minuten?|Sekunden?|Stunden?|Stufe|Stücken?|Portionen?|Grad|Backofen.*|Backblech|Teller|Würfel|Streifen|Scheiben|Knödel|Kantenlänge|Hälften?|Drittel|Rührzeit|Garzeit|Personen|Zentimeter|Liter)$/i;
 const AMOUNT_IN_TEXT = new RegExp(`(${NUM})\\s*(g|ml|Stück|Stk\\.?|Tl|TL|El|EL|Teelöffel|Esslöffel|Prisen?|Msp\\.?|Messerspitzen?)?\\s+(?:[a-zäöüß]+(?:e|en|er|es|em)\\s+){0,3}([A-ZÄÖÜ][A-Za-zÄÖÜäöüß-]+)`, 'g');
 /** Menge in Klammern hinter der Zutat. */
 const AMOUNT_BEHIND = new RegExp(`([A-ZÄÖÜ][A-Za-zÄÖÜäöüß-]+)\\s*\\(\\s*(${NUM})\\s*(g|ml)\\s*\\)`, 'g');
-const amountsIn = (text: string) => [...plain(text).matchAll(AMOUNT_IN_TEXT)].map((m) => ({ amount: parseNumber(m[1]!), unit: m[2], noun: m[3]! }));
+const amountsIn = (text: string) => [...plain(text).matchAll(AMOUNT_IN_TEXT)].map((m) => ({
+  amount: parseNumber(m[1]!), unit: m[2], noun: m[3]!, each: /(?:^|\s)(?:je|jeweils)\s+$/i.test(m.input.slice(Math.max(0, m.index - 9), m.index)),
+}));
 
 // ---------- Orte und Tätigkeiten ----------
 
@@ -287,19 +280,21 @@ const PLACE_VERB = words('verteilen|legen|setzen');
 const EMPTY_VERB = words('umfüllen|entleeren|leeren|ausspülen|spülen|reinigen|entnehmen|herausnehmen');
 /** Nur ein Teil kommt heraus: Der Topf gilt dann vorsichtshalber weiter als voll. */
 const PARTIAL = /hälfte|drittel|viertel|\d+\s*(g|ml)(\s|$)|etwas|einen teil/i;
+/** Vorbereitet wird neben dem Topf. */
+const PREPARE = /waschen|putzen|schälen|schneiden|hacken|würfeln|halbieren|vierteln|achteln|zupfen|entkernen|abtropfen|reiben|bereitstellen|bereitlegen/i;
 const PART_OF_KIT = /\s*benötigt\.?$/i;
 
 function placeOf(text: string): Where | 'bowl' | null {
-  if (/in den Kocheinsatz|Kocheinsatz[^.]*\smit [A-ZÄÖÜ][a-zäöüß]+ befüllen|in den Garkorb/i.test(text)) return 'basket';
-  if (/(in den|im|in die|auf den) (tiefen |flachen )?Dampfgar(aufsatz|einsatz)|SteamTop/i.test(text)) return 'steamer';
-  if (/(in den|im|zum|zur|in die) (Inhalt (des|im) )?Mixbehälter|in den Topf|zur Sauce|zu der (Sauce|Brühe|Gemüsebrühe)/i.test(text)) return 'bowl';
+  if (/in den (Kocheinsatz|Gareinsatz)|Kocheinsatz[^.]*\smit [A-ZÄÖÜ][a-zäöüß]+ befüllen|in (den Garkorb|das Garkörbchen)/i.test(text)) return 'basket';
+  if (/(in den|im|in die|auf den) (tiefen |flachen )?(Dampfgar(aufsatz|einsatz)|Varoma)|SteamTop/i.test(text)) return 'steamer';
+  if (/(in den|im|zum|zur|in die) (Inhalt (des|im) )?Mix(behälter|topf)|in den Topf|zur Sauce|zu der (Sauce|Brühe|Gemüsebrühe)/i.test(text)) return 'bowl';
   if (/Kocheinsatz|Garkorb/i.test(text) && !/Kocheinsatz (in den Mixbehälter )?(einhängen|einsetzen|entnehmen|herausnehmen)/i.test(text)) return 'basket';
   if (/Schüssel|Backblech|Teller|Auflaufform|beiseite/i.test(text)) return 'aside';
   return null;
 }
 /** „Die Soße in die Auflaufform gießen“ leert den Topf ebenfalls. */
 const POUR_OUT = /^(?:Die|Den|Das) (?:\S+ )?(?:Soße|Sauce|Suppe|Masse|Mischung|Teig|Inhalt)\s[^.]*(?:Auflaufform|Backform|Schüssel|Topf|Kanne)[^.]*(?:gießen|geben|füllen)/i;
-const empties = (text: string) => (POUR_OUT.test(text) && !PARTIAL.test(text)) || EMPTY_VERB.test(text) && /Mixbehälter|umfüllen|leeren/i.test(text) && !PARTIAL.test(text);
+const empties = (text: string) => (POUR_OUT.test(text) && !PARTIAL.test(text)) || EMPTY_VERB.test(text) && /Mixbehälter|Mixtopf|umfüllen|leeren/i.test(text) && !PARTIAL.test(text);
 const placesOutside = (text: string) => PLACE_VERB.test(text) && (placeOf(text) ?? 'bowl') !== 'bowl';
 
 const ABBREVIATION = /(?:^|\s)(ca|Msp|evtl|ggf|bzw|z\. ?B|u\. ?a|Std|Min|Sek|Nr|Pck|Stk|TL|EL|gem|ger|inkl|vgl|max|min)\.$/i;
@@ -320,7 +315,7 @@ function sentencesOf(lines: string[]): string[] {
 
 // ---------- Ansicht „Schritte“ ----------
 
-const PROGRAM = /^(Waage|Manuelles Kochen|Anbraten|Dampfgaren|Turbo|Kneten|Teig kneten|Sous[- ]?vide|Slow Cook(?:ing)?|Fermentieren|Eier kochen|Reis kochen|Sanft(?:es)? Rühren|Andicken|Erwärmen|Vorspülen|Pürieren|Zerkleinern|Rampe)$/i;
+const PROGRAM = /^(Waage|Manuelles Kochen|Anbraten|Dampfgaren|Turbo|(?:[a-zäöüß]{3,20}es |Teig ?)?kneten|Sous[- ]?vide|Slow Cook(?:ing)?|Fermentieren|Eier kochen|Reis kochen|Sanft(?:es)? Rühren|Andicken|Erwärmen|Vorspülen|Pürieren|Zerkleinern|Rampe)$/i;
 /** Programm „Rampe“: je Intervall 10 s und eine Stufe höher. 4 Intervalle = Stufe 4–7, 6 = Stufe 3–8. */
 const INTERVALS = /^(\d{1,2})\s*Intervalle?$/i;
 const BADGE = /^(?:(\d{1,3})\s*(?:℃|°\s*C)|(\d+(?:[.,]\d+)?)\s*(Sek|Sekunden?|Min|Minuten?|Std|Stunden?)\.?|(\d+(?:[.,]\d+)?)\s*(?:g|ml)|(Links|Rechts)(?:lauf)?|(\d{1,2}))$/i;
@@ -373,77 +368,82 @@ const STEP_UP = /(?:schrittweise|nach und nach|allmählich|langsam|stufenweise)[
 const ADVERT = /findest du (?:im|in der|auf|unter)|(?:magazin|kochbuch|newsletter).*(?:monsieur|bestell|erhältlich)/i;
 
 /** Zutaten, die nur ein Handgriff braucht („Baconscheiben um die Filets wickeln“), stehen dort bereit. So fehlt keine. */
-function placeLeftovers(steps: DraftStep[], ings: DraftIngredient[], use: (g: DraftIngredient) => DraftWeigh): DraftStep[] {
+function placeLeftovers(steps: DraftStep[], hits: (text: string) => DraftIngredient[][], use: (g: DraftIngredient) => DraftWeigh): DraftStep[] {
   return steps.flatMap((s): DraftStep[] => {
     if (s.type !== 'manual' || s.empties) return [s];
-    const left = [...new Set(mentions(s.text, ings).flatMap((m) => (m.hits.some((g) => g.used || g.unit === 'taste') ? [] : m.hits.slice(0, 1))))];
+    const left = [...new Set(hits(s.text).flatMap((m) => (m.some((g) => g.used || g.unit === 'taste') ? [] : m.slice(0, 1))))];
     const [first, ...more] = left.map(use);
     return first ? [{ ...first, text: s.text }, ...more] : [s];
   });
 }
 
 /** Solche Sätze beschreiben das Programm davor oder danach. Sie werden dessen Endstufe statt ein eigener Schritt. */
-function mergeStepUps(steps: DraftStep[]): DraftStep[] {
+function mergeStepUps(steps: DraftStep[], target: (text: string) => number, upcoming: RegExp): DraftStep[] {
   const out: DraftStep[] = [];
   steps.forEach((s, i) => {
-    const to = s.type === 'manual' ? Number(STEP_UP.exec(s.text)?.[1] ?? 0) : 0;
+    const to = s.type === 'manual' ? target(s.text) : 0;
     const fits = (m: DraftStep | undefined): m is MachineStep => !!m && m.type !== 'weigh' && isMachineStep(m)
       && !m.temp_c && !m.reverse && !!m.speed && m.speed < to && to <= LIMITS.speedMax;
     const next = steps[i + 1];
     const prev = out.at(-1);
-    const target = !to ? undefined : fits(next) ? next : fits(prev) && s.type === 'manual' && !/nächste/i.test(s.text) ? prev : undefined;
-    if (target) {
-      target.ramp_to = to;
-      if (target.type === 'mix' && to >= 6) target.type = 'blend';
+    const run = !to ? undefined : fits(next) ? next : fits(prev) && s.type === 'manual' && !upcoming.test(s.text) ? prev : undefined;
+    if (run) {
+      run.ramp_to = to;
+      if (run.type === 'mix' && to >= 6) run.type = 'blend';
     }
     else out.push(s);
   });
   return out;
 }
 
+// ---------- Nicht gelesene Einstellungen ----------
+
+const ANY_TIME = /\d\s*(?:sek|sec|min|std|stunde|hour|heure|hrs?(?![a-z])|or[ae](?![a-z])|hora|h(?![a-zäöü]))/i;
+const ANY_TEMP = /\d{2,3}\s*(?:°|℃|grad(?![a-z])|degrees)/i;
+const ANY_SPEED = /(?:stufe|speed|vitesse|velocit[àa]|velocidad|vel\.)\s*\d/i;
+/** Tätigkeiten, die das Gerät übernehmen könnte, in den Sprachen der App. */
+const ANY_COOKING = /köchel|koch(?:en|t)(?![a-z])|garen|dünsten|braten|pürier|mixen|zerkleiner|rühren|kneten|schmoren|dämpfen|simmer|(?:^|\s)(?:cook|boil|fry|saut[eé]|blend|steam|knead|stir)|cuire|mijoter|mixer|pétrir|revenir|cuocere|bollire|frullare|impastare|soffriggere|cocer|cocinar|hervir|sofreír|triturar|amasar/i;
+
+/** Stehen in einem Schritt ohne Gerät Werte, die nach dem Gerät klingen? Backofen, Pfanne und Ruhezeiten zählen nicht. */
+const looksUnread = (text: string): boolean => ANY_SPEED.test(text)
+  || (!ELSEWHERE.test(text) && ANY_TIME.test(text) && (ANY_TEMP.test(text) || ANY_COOKING.test(text)));
+
 // ---------- Zusammenbau ----------
 
-export interface TextImport { recipe: Recipe; notes: ImportNote[] }
+export interface TextImport {
+  recipe: Recipe;
+  notes: ImportNote[];
+  /** So viele Programme stehen ganz ohne Werte da. Dann ist das Rezept nicht kochbar. */
+  noValues: number;
+}
 
-/** `null`, wenn der Text weder Zutaten- noch Zubereitungsteil hat, also kein Rezept ist. */
-export function textToRecipe(raw: string): TextImport | null {
-  const lines = raw.replace(/\r/g, '').replace(/\u00a0/g, ' ').split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
-  const iIng = lines.findIndex((l) => H_INGREDIENTS.test(l));
-  const iSteps = lines.findIndex((l) => H_STEPS.test(l));
-  if (iIng < 0 && iSteps < 0) return null;
+interface StepTools {
+  equipment: string[];
+  note: (code: ImportNoteCode, params?: ImportNote['params']) => void;
+  weigh: (g: DraftIngredient, where: Where | 'bowl', part?: number) => DraftWeigh;
+}
 
-  const notes: ImportNote[] = [];
-  const note = (code: ImportNoteCode, params: ImportNote['params'] = {}) => { notes.push({ code, params }); };
-  const equipment: string[] = [];
-  const ings = iIng >= 0 ? readIngredients(lines.slice(iIng + 1, sectionEnd(lines, iIng)), equipment) : [];
-
-  // Zubereitung, Tipps abgetrennt
-  let body = (iSteps >= 0 ? lines.slice(iSteps + 1, sectionEnd(lines, iSteps)) : lines.slice(sectionEnd(lines, iIng))).filter((l) => !VIEW_SWITCH.test(l) && !H_STOP.test(l));
-  const [main = '', ...tipParts] = body.join('\n').split(/(?:^|\s)TIPPS?(?=[\s:])\s*:?|\n(?:Tipp|Hinweis)(?=[\s:])\s*:?/);
-  body = main.split('\n').map((l) => l.trim()).filter(Boolean);
-  const tips = tipParts.map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
-
+/** Zubereitung auf Deutsch. */
+function readGermanSteps(body: string[], ings: DraftIngredient[], { equipment, note, weigh }: StepTools): StepsRead {
   const steps: DraftStep[] = [];
   let place: Where | 'bowl' = 'bowl';
 
   /** Mengen, die nur in den Schritten stehen („1000 g Wasser“), werden eigene Zutaten. */
   const addExtras = (text: string) => {
     for (const x of amountsIn(text)) {
-      if (!x.unit || NOT_FOOD.test(x.noun) || mentions(x.noun, ings).length) continue;
+      // „jeweils 1 Stück Tofu auf den Teller geben“ teilt nur aus.
+      if (!x.unit || (x.each && /^st/i.test(x.unit)) || NOT_FOOD.test(x.noun) || mentions(x.noun, ings).length) continue;
       const g = makeIngredient(x.noun, x.amount, x.unit, '');
       ings.push(g);
       note('extra', { name: g.name });
     }
   };
 
-  const weigh = (g: DraftIngredient, where: Where | 'bowl', part?: number): DraftWeigh => {
-    g.used++;
-    g.usedAmount += part ?? g.amount;
-    return { type: 'weigh', g, ...(part !== undefined && { amount: part }), ...(where !== 'bowl' && { where }) };
-  };
-
+  /** Was ein Schritt mit Waage sicher nennt, darf ein ungefähr passendes Wort davor („das Gemüse“ → Gemüsebrühe) nicht wegnehmen. */
+  const reserved = new Map<DraftIngredient, Block>();
   /** Zutaten aus einem Satz als Wiegeschritte; erst was auf die Waage kommt, dann Löffel und Stück. */
-  const ingredientsFrom = (text: string, weight?: number): DraftWeigh[] => {
+  const ingredientsFrom = (text: string, weight?: number, block?: Block): DraftWeigh[] => {
+    const open = ings.filter((g) => !reserved.has(g) || reserved.get(g) === block);
     const where = placeOf(text) ?? place;
     // „1/2 Tl edelsüßes Paprikapulver, 1/4 Tl geräuchertes Paprikapulver“: Jede Nennung hat ihre eigene Menge.
     const parts = new Map<string, { amount: number; unit: Unit }[]>();
@@ -460,8 +460,8 @@ export function textToRecipe(raw: string): TextImport | null {
     }
     const picked = new Map<DraftIngredient, number | undefined>();
     const seen = new Set<string>();
-    for (const { word, hits } of mentions(text, ings)) {
-      const key = hits.map((g) => ings.indexOf(g)).join();
+    for (const { word, hits } of mentions(text, open)) {
+      const key = hits.map((g) => open.indexOf(g)).join();
       const part = parts.get(stem(word))?.shift();
       if (seen.has(key) && !part) continue;
       seen.add(key);
@@ -472,13 +472,13 @@ export function textToRecipe(raw: string): TextImport | null {
       if (rest && !picked.has(rest)) picked.set(rest, Math.round((rest.amount - rest.usedAmount) * 1000) / 1000);
       if (g && !picked.has(g)) picked.set(g, part && part.unit === g.unit && part.amount < g.amount ? part.amount : undefined);
     }
-    const unused = ings.filter((g) => !g.used && g.unit !== 'taste');
-    if (weight !== undefined && !picked.size && !mentions(text, ings).length) {
+    const unused = open.filter((g) => !g.used && g.unit !== 'taste');
+    if (weight !== undefined && !picked.size && !mentions(text, open).length) {
       const g = unused.find((x) => countsAsMass(x.unit) && x.amount === weight);
       if (g) picked.set(g, undefined);
     }
     if (/^Alles\s|alle Zutaten/i.test(text) && ADD_VERB.test(text)) unused.forEach((g) => picked.has(g) || picked.set(g, undefined));
-    if (/gewürze/i.test(text) && !mentions('Gewürze', ings).length) {
+    if (/gewürze/i.test(text) && !mentions('Gewürze', open).length) {
       unused.filter((g) => g.unit === 'tsp' || g.unit === 'pinch').forEach((g) => picked.has(g) || picked.set(g, undefined));
     }
     const [only] = picked.keys();
@@ -487,7 +487,7 @@ export function textToRecipe(raw: string): TextImport | null {
     return [...picked].sort(([a], [b]) => Number(countsAsMass(b.unit)) - Number(countsAsMass(a.unit))).map(([g, part]) => weigh(g, where, part));
   };
   const pushMachine = (set: Settings, text: string, after = '') => {
-    steps.push(machineStep(set, text, after, note));
+    steps.push(machineStep(set, text, hintsFrom(text, after), note));
     place = 'bowl';
   };
   const pushManual = (text: string) => { steps.push({ type: 'manual', text, ...(empties(text) && { empties: true }) }); };
@@ -498,8 +498,18 @@ export function textToRecipe(raw: string): TextImport | null {
     return true;
   };
 
+  let noValues = 0;
   if (body.filter((l) => /^\d{1,2}$/.test(l)).length >= 2) {
-    for (const b of readBlocks(body)) {
+    const blocks = readBlocks(body);
+    // Manche Seiten geben Zeit, Temperatur und Stufe beim Kopieren nicht mit. Dann fehlen sie bei allen Programmen.
+    const programs = blocks.filter((b) => b.program && !/^(?:waage|turbo)$/i.test(b.program));
+    if (programs.some((b) => /^manuelles kochen$/i.test(b.program!)) && programs.every(({ set }) => set.time === undefined && set.temp === undefined && set.speed === undefined)) noValues = programs.length;
+    for (const b of blocks) {
+      if (b.weight === undefined) continue;
+      const g = mentions(b.text, ings).flatMap((m) => m.hits).find((x) => countsAsMass(x.unit) && x.amount === b.weight && !reserved.has(x));
+      if (g) reserved.set(g, b);
+    }
+    for (const [n, b] of blocks.entries()) {
       const { text, set } = b;
       const onlyWeigh = !b.program || /^waage$/i.test(b.program);
       if (onlyWeigh && isKitNote(text)) continue;
@@ -507,7 +517,7 @@ export function textToRecipe(raw: string): TextImport | null {
       if (!onlyWeigh) {
         set.program = programKey(b.program!);
         if (set.program === 'turbo' && !set.time) set.time = Number(text.match(/(\d+)\s*Sekunden?/i)?.[1] ?? 1);
-        if (ADD_VERB.test(text)) steps.push(...ingredientsFrom(text));
+        if (ADD_VERB.test(text)) steps.push(...ingredientsFrom(text, undefined, b));
         pushMachine(set, text, b.program);
         continue;
       }
@@ -515,9 +525,12 @@ export function textToRecipe(raw: string): TextImport | null {
       if (placeOf(text) === 'bowl') place = 'bowl';
       const adds = b.weight !== undefined || ADD_VERB.test(text) || placesOutside(text) || AMOUNT_FIRST.test(text);
       const before: Where | 'bowl' = place;
-      const made = adds ? ingredientsFrom(text, b.weight) : [];
+      const made = adds ? ingredientsFrom(text, b.weight, b) : [];
       // „8 Speckscheiben halbieren und umwickeln“: vorbereiten, aber nicht in den Topf.
-      if (made.length && b.weight === undefined && !placeOf(text) && !ADD_VERB.test(text)) {
+      // Mit Gewicht nur, wenn die Zutat danach nicht doch noch hineinkommt. Sonst zählt die Füllmenge zu niedrig.
+      const added = () => blocks.slice(n + 1).some((x) => (ADD_VERB.test(x.text) || placeOf(x.text) === 'bowl')
+        && (/^Alles\s|alle Zutaten/i.test(x.text) || mentions(x.text, made.map((m) => m.g)).length > 0));
+      if (made.length && !placeOf(text) && !ADD_VERB.test(text) && (b.weight === undefined || (PREPARE.test(text) && !added()))) {
         made.forEach((m) => { m.where = 'aside'; });
         place = before;
       }
@@ -542,7 +555,7 @@ export function textToRecipe(raw: string): TextImport | null {
       if (!sets.length && isKitNote(sentence)) continue;
       addExtras(sentence);
       const head = sets[0] ? sentence.slice(0, sets[0].from) : sentence;
-      const adds = ADD_VERB.test(head) || placesOutside(head) || (sets.length > 0 && /(im|in den) Mixbehälter/.test(head));
+      const adds = ADD_VERB.test(head) || placesOutside(head) || (sets.length > 0 && /(im|in den) Mix(behälter|topf)/.test(head));
       const made = adds ? ingredientsFrom(head) : [];
       if (adds && !made.length) {
         const where: Where | 'bowl' = placeOf(head) ?? place;
@@ -558,28 +571,80 @@ export function textToRecipe(raw: string): TextImport | null {
     }
   }
 
+  const unread = steps.flatMap((s) => ((s.type === 'manual' || s.type === 'weigh') && s.text && looksUnread(s.text) ? [s.text] : []));
+  return { steps, unread, noValues };
+}
+
+const GERMAN_TIPS = /(?:^|\s)TIPPS?(?=[\s:])\s*:?|\n(?:Tipp|Hinweis)(?=[\s:])\s*:?/;
+
+/** `null`, wenn der Text weder Zutaten- noch Zubereitungsteil hat, also kein Rezept ist. */
+export function textToRecipe(raw: string, lang: ImportLang = detectLang(raw)): TextImport | null {
+  const w = PAGE[lang];
+  // Kopierte KI-Antworten bringen Markdown mit, macOS zerlegte Akzente.
+  const clean = lang === 'de' ? raw : raw.normalize('NFC').replace(/\*\*|__/g, '').replace(/^#{1,4}\s+/gm, '');
+  const lines = clean.replace(/\r/g, '').replace(/\u00a0/g, ' ').split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const page: Page = { w, lines, is: (rx, l) => rx.test(w.fold(l)) };
+  const { is } = page;
+  const iIng = lines.findIndex((l) => is(w.ingredients, l));
+  const iSteps = lines.findIndex((_, i) => isSteps(page, i));
+  if (iIng < 0 && iSteps < 0) return null;
+
+  const notes: ImportNote[] = [];
+  const note = (code: ImportNoteCode, params: ImportNote['params'] = {}) => { notes.push({ code, params }); };
+  const equipment: string[] = [];
+  const syntax = lang === 'de' ? GERMAN : ingredientSyntax(lang);
+  const ings = iIng >= 0 ? readIngredients(page, lines.slice(iIng + 1, sectionEnd(page, iIng)), syntax, equipment) : [];
+
+  // Zubereitung, Tipps abgetrennt
+  let body = (iSteps >= 0 ? lines.slice(iSteps + 1, sectionEnd(page, iSteps)) : lines.slice(sectionEnd(page, iIng))).filter((l) => !is(w.viewSwitch, l) && !is(w.stop, l));
+  let tips: string[];
+  if (lang === 'de') {
+    const [main = '', ...tipParts] = body.join('\n').split(GERMAN_TIPS);
+    body = main.split('\n').map((l) => l.trim()).filter(Boolean);
+    tips = tipParts.map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  } else ({ body, tips } = splitTips(lang, body));
+
+  const weigh = (g: DraftIngredient, where: Where | 'bowl', part?: number): DraftWeigh => {
+    g.used++;
+    g.usedAmount += part ?? g.amount;
+    return { type: 'weigh', g, ...(part !== undefined && { amount: part }), ...(where !== 'bowl' && { where }) };
+  };
+  const { steps, unread, noValues } = lang === 'de' ? readGermanSteps(body, ings, { equipment, note, weigh }) : readSteps(body, { lang, ings, note, weigh });
+  const first = unread[0]?.replace(/[.\s]+$/, '');
+  if (first) note('unread', { n: unread.length, text: first.length > 90 ? `${first.slice(0, 88).trimEnd()} …` : first });
+  // Tassen und Gläser haben kein eindeutiges Gewicht. Sie bleiben stehen, zählen aber nicht zur Füllmenge.
+  const cups = lang === 'de' ? [] : volumeWords(lang, ings);
+  if (cups[0]) note('volume', { n: cups.length, unit: cups[0] });
+
   // Kopfdaten
-  const sm = lines.join('\n').match(SERVINGS);
+  const sm = lines.map(w.fold).join('\n').match(w.servings) ?? w.fold(lines[iIng + 1] ?? '').match(w.pieces); // ein Brot, zwölf Muffins
+  const device = lines.map((l) => /^(?:MC|Monsieur Cuisine) (smart|connect|trend|plus)$/i.exec(l)?.[1]).find(Boolean);
+  if (device && !lines.some((l) => /^(?:MC|Monsieur Cuisine) compact$/i.test(l))) note('other_device', { device: device.toLowerCase() });
   const wanted = Number(sm?.[1] ?? sm?.[2] ?? 0);
   if (!wanted) note('no_servings', { n: 4 });
   if (wanted > LIMITS.servingsMax) note('servings_capped', { n: wanted, max: LIMITS.servingsMax });
-  const title = findTitle(lines).slice(0, 120);
+  const title = findTitle(page).slice(0, 120);
   if (!title) note('no_title');
 
-  const taken = new Set<string>();
-  const ids = new Map(ings.map((g) => [g, uniqueId(g.name, taken)]));
+  const hits = lang === 'de' ? (text: string) => mentions(text, ings).map((m) => m.hits) : hitsIn(lang, ings);
+  const upTo = lang === 'de' ? (text: string) => Number(STEP_UP.exec(text)?.[1] ?? 0) : (text: string) => stepUp(STEP[lang], fold(text));
+  /** Vergebene Kennungen und die nächste freie Nummer dahinter. */
+  const taken = new Map<string, number>();
+  const ids = new Map(ings.map((g) => [g, uniqueId(g.name, taken, lang)]));
   const ingredients = ings.map((g): Ingredient => ({ id: ids.get(g)!, name: g.name, amount: g.amount, unit: g.unit, ...(g.note && { note: g.note }) }));
   const info = [...new Set(equipment.map((e) => e.trim()).filter(Boolean))].filter((e, _, all) => !all.some((o) => o !== e && o.toLowerCase().includes(e.toLowerCase())));
-  const recipeNotes = [...(info.length ? [`Zubehör: ${info.join(', ')}`] : []), ...tips].join('\n');
+  const recipeNotes = [...(info.length ? [`${w.labels.equipment}${info.join(', ')}`] : []), ...tips].join('\n');
 
   return {
     recipe: {
       schema: SCHEMA_ID,
-      title: title || 'Importiertes Rezept',
+      // Ohne Angabe gilt Deutsch, wie bisher.
+      ...(lang !== 'de' && { lang }),
+      title: title || w.labels.untitled,
       servings: Math.min(LIMITS.servingsMax, wanted || 4),
       ...(recipeNotes && { notes: recipeNotes }),
       ingredients,
-      steps: mergeStepUps(placeLeftovers(steps, ings, (g) => weigh(g, 'aside'))).flatMap((s): Step[] => {
+      steps: mergeStepUps(placeLeftovers(steps, hits, (g) => weigh(g, 'aside')), upTo, lang === 'de' ? /nächste/i : STEP[lang].next).flatMap((s): Step[] => {
         if (s.type === 'weigh') {
           const { g, ...rest } = s;
           return [{ ...rest, ingredient: ids.get(g)! }];
@@ -588,16 +653,20 @@ export function textToRecipe(raw: string): TextImport | null {
       }),
     },
     notes,
+    noValues,
   };
 }
 
-function uniqueId(name: string, taken: Set<string>): string {
+function uniqueId(name: string, taken: Map<string, number>, lang: ImportLang): string {
   const all = plain(name).split(/[,(]/)[0]!.trim().split(/\s+/);
-  const base = (all.find((x) => /^[A-ZÄÖÜ]/.test(x)) ?? all[0] ?? '').toLowerCase()
+  const german = (all.find((x) => /^[A-ZÄÖÜ]/.test(x)) ?? all[0] ?? '').toLowerCase()
     .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'zutat';
+  const base = (lang !== 'de' && idFrom(lang, name)) || german;
   let id = base;
-  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
-  taken.add(id);
+  let n = taken.get(base) ?? 2;
+  while (taken.has(id)) id = `${base}-${n++}`;
+  taken.set(base, n);
+  if (id !== base) taken.set(id, 2);
   return id;
 }
 

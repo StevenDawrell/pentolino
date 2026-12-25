@@ -1,5 +1,6 @@
 export * from './types';
 export * from './command';
+export * from './lid';
 export * from './sim';
 export * from './link-sim';
 export * from './link-none';

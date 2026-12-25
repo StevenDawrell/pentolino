@@ -5,7 +5,7 @@ import { store } from '../store';
 export function IssueList({ item: { result, repaired, notes } }: { item: ImportItem }) {
   const t = store.t;
   const i = store.i18n;
-  const head = !result.ok ? t('rec.bad', { n: result.errors.length }) : result.warnings.length ? t('rec.okWarn') : t('rec.ok');
+  const head = !result.ok ? t('rec.bad', { n: result.errors.length }) : result.warnings.length || notes.length ? t('rec.okWarn') : t('rec.ok');
   return (
     <div class="err-list" role="status">
       <div class={result.ok ? 'ok' : 'err'} style={{ marginBottom: '6px' }}>{head}</div>

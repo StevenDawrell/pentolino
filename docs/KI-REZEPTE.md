@@ -25,6 +25,24 @@ Pentolino hat **keinen eigenen KI-Zugang** und braucht keinen API-Schlüssel. St
 4. deinem Wunsch, dem Vorrat, dem Stil und deinem Geschmacksprofil,
 5. der Zielsprache mit Sonderregeln (z. B. Schweiz: „ss“ statt „ß“, „Rahm“ statt „Sahne“).
 
+Vor dem Teilen zeigt „Auftrag ansehen“ den ganzen Text. Es geht nichts mit, was dort nicht steht.
+
+### Umschreiben
+
+Statt eines neuen Gerichts kann der Auftrag ein Rezept aus der Bibliothek ändern lassen („ohne Milch“, „für 6“). Das Rezept steht darin als lesbare Liste mit bekannten Feldern, ohne den Link zur Quelle. Die Antwort kommt als eigenes Rezept dazu, das Original bleibt.
+
+### Vom Foto
+
+Das Foto hängst du in deiner KI-App an. Wo das Gerät Bilder teilen kann, geht es zusammen mit dem Auftrag; der Text liegt zusätzlich in der Zwischenablage, weil manche Apps neben einem Bild keinen annehmen. `photo.ts` zeichnet das Bild vorher neu, dabei fallen Ort, Zeit und Gerät aus den Bilddaten weg.
+
+### Allergien und Ernährung
+
+Allergien stehen als eigener Abschnitt vor allen Wünschen: Nichts davon darf ins Rezept, auch nicht als Teil eines anderen Produkts. **Pentolino prüft die Antwort nicht auf Allergene** und sagt das an der Antwort. Die Angaben liegen getrennt unter `pentolino.diet` nur auf dem Gerät und nicht in der Sicherung.
+
+### Dampfgaraufsatz
+
+Hast du in den Einstellungen angegeben, dass du den Dampfgaraufsatz hast, darf die KI ihn einplanen: 1 l Wasser in den Topf, die Zutaten mit `where: steamer` in den Aufsatz, dann `steam`. Sonst steht im Auftrag, dass es ihn nicht gibt.
+
 ## Die Antwort
 
 `extractRecipeJson()` findet das JSON in der Antwort, auch mit Text drumherum oder in einem Code-Block, und repariert typische Kopierfehler: typografische Anführungszeichen, Kommentare und Kommas am Ende. Danach läuft die normale Prüfung.

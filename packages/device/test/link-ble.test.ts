@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BleLink, McFrameReader, bytesToHex, encodeFrame, encodeRead, hexToBytes, parseFrame, type BlePort } from '../src/index';
+import { BleLink, MC_TAG, McFrameReader, bytesToHex, encodeFrame, encodeRead, hexToBytes, parseFrame, type BlePort } from '../src/index';
 
 /** Mitschnitte vom eigenen Gerät, 2026-12-21 (BLE fe01). */
 const IDLE = '5AA50660002D000800020700FFFFFFFF00000202020000030203010000050201000802020115090201010C02020000110203000000';
@@ -29,10 +29,12 @@ class FakeCompact implements BlePort {
     return { firmware: 'v2.1.07', hardware: 'v2158' };
   }
   close() {}
+  /** Gewicht auf der Waage, wie in WEIGHT als Gramm mit Vorzeichen. */
+  grams = -25;
   async write(d: Uint8Array) {
     const hex = bytesToHex(d);
     const f = parseFrame(hex);
-    if (f.opcode === 0x20) return this.say(WEIGHT);
+    if (f.opcode === 0x20) return this.say(this.grams === -25 ? WEIGHT : encodeFrame({ opcode: 0x0f, seq: 9, tags: [{ tag: MC_TAG.SCALE_WEIGHT, value: [0, 0, ...[0, 8, 16, 24].map((n) => (this.grams >> n) & 255)] }] }));
     this.sent.push(hex);
     if (this.mute) return;
     this.say(encodeFrame({ opcode: 0x40, seq: f.seq, tags: f.tags.map(({ tag }) => ({ tag, value: [this.running && this.speed === 'rejected' ? 1 : 0] })) }));
@@ -69,6 +71,24 @@ describe('BleLink', () => {
     expect(link.status).toMatchObject({ connected: true, running: false, tempC: 21, lidClosed: true });
   });
 
+  it('rechnet den Deckel aus der Waage heraus', async () => {
+    const lid = (on: number) => dev.say(encodeFrame({ opcode: 0x1a, seq: 4, tags: [{ tag: MC_TAG.LID, value: [on] }] }));
+    await vi.advanceTimersByTimeAsync(1500);
+    await link.send({ kind: 'tare' });
+    lid(0);
+    dev.grams -= 410;
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(link.status).toMatchObject({ lidClosed: false, scaleG: 0 });
+    dev.grams += 300;
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(link.status.scaleG).toBe(300);
+    dev.grams += 410;
+    await vi.advanceTimersByTimeAsync(1000);
+    lid(1);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(link.status).toMatchObject({ lidClosed: true, scaleG: 300 });
+  });
+
   it('fragt die Waage ab und rechnet Tara selbst', async () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(link.status.scaleG).toBe(-25);
@@ -77,6 +97,20 @@ describe('BleLink', () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(link.status.scaleG).toBe(0);
     expect(dev.sent).toEqual([]);
+  });
+
+  it('Tara gleich nach dem Verbinden wartet auf das erste Gewicht, statt von 0 auszugehen', async () => {
+    await link.send({ kind: 'tare' });
+    expect(link.status.scaleG).toBe(0);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(link.status.scaleG).toBe(0); // vorher: −25
+  });
+
+  it('Tara hängt nicht, wenn sich die Waage nie meldet', async () => {
+    vi.spyOn(dev, 'write').mockResolvedValue();
+    const r = link.send({ kind: 'tare' });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await r).toEqual({ ok: true });
   });
 
   it('Start überträgt die Werte und wartet auf die Taste am Gerät', async () => {
@@ -105,6 +139,18 @@ describe('BleLink', () => {
     await link.send({ kind: 'set', mode: 'knead', time_s: 90 });
     await link.send({ kind: 'start' });
     expect(parseFrame(dev.sent.at(-1)!).tags[2]!.value).toEqual([0, 4]);
+    expect(link.status.mode).toBe('knead'); // für „Manuell“, wenn man die Seite dazwischen verlässt
+  });
+
+  it('lässt Kneten nie länger laufen, als das Programm am Gerät darf', async () => {
+    const timeOf = async (time_s: number) => {
+      await link.send({ kind: 'set', mode: 'knead', time_s });
+      await link.send({ kind: 'start' });
+      const [lo, hi] = parseFrame(dev.sent.at(-1)!).tags.find((t) => t.tag === MC_TAG.SET_TIME)!.value;
+      return lo! + 256 * hi!;
+    };
+    expect(await timeOf(60)).toBe(60);
+    expect(await timeOf(1200)).toBe(90);
   });
 
   it('sendet Stopp ein zweites Mal, wenn keine Quittung kommt, und sagt dann die Wahrheit', async () => {

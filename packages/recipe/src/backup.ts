@@ -8,7 +8,18 @@ import { validateRecipe } from './validate';
  */
 export const BACKUP_ID = 'pentolino-backup/1' as const;
 
-export interface BackupEntry { id: string; recipe: Recipe; addedAt: number; rating?: unknown }
+export interface BackupEntry {
+  id: string;
+  recipe: Recipe;
+  addedAt: number;
+  rating?: unknown;
+  /** Hat einen Stern. */
+  favorite?: boolean;
+  /** Zuletzt bis zum Ende gekocht (ms). */
+  cookedAt?: number;
+  /** Von Hand geändert. Eine neue Fassung von der Originalseite darf es nicht überschreiben. */
+  edited?: boolean;
+}
 export interface Basket { recipes: { id: string; servings: number }[]; done: string[] }
 export interface Backup {
   schema: typeof BACKUP_ID;
@@ -35,7 +46,10 @@ export function readBackup(text: string): { backup: Backup; skipped: number } | 
   for (const e of raw.recipes as (Partial<BackupEntry> | null)[]) {
     const recipe = e && validateRecipe(e.recipe).recipe;
     if (!e || !recipe || typeof e.id !== 'string') continue;
-    recipes.push({ id: e.id, recipe, addedAt: Number(e.addedAt) || 0, ...(e.rating ? { rating: e.rating } : {}) });
+    recipes.push({
+      id: e.id, recipe, addedAt: Number(e.addedAt) || 0, ...(e.rating ? { rating: e.rating } : {}),
+      ...(e.edited === true && { edited: true }), ...marks(e, {}),
+    });
   }
   const b = raw.basket;
   const basket = b && Array.isArray(b.recipes) && Array.isArray(b.done)
@@ -46,6 +60,12 @@ export function readBackup(text: string): { backup: Backup; skipped: number } | 
     backup: { schema: BACKUP_ID, createdAt: String(raw.createdAt ?? ''), recipes, ...(basket && { basket }), ...(settings && { settings }) },
     skipped: raw.recipes.length - recipes.length,
   };
+}
+
+/** Stern und „zuletzt gekocht“ bleiben, egal welche Fassung des Rezepts gewinnt. Ältere Sicherungen haben beides nicht. */
+function marks(a: Partial<BackupEntry>, b: Partial<BackupEntry>): Pick<BackupEntry, 'favorite' | 'cookedAt'> {
+  const cookedAt = Math.max(...[a.cookedAt, b.cookedAt].map((x) => (typeof x === 'number' && x > 0 ? x : 0)));
+  return { ...((a.favorite === true || b.favorite === true) && { favorite: true }), ...(cookedAt && { cookedAt }) };
 }
 
 const same = (a: Recipe, b: Recipe) => JSON.stringify(a) === JSON.stringify(b);
@@ -61,14 +81,17 @@ export function mergeLibrary<T extends BackupEntry>(own: readonly T[], incoming:
   let updated = 0;
   for (const e of incoming) {
     const url = sourceUrl(e.recipe);
-    const at = library.findIndex((x) => (url ? sourceUrl(x.recipe) === url : x.id === e.id && x.recipe.title === e.recipe.title) || same(x.recipe, e.recipe));
+    /** Von Hand Geändertes darf auch anders heißen, dieselbe Kennung reicht dann. */
+    const twin = (x: T) => x.id === e.id && (x.recipe.title === e.recipe.title || !!x.edited || !!e.edited);
+    const at = library.findIndex((x) => (url ? sourceUrl(x.recipe) === url : twin(x)) || same(x.recipe, e.recipe));
     if (at >= 0) {
       const mine = library[at]!;
       ids.set(e.id, mine.id);
       if (e.addedAt > mine.addedAt && !(same(mine.recipe, e.recipe) && JSON.stringify(mine.rating) === JSON.stringify(e.rating))) {
-        library[at] = { ...mine, recipe: e.recipe, addedAt: e.addedAt, ...(e.rating ? { rating: e.rating } : {}) };
+        library[at] = { ...mine, recipe: e.recipe, addedAt: e.addedAt, edited: e.edited, ...(e.rating ? { rating: e.rating } : {}) };
         updated++;
       } else if (e.rating && !mine.rating) library[at] = { ...mine, rating: e.rating };
+      library[at] = { ...library[at]!, ...marks(mine, e) };
       continue;
     }
     let id = e.id;

@@ -27,7 +27,7 @@ export type CookEvent =
 export type AnnounceCode =
   | 'weigh' | 'weigh_count' | 'weigh_taste' | 'season' | 'topup' | 'machine' | 'cup_on' | 'cup_off'
   | 'manual' | 'step_done' | 'finished' | 'lid_open' | 'adapted' | 'too_much' | 'removed' | 'press_start' | 'hold_turbo' | 'already_thick' | 'raise_speed'
-  | 'steam_heating' | 'steam_ready';
+  | 'steam_heating' | 'steam_ready' | 'check_device';
 
 export interface CookOptions {
   servings?: number;
@@ -42,6 +42,19 @@ export interface CookOptions {
   /** Nach dem Wiegen und am Programmende von selbst weiterschalten. Aus = auf „Weiter“ warten. */
   autoAdvance?: boolean;
   onEvent?: (e: CookEvent) => void;
+}
+
+/** Alles, was nötig ist, um nach einem Abbruch der App im selben Schritt weiterzumachen. */
+export interface CookProgress {
+  index: number;
+  servings: number;
+  factor: number;
+  /** Zuletzt gewogener Inhalt in g. */
+  contentG: number;
+  /** Je Wiegeschritt: was darin eingefüllt wurde und welcher Faktor vorher galt. */
+  filled: { step: number; got: number; factor: number }[];
+  /** In diesem Schritt war schon ein Programm übertragen, angehalten oder am Laufen. */
+  ran: boolean;
 }
 
 export interface CookView {
@@ -70,6 +83,8 @@ export interface CookView {
   measurable: boolean;
   /** Man ist hierher zurückgegangen: Es geht erst nach „Weiter“ oder „Start“ weiter. */
   returned: boolean;
+  /** Nach einem Abbruch der App hier gelandet. `program` = hier lief schon etwas, `step` = noch nicht. */
+  resumed?: 'program' | 'step';
   /** Es gibt einen Schritt davor. */
   canBack: boolean;
   /** Diese Stufe bitte jetzt am Gerät einstellen, die App kann sie im Lauf nicht senden. */
@@ -130,6 +145,13 @@ export class CookSession {
   private still: { left: number; since: number } | null = null;
   private heating = false;
   private returned = false;
+  private resumed: CookView['resumed'];
+  /** Inhalt beim Fortsetzen. Rührt sich dort etwas, hat der Hinweis seinen Dienst getan. */
+  private resumedG = 0;
+  /** So viel g lagen beim Fortsetzen schon im Topf. Die Waage steht dann auf null und weiß davon nichts. */
+  private offsetG = 0;
+  /** Letztes Gewicht mit Topf auf dem Gerät. */
+  private lastPotG = 0;
   /** Nach einer Pause geht es weiter: Es gilt die Restzeit, nicht die volle Zeit. */
   private resuming = false;
   /** Faktor zu Beginn dieses Schritts. */
@@ -170,10 +192,10 @@ export class CookSession {
   }
 
   private scaled: { k: number; steps: Step[] } | null = null;
-  /** Schritte für die gewählte Menge. */
+  /** Schritte für die gewählte Menge. Zu langes Kneten kürzt die App, so stimmt auch die angezeigte Zeit. */
   get steps(): Step[] {
     const k = (this.servings / this.recipe.servings) * this.factor;
-    if (this.scaled?.k !== k) this.scaled = { k, steps: scaleSteps(this.recipe, k) };
+    if (this.scaled?.k !== k) this.scaled = { k, steps: scaleSteps(this.recipe, k).map((s) => (s.type === 'knead' && s.time_s > LIMITS.kneadMaxS ? { ...s, time_s: LIMITS.kneadMaxS } : s)) };
     return this.scaled.steps;
   }
   get ingredients(): Map<string, ScaledIngredient> { return scaleIngredients(this.recipe, this.servings, this.factor); }
@@ -182,8 +204,41 @@ export class CookSession {
   async start(): Promise<void> {
     this.unsub = this.link.subscribe((s) => this.onStatus(s));
     await this.link.send({ kind: 'tare' });
-    this.st = this.link.status;
+    this.see(this.link.status);
     this.enter(0);
+  }
+
+  /** Stand zum Speichern. `null`, solange nichts läuft oder nichts mehr zu tun ist. */
+  progress(): CookProgress | null {
+    if (this.index < 0 || this.phase === 'finished') return null;
+    // Programm schon durch, nur noch nicht weitergeschaltet: Dann geht es mit dem nächsten Schritt weiter.
+    const next = this.kind === 'machine' && this.phase === 'done';
+    const index = this.index + (next ? 1 : 0);
+    if (index >= this.steps.length) return null;
+    const filled = new Map(this.filled);
+    if (this.kind === 'weigh' || this.kind === 'season') filled.set(this.index, { got: Math.max(0, this.lastPotG - this.startG), factor: this.factorBefore });
+    return {
+      index, servings: this.servings, factor: this.factor, contentG: Math.round(this.lastPotG),
+      filled: [...filled].map(([step, f]) => ({ step, got: Math.round(f.got), factor: f.factor })),
+      ran: this.phase === 'armed' || this.phase === 'running' || this.phase === 'paused' || (this.resumed === 'program' && !next),
+    };
+  }
+
+  /**
+   * Nach einem Abbruch der App im selben Schritt weiter, mit denselben Mengen. Gestartet, angehalten oder
+   * weitergeschaltet wird dabei nichts: Was am Gerät inzwischen passiert ist, weiß nur, wer davorsteht.
+   * Der Topf muss samt Inhalt auf dem Gerät stehen, denn die Waage beginnt hier neu.
+   */
+  async resume(p: CookProgress): Promise<void> {
+    this.unsub = this.link.subscribe((s) => this.onStatus(s));
+    await this.link.send({ kind: 'tare' });
+    this.servings = p.servings;
+    this.factor = p.factor;
+    this.filled = new Map(p.filled.map((f) => [f.step, { got: f.got, factor: f.factor }]));
+    this.offsetG = p.contentG - this.link.status.scaleG;
+    this.see(this.link.status);
+    this.resumedG = this.contentG();
+    this.enter(p.index, true, p.ran ? 'program' : 'step');
   }
 
   dispose(): void {
@@ -201,7 +256,8 @@ export class CookSession {
   async confirm(): Promise<void> {
     if (this.phase === 'finished') return;
     if (this.kind === 'machine' && (this.phase === 'ready' || this.phase === 'paused' || this.phase === 'armed')) {
-      if (this.starting) return;
+      // Nach dem Fortsetzen kann das Gerät noch arbeiten. Dann keine neuen Werte dazwischenschicken.
+      if (this.starting || (this.resumed && this.st.running)) return;
       this.starting = true;
       try {
         await this.runMachine(this.phase === 'paused' || (this.phase === 'armed' && this.resuming));
@@ -264,7 +320,8 @@ export class CookSession {
 
   /** Hält das Gerät an, falls dieser Schritt es benutzt. false = Stopp kam nicht an, also hierbleiben. */
   private async halt(): Promise<boolean> {
-    if (this.phase !== 'armed' && this.phase !== 'running' && this.phase !== 'paused') return true;
+    const stillOn = this.resumed && this.kind === 'machine' && this.st.running;
+    if (this.phase !== 'armed' && this.phase !== 'running' && this.phase !== 'paused' && !stillOn) return true;
     const r = await this.link.send({ kind: 'stop' });
     if (!r.ok) this.o.onEvent({ type: 'rejected', reason: r.reason });
     return r.ok;
@@ -333,6 +390,7 @@ export class CookSession {
     if (this.outFrom !== null && this.phase === 'filling' && !potOff) view.removed = Math.round(this.outFrom - this.startG);
     if (this.heating && this.phase === 'running') view.heating = true;
     if (potOff) view.potOff = true;
+    if (this.resumed) view.resumed = this.resumed;
     if (ms?.cup) view.cup = ms.cup;
     if (this.raiseByHand && this.phase === 'running' && ms?.ramp_to && this.st.speed < ms.ramp_to) view.raiseTo = ms.ramp_to;
     return view;
@@ -353,10 +411,17 @@ export class CookSession {
   }
   private say(code: AnnounceCode, params: Record<string, string | number> = {}): void { this.o.onEvent({ type: 'announce', code, params }); }
 
-  private enter(i: number, returned = false): void {
+  /** Neue Meldung vom Gerät merken. Was vor dem Fortsetzen im Topf war, zählt mit. */
+  private see(s: DeviceStatus): void {
+    this.st = this.offsetG ? { ...s, scaleG: s.scaleG + this.offsetG } : s;
+    if (this.st.connected && this.st.scaleG > POT_OFF_G) this.lastPotG = this.st.scaleG;
+  }
+
+  private enter(i: number, returned = false, resumed?: CookView['resumed']): void {
     if (!returned) this.remember();
     this.index = i;
     this.returned = returned;
+    this.resumed = resumed;
     this.factorBefore = this.factor;
     this.stableSince = null;
     this.advanceAt = null;
@@ -430,6 +495,10 @@ export class CookSession {
         }
         this.kind = 'machine';
         this.phase = 'ready';
+        if (resumed === 'program') {
+          this.say('check_device');
+          break;
+        }
         this.say('machine', { kind: step.type });
         if (step.cup) this.say(step.cup === 'on' ? 'cup_on' : 'cup_off');
       }
@@ -474,6 +543,7 @@ export class CookSession {
     }
     this.startG = this.contentG();
     this.returned = false;
+    this.resumed = undefined;
     let confirm: true | undefined;
     for (const c of cmds) {
       const r = await this.link.send(c);
@@ -544,12 +614,12 @@ export class CookSession {
   private handling = false;
 
   private onStatus(s: DeviceStatus): void {
-    this.st = s;
+    this.see(s);
     // Statusmeldungen, die während der eigenen Befehle eintreffen, nur merken.
     if (this.handling || this.index < 0 || this.phase === 'finished') return;
     this.handling = true;
     try {
-      this.react(s);
+      this.react(this.st);
     } finally {
       this.handling = false;
     }
@@ -558,6 +628,7 @@ export class CookSession {
 
   private react(s: DeviceStatus): void {
     const now = s.clockS;
+    if (this.resumed && this.kind !== 'machine' && Math.abs(this.contentG() - this.resumedG) > 5) this.resumed = undefined;
 
     if (this.kind !== 'machine' && this.target > 0) this.weigh(s);
     else if (((this.phase === 'armed' || this.phase === 'paused') && s.running)

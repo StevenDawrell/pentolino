@@ -1,5 +1,5 @@
 import { LIMITS, SCHEMA_ID, maxSpeed } from './limits';
-import { countsAsMass, peakMass } from './fill';
+import { countsAsMass, fillLevels } from './fill';
 import { UNITS, STEP_TYPES, WHERE, type Recipe, type Unit } from './types';
 
 export type IssueLevel = 'error' | 'warning';
@@ -21,10 +21,11 @@ export const ISSUE_CODES = [
   'ingredients.empty', 'ingredient.id.missing', 'ingredient.id.duplicate', 'ingredient.name.missing',
   'ingredient.amount.invalid', 'ingredient.unit.unknown', 'ingredient.base.multiple',
   'fill.exceeded', 'fill.high',
-  'steps.empty', 'step.type.unknown', 'step.ingredient.unknown', 'step.amount.invalid', 'step.where.invalid', 'step.percent.range', 'step.text.missing',
+  'values.missing', 'steps.empty', 'step.type.unknown', 'step.ingredient.unknown', 'step.amount.invalid', 'step.where.invalid', 'step.percent.range', 'step.text.missing',
   'step.time.range', 'step.temp.range', 'step.temp.forbidden', 'step.target.range', 'step.reduce.temp',
   'step.turbo.hot', 'step.turbo.time', 'step.speed.range', 'step.ramp.invalid', 'step.reverse.type',
-  'step.cup.invalid', 'step.speed.hot', 'step.speed.afterhot', 'step.speed.capped', 'step.time.fast', 'ingredient.unused', 'ingredient.partial',
+  'step.cup.invalid', 'step.speed.hot', 'step.speed.afterhot', 'step.speed.capped', 'step.time.fast',
+  'step.speed.full', 'step.knead.time', 'step.knead.pause', 'step.knead.flour', 'step.saute.limit', 'step.steam.water', 'ingredient.unused', 'ingredient.partial',
 ] as const;
 export type IssueCode = (typeof ISSUE_CODES)[number];
 
@@ -41,6 +42,9 @@ export interface ValidationResult {
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isInt = Number.isInteger;
 const inRange = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+
+/** Mehl in den Sprachen der App. „Mehligkochende Kartoffeln“ und Paniermehl zählen nicht. */
+const FLOUR = /(?<!panier)mehl(?!ig)|\bflour\b|\bfarine\b|\bfarina\b|\bharina\b/i;
 
 /**
  * Prüft ein Rezept vollständig, bevor irgendetwas ans Gerät geht.
@@ -83,6 +87,7 @@ export function validateRecipe(input: string | unknown): ValidationResult {
   // Zutaten
   const uses = new Map<string, number>();
   const masses = new Map<string, number>();
+  const flour = new Map<string, number>();
   const optional = new Set<string>();
   let bases = 0;
   if (!Array.isArray(r.ingredients) || r.ingredients.length === 0) {
@@ -105,13 +110,16 @@ export function validateRecipe(input: string | unknown): ValidationResult {
         err('ingredient.unit.unknown', `${p}.unit`, { unit: String(g.unit), allowed: UNITS.join(', ') });
       } else if (amountOk && countsAsMass(g.unit as Unit)) {
         masses.set(String(g.id), (masses.get(String(g.id)) ?? 0) + (g.amount as number));
+        if (FLOUR.test(String(g.name))) flour.set(String(g.id), g.amount as number);
       }
       if (g.unit === 'taste') optional.add(String(g.id));
       if (g.base === true) bases++;
     });
   }
   if (bases > 1) err('ingredient.base.multiple', 'ingredients');
-  const mass = peakMass(masses, Array.isArray(r.steps) ? r.steps : []);
+  const allSteps = Array.isArray(r.steps) ? r.steps : [];
+  const fill = fillLevels(masses, allSteps);
+  const mass = Math.max(...fill);
   if (mass > LIMITS.fillMaxG) err('fill.exceeded', 'ingredients', { mass: Math.round(mass), max: LIMITS.fillMaxG });
   else if (mass > LIMITS.fillWarnG) warn('fill.high', 'ingredients', { mass: Math.round(mass), max: LIMITS.fillMaxG });
 
@@ -122,6 +130,11 @@ export function validateRecipe(input: string | unknown): ValidationResult {
     err('steps.empty', 'steps');
   } else {
     let hot = false;
+    /** Füllstände nur für Mehl und nur für das, was unten im Topf ist (ohne Kocheinsatz). */
+    const flourAt = fillLevels(flour, allSteps);
+    const waterAt = fillLevels(masses, allSteps, 1, (where) => where === undefined);
+    /** Laufzeit anderer Schritte seit dem letzten Kneten. */
+    let sinceKnead = Infinity;
     r.steps.forEach((s: unknown, i: number) => {
       const p = `steps[${i}]`;
       if (!isObj(s) || !(STEP_TYPES as readonly unknown[]).includes(s.type)) {
@@ -192,6 +205,25 @@ export function validateRecipe(input: string | unknown): ValidationResult {
       if (top > cap && top <= LIMITS.hotSpeedMax) warn('step.speed.capped', `${p}.speed`, { speed: top, max: cap });
       if (top >= LIMITS.fastFromSpeed && typeof s.time_s === 'number' && s.time_s > LIMITS.fastTimeMaxS) {
         warn('step.time.fast', `${p}.time_s`, { from: LIMITS.fastFromSpeed, minutes: LIMITS.fastTimeMaxS / 60 });
+      }
+      const inside = Math.round(fill[i]!);
+      if ((type === 'turbo' || top >= LIMITS.speedMax) && inside > LIMITS.fullSpeedMaxG) {
+        warn('step.speed.full', `${p}.speed`, { speed: LIMITS.speedMax, mass: inside, max: LIMITS.fullSpeedMaxG });
+      }
+      const time = typeof s.time_s === 'number' ? s.time_s : 0;
+      if (type === 'knead') {
+        const g = Math.round(flourAt[i]!);
+        if (time > LIMITS.kneadMaxS) warn('step.knead.time', `${p}.time_s`, { max: LIMITS.kneadMaxS });
+        if (sinceKnead < LIMITS.kneadPauseS) warn('step.knead.pause', p, { minutes: LIMITS.kneadPauseS / 60 });
+        if (g > LIMITS.flourFirmMaxG) warn('step.knead.flour', p, { mass: g, firm: LIMITS.flourFirmMaxG, max: LIMITS.flourMaxG });
+      }
+      sinceKnead = type === 'knead' ? 0 : sinceKnead + time;
+      // Das Öl kommt zu den 500 g dazu, deshalb erst ab 10 % darüber.
+      if (type === 'saute' && (inside > LIMITS.sauteMaxG * 1.1 || time > LIMITS.sauteMaxS)) {
+        warn('step.saute.limit', p, { max: LIMITS.sauteMaxG, minutes: LIMITS.sauteMaxS / 60 });
+      }
+      if (type === 'steam' && waterAt[i]! < LIMITS.steamWaterMinG) {
+        warn('step.steam.water', p, { mass: Math.round(waterAt[i]!), min: LIMITS.steamWaterMinG });
       }
       if (typeof t === 'number' && t >= LIMITS.hotThresholdC) hot = true;
     });
