@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ### Neu
 
 - **Topf beim Wiegen:** füllt sich mit dem Gewicht und zeigt „noch 150 g“, „passt“ oder „zu viel“.
+- **3D-Bilder beim Kochen:** Vor jedem Programm zeigt eine kurze Animation den nächsten Handgriff, etwa Deckel zu, Messbecher ab oder die Start-Taste. Antippen hält sie an.
 - **Weiterkochen nach einer Unterbrechung:** Pentolino merkt sich Schritt und Mengen. Von selbst startet dabei nichts.
 - **Fortschritt und Endzeit:** alle Schritte auf einen Blick, dazu „fertig gegen 16:46“.
 - **Küchentimer** nebenher, bis zu sechs mit Namen, und **Signaltöne** für „passt“, „zu viel“ und „fertig“, abschaltbar.

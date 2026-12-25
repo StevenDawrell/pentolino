@@ -372,6 +372,12 @@ a.ghost{display:inline-flex;align-items:center;justify-content:center;color:inhe
 .get-item{display:grid;gap:8px}
 .inst{display:grid;gap:8px}.inst ol{margin:0;padding-left:20px;display:grid;gap:6px}.inst p{margin:0}
 
+/* Bild zum Handgriff am Gerät. Das Gerät ist schwarz, darum steht es im dunklen Design vor einer orangen Scheibe wie auf der Startseite. */
+.scene{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:100%;padding:0;border:0;border-radius:16px;background:none;color:var(--text2);font-weight:600;font-size:14px;cursor:pointer}
+.scene img{display:block;height:214px;max-width:100%;object-fit:contain;padding:6px 0;background:radial-gradient(circle at 50% 52%,var(--spot) 0 96px,transparent 97px)}
+.scene.small{flex-direction:row;gap:12px;padding:4px 16px 4px 10px;background:var(--hintbbg);color:var(--hintb);text-align:left}.scene.small img{height:76px;max-width:110px;padding:0;background:radial-gradient(circle,var(--spot) 0 37px,transparent 38px)}
+@media (max-height:560px) and (min-width:600px){.scene img{height:92px;background:radial-gradient(circle at 50% 52%,var(--spot) 0 42px,transparent 43px)}.scene.small img{height:52px;background:radial-gradient(circle,var(--spot) 0 25px,transparent 26px)}}
+
 /* Topf beim Wiegen: füllt sich mit dem Gewicht. Das Essen ist blass genug, damit die Schrift davor in jedem Design lesbar bleibt. */
 .pot{--food:var(--acc);position:relative;width:min(100%,300px);margin:4px auto;container-type:inline-size;scroll-margin:12px 0 100px} /* die Schrift wächst mit dem Topf */
 .pot svg{display:block;width:100%}

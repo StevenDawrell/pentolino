@@ -5,7 +5,7 @@ import { cspMeta } from './offline.ts';
 
 /**
  * Erzeugt zusätzlich `dist/pentolino.html`: eine einzelne Datei mit eingebettetem
- * JS, CSS und (lateinischen) Schriften. Die lässt sich per Doppelklick öffnen –
+ * JS, CSS, Bildern und (lateinischen) Schriften. Die lässt sich per Doppelklick öffnen –
  * Browser blockieren unter `file://` sonst das Nachladen von Modulen (CORS).
  * Die normale `index.html` bleibt für die Web-App unverändert.
  */
@@ -48,7 +48,12 @@ export function standalone(fileName = 'pentolino.html'): Plugin {
       for (const m of String(html.source).matchAll(/<script type="module"[^>]*src="\.\/(assets\/[^"]+\.js)"/g)) {
         const chunk = m[1] ? bundle[m[1]] : undefined;
         if (chunk && chunk.type === 'chunk') {
-          const code = chunk.code.replace(/\/\/# sourceMappingURL=.*$/m, '').replace(/<\/script/gi, '<\\/script');
+          const code = chunk.code.replace(/\/\/# sourceMappingURL=.*$/m, '')
+            // Bilder zu den Kochschritten: Neben einer einzelnen Datei liegt kein Ordner, aus dem sie kommen könnten.
+            .replace(/""\+new URL\((["'`])([^"'`]+\.webp)\1,import\.meta\.url\)\.href/g, (all, _q, name: string) => {
+              const data = assetData(`assets/${name}`);
+              return data ? `"data:image/webp;base64,${Buffer.from(data as Uint8Array).toString('base64')}"` : all;
+            }).replace(/<\/script/gi, '<\\/script');
           hashes.push(`'sha256-${createHash('sha256').update(code).digest('base64')}'`);
           scripts.push(`<script type="module">${code}</script>`);
         }
