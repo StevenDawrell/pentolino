@@ -35,6 +35,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - **Deckel und Messbecher** zählen auf der Waage nicht mehr mit. Bisher galt ein abgenommener Deckel als „herausgenommen“ oder als fehlender Topf, und beim Aufsetzen als Zutat.
 - Tara direkt nach dem Verbinden konnte ein falsches Gewicht zeigen.
 - Kneten startet nie länger als 1:30 min, auch bei schon gespeicherten Rezepten.
+- *Manuell*: Mit einer älteren Android-WebView fehlten die Balken in den Anzeigen.
 
 ## [0.8.1] - 2026-12-24
 

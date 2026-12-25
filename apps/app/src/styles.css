@@ -149,7 +149,7 @@ select{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--
 .m-ctl .ctl{display:flex;flex-direction:column;gap:10px;padding:14px 0;border-top:1px solid var(--div)}.m-ctl .ctl:first-child{border-top:0;padding-top:0}
 .presets{display:flex;flex-wrap:wrap;gap:8px}
 .g.pick{border:2px solid transparent;text-align:left;color:inherit;font:inherit;cursor:pointer;width:100%}
-.g .bar{display:block}
+.g .bar{display:block;align-self:stretch} /* ältere WebViews dehnen Inhalte in Knöpfen nicht, der Balken wäre 0 breit */
 .m-sim{margin-top:12px;padding:8px;border-radius:14px}
 /* Darstellung: Vorschaukacheln */
 .themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
