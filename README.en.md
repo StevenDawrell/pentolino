@@ -139,7 +139,7 @@ npm run build:android -w @pentolino/app && cd apps/app/android && ./gradlew asse
 
 ## Legal
 
-Pentolino is an independent free project, not affiliated with Lidl or the machine's manufacturer. *Monsieur Cuisine* is a trademark of its owner. Pentolino uses neither the Lidl cloud nor a Lidl account and only talks to your own machine. MIT licence.
+Pentolino is an independent free project, not affiliated with Lidl or the machine's manufacturer. *Monsieur Cuisine* is a trademark of its owner. Pentolino uses neither the Lidl cloud nor a Lidl account and only talks to your own machine. MIT licence. How your data is handled is explained in the [privacy notice](docs/PRIVACY.en.md).
 
 <div align="center">
 
