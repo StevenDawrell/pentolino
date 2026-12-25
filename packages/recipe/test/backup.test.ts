@@ -49,6 +49,37 @@ describe('Sicherung', () => {
   });
 });
 
+describe('Stern, zuletzt gekocht und eigene Änderungen', () => {
+  const marked = { ...entry('a', 'Eins', 5), favorite: true, cookedAt: 1000, edited: true };
+
+  it('stehen in der Sicherung', () => {
+    expect(readBackup(file([marked]))?.backup.recipes).toEqual([marked]);
+  });
+
+  it('fehlen in alten Sicherungen, dann bleibt alles, wie es ist', () => {
+    expect(readBackup(file([entry('a', 'Eins')]))?.backup.recipes).toEqual([entry('a', 'Eins')]);
+    const r = mergeLibrary([marked], [entry('a', 'Eins', 9, { servings: 2 })]);
+    expect(r).toMatchObject({ updated: 1, library: [{ favorite: true, cookedAt: 1000, recipe: { servings: 2 } }] });
+  });
+
+  it('lässt Unsinn aus einer veränderten Datei weg', () => {
+    const odd = { ...entry('a', 'Eins'), favorite: 'ja', cookedAt: 'gestern', edited: 1 } as unknown as BackupEntry;
+    expect(readBackup(file([odd]))?.backup.recipes).toEqual([entry('a', 'Eins')]);
+  });
+
+  it('kommen auch zu einem Rezept, das sonst gleich bleibt', () => {
+    const r = mergeLibrary([{ ...entry('a', 'Eins', 9), cookedAt: 2000 }], [marked]);
+    expect(r).toMatchObject({ added: 0, updated: 0, library: [{ favorite: true, cookedAt: 2000 }] });
+    expect(mergeLibrary(r.library, [marked]).library).toEqual(r.library);
+  });
+
+  it('ein umbenanntes Rezept wird nicht verdoppelt, die neuere Fassung gilt', () => {
+    const renamed = { ...entry('a', 'Neuer Name', 9), edited: true };
+    expect(mergeLibrary([renamed], [entry('a', 'Eins', 5)]).library.map((e) => e.recipe.title)).toEqual(['Neuer Name']);
+    expect(mergeLibrary([entry('a', 'Eins', 5)], [renamed]).library.map((e) => [e.recipe.title, e.edited])).toEqual([['Neuer Name', true]]);
+  });
+});
+
 describe('Einkaufsliste', () => {
   const r = (title: string, list: [string, number, Recipe['ingredients'][number]['unit']][]): Recipe =>
     ({ ...base, title, servings: 2, ingredients: list.map(([name, amount, unit], i) => ({ id: `i${i}`, name, amount, unit })) });
