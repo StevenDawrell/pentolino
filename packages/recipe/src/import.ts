@@ -1,5 +1,5 @@
 import { extractRecipeJson } from './ai';
-import { textToRecipe, type ImportNote } from './import-text';
+import { textToRecipe, type ImportNote, type TextImport } from './import-text';
 import { LIMITS, SCHEMA_ID } from './limits';
 import { fillMass, maxServings, scaleIngredients } from './scale';
 import { scaleSteps } from './scale-text';
@@ -33,8 +33,9 @@ export function importRecipes(input: string): ImportItem[] {
   const items = read(m ? input.replace(m[0], '') : input);
   // Nur bei genau einem Rezept ist klar, wozu die Adresse gehört.
   if (!m || items.length !== 1) return items;
-  const { json, notes, repaired } = items[0]!;
-  return [item({ ...JSON.parse(json) as Obj, source: m[1] }, notes, repaired)];
+  const { result, json, notes, repaired } = items[0]!;
+  const as = item({ ...JSON.parse(json) as Obj, source: m[1] }, notes, repaired);
+  return [result.errors[0]?.code === 'values.missing' ? { ...as, result } : as];
 }
 
 /** Lesezeichen und Android-App hängen die Adresse der Seite an, damit sich das Rezept später aktualisieren lässt. */
@@ -74,8 +75,10 @@ function fromJson(data: unknown, repaired: boolean): ImportItem[] {
 }
 
 /** Passt das Rezept nicht in den Topf, rechnet es auf so viele Portionen herunter, wie hineingehen. */
-function fit(recipe: Recipe, notes: ImportNote[]): ImportItem {
+function fit({ recipe, notes, noValues }: TextImport): ImportItem {
   const as = item(recipe, notes);
+  // Angenommene Werte wären geraten. Lieber sperren und sagen, wie es klappt.
+  if (noValues) return { ...as, notes: [], result: { ...as.result, ok: false, recipe: null, warnings: [], errors: [{ level: 'error', code: 'values.missing', path: '', params: { n: noValues } }] } };
   if (as.result.errors.length !== 1 || as.result.errors[0]!.code !== 'fill.exceeded') return as;
   const to = maxServings(recipe);
   if (to >= recipe.servings || fillMass(recipe, to) > LIMITS.fillMaxG) return as;
@@ -97,7 +100,7 @@ function fromText(text: string): ImportItem[] {
   const found = chunks.map(textToRecipe);
   if (!found.some(Boolean)) return [];
   // Unlesbare Teile zwischen echten Rezepten nicht verschweigen: Sie fallen durch die Prüfung.
-  return found.map((f, i) => (f ? fit(f.recipe, f.notes) : item({ schema: SCHEMA_ID, title: chunks[i]!.trim().split('\n')[0]!.slice(0, 120), servings: 1, ingredients: [], steps: [] })));
+  return found.map((f, i) => (f ? fit(f) : item({ schema: SCHEMA_ID, title: chunks[i]!.trim().split('\n')[0]!.slice(0, 120), servings: 1, ingredients: [], steps: [] })));
 }
 
 // ---------- schema.org und Webseiten ----------
@@ -125,7 +128,7 @@ function fromSchemaOrg(r: Obj): ImportItem[] {
   ].join('\n'));
   if (!t) return [];
   const source = typeof r.url === 'string' && /^https?:/.test(r.url) ? { source: r.url } : {};
-  return [fit({ ...t.recipe, ...source }, t.notes)];
+  return [fit({ ...t, recipe: { ...t.recipe, ...source } })];
 }
 
 function fromHtml(html: string): ImportItem[] {

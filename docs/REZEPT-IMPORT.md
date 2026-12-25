@@ -20,7 +20,9 @@ Deshalb gibt es zwei Wege:
   dann in Pentolino „Aus Zwischenablage“. Es öffnet die Ansicht „Schritte“ und kopiert den Text, sonst nichts.
 - **Android-App:** Seite im Browser teilen, Pentolino wählen, „Rezept übernehmen“ antippen. Mit ↻ in der Bibliothek lädt man sie neu.
 - **Datei teilen** (Android-App, Web-App auf Android): JSON, Text, Markdown oder HTML an Pentolino teilen. Eine Sicherung öffnet sich zum Laden.
-- **Von Hand:** alles markieren, kopieren, einfügen, **Prüfen**.
+- **Von Hand:** alles markieren, kopieren, einfügen, **Prüfen**. Auf monsieur-cuisine.com dabei in der voreingestellten Ansicht „Text“ bleiben:
+  In „Schritte“ lassen sich Zeit, Temperatur, Stufe und Gewicht nicht markieren. Fehlen sie, sperrt Pentolino das Rezept (`values.missing`)
+  und sagt, wie es geht. Lesezeichen und Android-App lesen „Schritte“ vollständig und sind am genauesten.
 
 ## Was der Textleser versteht ([`import-text.ts`](../packages/recipe/src/import-text.ts))
 
@@ -42,6 +44,8 @@ Deshalb gibt es zwei Wege:
 - „Die Stufe schrittweise auf Stufe 7 erhöhen“ wird zur Endstufe (`ramp_to`) des Programms daneben. Das Programm „Rampe“ nennt nur
   Intervalle: je Intervall 10 s und eine Stufe höher, 4 Intervalle sind Stufe 4–7, 6 sind Stufe 3–8.
 - „Varoma“ wird zu Dampfgaren, beim Einkochen, Dünsten und Anbraten zu 120 °C. Das steht als Hinweis dabei.
+- Bei Mengenspannen („80–100 g“) zählt der kleinere Wert, die Spanne steht bei der Zutat.
+- Ist die Seite für ein anderes Gerät (smart, connect, trend, plus), steht das als Hinweis dabei.
 - Kneten kürzt der Leser auf 90 s, so lange läuft das Programm am Compact. Beim Kochen gilt dieselbe Grenze auch für ältere Rezepte.
 - Halbe Stufen rundet er auf, mit Hitze oder im Linkslauf ab, mindestens auf Stufe 1.
 - Schritte mit Backofen, Pfanne, Herd, Grill oder Mikrowelle bleiben Handgriffe, außer im Satz steht eine Einstellung fürs Gerät.

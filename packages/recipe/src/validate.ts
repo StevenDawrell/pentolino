@@ -21,7 +21,7 @@ export const ISSUE_CODES = [
   'ingredients.empty', 'ingredient.id.missing', 'ingredient.id.duplicate', 'ingredient.name.missing',
   'ingredient.amount.invalid', 'ingredient.unit.unknown', 'ingredient.base.multiple',
   'fill.exceeded', 'fill.high',
-  'steps.empty', 'step.type.unknown', 'step.ingredient.unknown', 'step.amount.invalid', 'step.where.invalid', 'step.percent.range', 'step.text.missing',
+  'values.missing', 'steps.empty', 'step.type.unknown', 'step.ingredient.unknown', 'step.amount.invalid', 'step.where.invalid', 'step.percent.range', 'step.text.missing',
   'step.time.range', 'step.temp.range', 'step.temp.forbidden', 'step.target.range', 'step.reduce.temp',
   'step.turbo.hot', 'step.turbo.time', 'step.speed.range', 'step.ramp.invalid', 'step.reverse.type',
   'step.cup.invalid', 'step.speed.hot', 'step.speed.afterhot', 'step.speed.capped', 'step.time.fast',

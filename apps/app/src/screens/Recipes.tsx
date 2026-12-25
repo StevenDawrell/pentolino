@@ -161,10 +161,11 @@ export function ImportResult({ imp, onEdit }: { imp: ReturnType<typeof useImport
     <>
       {many && <p class="sub" role="status">{t('rec.found', { n: items.length, ok: cookable.length })}</p>}
       {items.map((item) => {
-        const { ok, recipe, warnings } = item.result;
+        const { ok, recipe, errors, warnings } = item.result;
         const edit = <button type="button" class="ghost small" onClick={() => onEdit(item.json)}>{t('rec.edit')}</button>;
         const take = ok && <button type="button" class={many ? 'go small' : 'go'} onClick={() => imp.take(item)}>{t('rec.take')}</button>;
-        const fix = (!ok || warnings.length > 0) && (
+        // Fehlende Werte kennt auch die KI nicht, sie würde sie erfinden.
+        const fix = (!ok || warnings.length > 0) && errors[0]?.code !== 'values.missing' && (
           <button type="button" class={many ? 'ghost small' : 'ghost'} onClick={() => void shareBrief(imp.fixBrief(item), 'pentolino-fix.txt', t('ai.shareText')).then((o) => (o === 'copied' || o === 'failed') && store.toast(t(o === 'copied' ? 'ai.copied' : 'ai.shareFail'), 6000))}>
             {t('rec.fixBrief')}
           </button>

@@ -126,6 +126,7 @@ describe('Import: feindliche und kaputte Eingaben', () => {
   it.each([
     ['offene Skripte', `<html>${'<script '.repeat(n)}`], ['offene Klammern', `<html>${'<'.repeat(n)}`], ['geschweifte Klammern', '{'.repeat(n)],
     ['Ziffern', method('1'.repeat(n))], ['Ziffernpaare', method('1 '.repeat(n))], ['ein langes Wort', method('a'.repeat(n))],
+    ['Mengen aus Ziffern', `T\nZutaten\n${'1'.repeat(n)}\nZubereitung\nX`], ['Spannen', `T\nZutaten\n${'1-'.repeat(n)} g\nZubereitung\nX`], ['Spannen mit Lücken', `T\nZutaten\nMehl ${'1 '.repeat(n)}\nZubereitung\nX`],
     ['Zeiten', method('1 Min, '.repeat(n / 5))], ['Bindewörter', method('1 Min bei '.repeat(n / 5))], ['Leerzeichen', method(`1 Min${' '.repeat(n)}bei`)], ['Stufen', method('Stufe 1'.repeat(n / 5))],
   ])('%s bremsen nicht', (_, input) => {
     const t = performance.now();
@@ -310,5 +311,71 @@ describe('Import: Thermomix-Schreibweise', () => {
 
   it('meldet Ruhezeiten, Backofen und Kühlschrank nicht als verloren', () => {
     expect(steps('Alles in den Topf geben. Den Teig 60 Minuten ruhen lassen. 30 Minuten im Backofen bei 200 °C backen. 2 Stunden kalt stellen.').notes).toEqual([]);
+  });
+});
+
+describe('Import: Ansicht „Schritte“, Sonderfälle', () => {
+  /** Ein Schritt steht auf der Seite mit Kurztitel, Text, Programm und Werten. */
+  const page = (steps: string[][], ingredients: string, top = '') => one([
+    'Testgericht', top, 'Schritte', 'Text', 'Schritte', ...steps.flatMap(([t, ...rest], i) => [String(i + 1), t!, ...rest]), 'Nährwerte', 'Zutaten', ingredients,
+  ].filter(Boolean).join('\n'));
+  const servings = '2 Portionen\n';
+
+  it('liest „Einfaches Kneten“ als Programm', () => {
+    const { recipe } = page([['100 g Mehl in den Mixbehälter geben.', 'Waage', '100g'], ['Einfaches Kneten', '1Min. 30Sek.']], `${servings}Mehl\n100 g`);
+    expect(recipe.steps).toMatchObject([{ type: 'weigh', ingredient: 'mehl' }, { type: 'knead', time_s: 90 }]);
+  });
+
+  it('gibt eine gewogene Zutat dem Schritt, der sie nennt', () => {
+    const { recipe } = page([['Das vorbereitete Gemüse in den Mixbehälter geben.'], ['300 g Gemüsebrühe dazugeben.', 'Waage', '300g']], `${servings}Gemüsebrühe\n300 g`);
+    expect(recipe.steps).toMatchObject([{ type: 'manual' }, { type: 'weigh', ingredient: 'gemuesebruehe' }]);
+  });
+
+  it('stellt Vorbereitetes daneben, aber nie etwas, das in den Topf kommt', () => {
+    const where = (steps: string[][]) => page(steps, `${servings}Schnittlauch\n15 g\nWasser\n500 g`).recipe.steps.find((s) => s.type === 'weigh' && s.ingredient === 'schnittlauch');
+    const cut = ['15 g Schnittlauch waschen und fein schneiden.', 'Waage', '15g'];
+    const water = ['500 g Wasser.', 'Waage', '500g'];
+    expect(where([water, cut, ['Mit Schnittlauch bestreuen.']])).toMatchObject({ where: 'aside' });
+    expect(where([water, cut, ['Schnittlauch in den Mixbehälter geben.']])).not.toHaveProperty('where');
+    expect(where([water, cut, ['Alles in den Mixbehälter geben.']])).not.toHaveProperty('where');
+    expect(page([water, cut, ['Servieren.']], `${servings}Schnittlauch\n15 g\nWasser\n500 g`).recipe.steps[0]).not.toHaveProperty('where');
+  });
+
+  it('nimmt bei Mengenspannen den kleineren Wert und merkt sich die Spanne', () => {
+    const { recipe } = page([['Butter in den Mixbehälter geben.'], ['Servieren.']], `${servings}Butter\n5-10 g\n2-3 Kartoffeln\n80 bis 100 g Mehl\nDinkelmehl Type 630 - 700 g`);
+    expect(recipe.ingredients).toMatchObject([
+      { name: 'Butter', amount: 5, unit: 'g', note: '5–10' }, { name: 'Kartoffeln', amount: 2, note: '2–3' }, { name: 'Mehl', amount: 80, note: '80–100' },
+      { amount: 700, unit: 'g' },
+    ]);
+  });
+
+  it('erfindet aus „jeweils 1 Stück“ keine Zutat und zählt „1 Stück“ als Portion', () => {
+    const { recipe, item } = page([['200 g Tofu in den Mixbehälter geben.', 'Waage', '200g'], ['Jeweils 1 Stück Räucherware auf den Teller geben.']], '1 Stück\nTofu\n200 g');
+    expect(recipe).toMatchObject({ servings: 1, ingredients: [{ name: 'Tofu' }] });
+    expect(item.notes).toEqual([]);
+  });
+
+  it('sagt, wenn das Rezept für ein anderes Gerät ist', () => {
+    const steps = [['500 g Wasser in den Mixbehälter geben.', 'Waage', '500g'], ['Manuelles Kochen', '100℃', '10Min.', '1']];
+    const notes = (top: string) => page(steps, `${servings}Wasser\n500 g`, top).item.notes;
+    expect(notes('MC smart')).toEqual([{ code: 'other_device', params: { device: 'smart' } }]);
+    expect(notes('MC smart\nMC compact')).toEqual([]);
+  });
+
+  it('sperrt ein Rezept, dessen Werte beim Kopieren verloren gingen', () => {
+    const raw = 'Testgericht\nSchritte\n1\nWasser in den Mixbehälter geben.\nWaage\n2\nManuelles Kochen\n3\nAnbraten\nZutaten\n2 Portionen\nWasser\n500 g';
+    for (const text of [raw, `${raw}\nQuelle: https://example.org/r`]) {
+      const [item] = importRecipes(text);
+      expect(item).toMatchObject({ notes: [], result: { ok: false, recipe: null, errors: [{ code: 'values.missing', params: { n: 2 } }] } });
+    }
+    // Fehlt nur ein Wert, bleibt es beim Hinweis.
+    expect(importRecipes(raw.replace('Manuelles Kochen', 'Manuelles Kochen\n100℃\n10Min.\n1'))[0]!.result.ok).toBe(true);
+  });
+
+  it('liest in der Ansicht „Text“ Tasten und Werte mit Bindewörtern', () => {
+    const last = (method: string) => one(text('300 g Mehl\n20 g Öl', method)).recipe.steps.at(-1);
+    expect(last('Alles in den Mixbehälter geben und mit der Teigknet-Taste verkneten.')).toMatchObject({ type: 'knead' });
+    expect(last('Öl mit der Anbrat-Taste bei 120 °C für 6 Minuten anbraten.')).toMatchObject({ type: 'saute', temp_c: 120, time_s: 360, speed: 1 });
+    expect(last('Alles auf Stufe 5 für 10 Sekunden zerkleinern.')).toMatchObject({ type: 'chop', speed: 5, time_s: 10 });
   });
 });
