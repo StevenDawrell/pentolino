@@ -427,6 +427,7 @@ export const de = {
   'import.unread': 'Nicht als Geräteschritt gelesen: {n}-mal Zeit, Temperatur oder Stufe, zuerst „{text}“. Bitte vor dem Kochen ergänzen.',
   'import.fahrenheit': '{from} °F sind als {to} °C übernommen.',
   'import.volume': 'Nicht umgerechnet: {n}-mal ein Maß ohne festes Gewicht, zum Beispiel „{unit}“. Solche Mengen zählen nicht zur Füllmenge. Bitte selbst abmessen.',
+  'import.program': 'Das Programm „{name}“ ist nicht bekannt. Seine Werte sind als „{type}“ übernommen, bitte prüfen.',
   'import.other_device': 'Das Rezept ist für den Monsieur Cuisine {device}. Mengen und Stufen können für den Compact zu groß sein.',
   'import.no_title': 'Kein Titel erkannt.',
 

@@ -428,6 +428,7 @@ export const en: Messages = {
   'import.unread': 'Not read as machine steps: time, temperature or speed in {n} place(s), first “{text}”. Please add them before cooking.',
   'import.fahrenheit': '{from} °F was taken over as {to} °C.',
   'import.volume': 'Not converted: {n} amount(s) in a measure without a fixed weight, such as “{unit}”. They do not count towards the fill level. Please measure them yourself.',
+  'import.program': 'The programme “{name}” is not known. Its values were taken over as “{type}”, please check.',
   'import.other_device': 'This recipe is for the Monsieur Cuisine {device}. Amounts and speeds may be too high for the Compact.',
   'import.no_title': 'No title found.',
 

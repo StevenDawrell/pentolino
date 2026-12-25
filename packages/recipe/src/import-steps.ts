@@ -43,7 +43,7 @@ const amountRules = once((lang: Foreign) => {
     count: new RegExp(`^(?:${w.counts})$`),
     only: new RegExp(`^(?:${NUM}\\s?[-–]\\s?)?(${NUM})(?:${measured})?$`),
     first: new RegExp(`^(${NUM})(?:${measured}|(?=[\\s(]))\\s?(.*)$`),
-    last: new RegExp(`^(.*?[a-z)][^\\d]{0,3}?)[\\s:–-]{1,3}(${NUM})(?:${measured})?$`),
+    last: new RegExp(`^(.*?[a-z)](?:\\s\\d{2,4}(?=\\s\\d+\\s?k?g\\b))?)[\\s:–-]{1,3}(${NUM})(?:${measured})?$`), // „farina 00 200 g“
     times: new RegExp(`^(\\d{1,2})\\s?[x×*]\\s?(${NUM})\\s?(${unit})${END}\\s?`),
     poundOunce: /^(\d{1,3})\s?(?:lbs?|pounds?)\.?\s(\d{1,2})\s?(?:oz|ounces?)(?![a-z])\.?/,
     alternative: new RegExp(`^[(/|]\\s?${ABOUT}(${NUM})\\s?(${unit})${END}\\s?\\)?\\s?`),
@@ -102,6 +102,12 @@ export const ingredientSyntax = once((lang: Foreign): IngredientSyntax => {
     parse: (line, group) => parseLine(lang, r, line, group),
   };
 });
+
+/** Das Wort mit seinen Akzenten: „boite“ → „boîte“. */
+const original = (line: string, word: string): string => {
+  const at = fold(line).indexOf(word);
+  return at < 0 ? word : line.slice(at, at + word.length);
+};
 
 function parseLine(lang: Foreign, r: AmountRules, raw: string, group: string): DraftIngredient {
   let s = raw.replace(/^[-•*·▢☐□–]\s*/, '').slice(0, LINE_MAX);
@@ -164,31 +170,32 @@ function parseLine(lang: Foreign, r: AmountRules, raw: string, group: string): D
   const found = unitOf(r, unitWord);
   let unit = found.unit;
   mult = found.mult;
-  label = found.label;
+  label = found.label && original(s, found.label);
   const shown = first && amount ? s.slice(0, s.length - first[5]!.length).trim() : last ? s.slice(last[1]!.length).replace(/^[\s:–-]+/, '') : '';
 
   // „1 cup (250 ml)“, „8 oz/225 g“: Steht das Gewicht dabei, muss niemand umrechnen.
   const other = first && amount ? r.alternative.exec(fold(name)) : null;
   if (other) {
     const alt = unitOf(r, other[2]);
-    const single = !label || amount === 1 || r.w.volumes.test(label); // „2 cans (400 g)“: je Dose oder zusammen?
-    const metric = countsAsMass(alt.unit) && Number.isInteger(alt.mult);
-    if (metric && (!countsAsMass(unit) || !Number.isInteger(mult)) && single) {
-      hints.push(shown);
+    // „2 (400 g) cans“ sind zwei zu je 400 g. Bei „2 cans (400 g)“ bleibt offen, ob je Dose oder zusammen.
+    const each = !label && !countsAsMass(unit) && r.pack.test(fold(name.slice(other[0].length)));
+    const clear = each || amount === 1 || countsAsMass(unit) || (label !== undefined && r.w.volumes.test(fold(label)));
+    if (clear && countsAsMass(alt.unit) && (!countsAsMass(unit) || (!Number.isInteger(mult) && Number.isInteger(alt.mult)))) {
+      hints.push(each ? name.slice(0, other[0].length).replace(/[()]/g, '').trim() : shown);
+      amount = numberIn(lang, other[1]!, other[2], r) * (each ? amount : 1);
       ({ unit, mult, label } = { ...alt, label: undefined });
-      amount = numberIn(lang, other[1]!, other[2], r);
       name = name.slice(other[0].length);
     } else if (countsAsMass(unit) && countsAsMass(alt.unit)) {
       hints.push(name.slice(0, other[0].length).replace(/[()/|]/g, '').trim());
       name = name.slice(other[0].length);
     }
   }
-  if (!Number.isInteger(mult) && !both && !hints.includes(shown)) hints.push(shown);
+  if (!Number.isInteger(mult) && !both && !hints.some((h) => h.includes(shown) || shown.includes(h))) hints.push(shown);
   // „400 g tin tomatoes“, „1 (400 g) can tomatoes“, „quelques brins de persil“
   if (!label) {
     const pack = r.pack.exec(fold(name));
     if (pack && name.length > pack[0].length && (lang === 'en' ? !!amount && countsAsMass(unit) : !amount)) {
-      label = pack[1];
+      label = original(name, pack[1]!);
       name = name.slice(pack[0].length);
     }
   }
@@ -209,7 +216,7 @@ export function volumeWords(lang: Foreign, ings: DraftIngredient[]): string[] {
   const { volumes } = AMOUNT[lang];
   return ings.flatMap((g) => {
     const label = g.unit === 'pc' ? /\(([^()]+)\)$/.exec(g.name)?.[1] : undefined;
-    return label && volumes.test(label) ? [label] : [];
+    return label && volumes.test(fold(label)) ? [label] : [];
   });
 }
 
@@ -227,7 +234,7 @@ const settingRules = once((lang: Foreign) => {
   const num = `(?:(?:${NUM}\\s?(?:-|–|${w.to})\\s?)?${NUM}|(?:${w.one})(?=\\s|(?<=')))`;
   const small = `(?:${w.min}|${w.sec})(?![a-z])`;
   const single = `${num}\\s?${time}\\.?`;
-  const minutes = `(?:${single}(?:\\s?(?:and\\s|et\\s|e\\s|y\\s)?${NUM}\\s?${small}\\.?)?|\\d{1,2}\\s?h\\s?[0-5]\\d(?![\\d°])|\\d{1,2}:[0-5]\\d\\s?(?:${w.min})(?![a-z])\\.?|${w.halfHour}${w.primes ? `|\\d{1,3}\\s?(?:''|")|\\d{1,3}\\s?'(?![a-z'])` : ''})`;
+  const minutes = `(?:\\d{1,2}\\s?h\\s?[0-5]\\d(?!\\d|\\s?(?:°|[a-z]))|${single}(?:\\s?(?:and\\s|et\\s|e\\s|y\\s)?${NUM}\\s?${small}\\.?)?|\\d{1,2}:[0-5]\\d\\s?(?:${w.min})(?![a-z])\\.?|${w.halfHour}${w.primes ? `|\\d{1,3}\\s?(?:''|")|\\d{1,3}\\s?'(?![a-z'])` : ''})`;
   const bare = lang === 'en';
   const celsius = `\\d{2,3}\\s?(?:°\\s?c(?![a-z])|℃|°(?!\\s?f(?![a-z]))|(?:${w.degrees})(?![a-z])(?!\\s?f))${bare ? '|\\d{2,3}c(?![a-z])' : ''}`;
   const fahrenheit = `\\d{2,3}\\s?(?:°\\s?f|℉|(?:degrees?|degres|gradi|grados)\\sf(?:ahrenheit)?)(?![a-z])${bare ? '|\\d{3}f(?![a-z])' : ''}`;
@@ -450,7 +457,10 @@ class Finder {
   constructor(private readonly r: StepRules, ings: readonly DraftIngredient[]) { ings.forEach((g) => { this.add(g); }); }
 
   add(g: DraftIngredient): void {
-    for (const key of keysOf(g, this.r)) for (const s of new Set([key.head, ...key.alone])) this.byStem.set(s, [...(this.byStem.get(s) ?? []), key]);
+    for (const key of keysOf(g, this.r)) for (const s of new Set([key.head, ...key.alone])) {
+      const list = this.byStem.get(s);
+      if (list) list.push(key); else this.byStem.set(s, [key]);
+    }
   }
 
   mentions(text: string): Mention[] {
@@ -605,7 +615,7 @@ export function readSteps(body: string[], tools: StepTools): StepsRead {
       if (g && picked.has(g)) continue;
       let part = g && told && sameUnit(told.unit, g.unit) && told.amount < g.amount ? told.amount : undefined;
       const share = w.fractions.find(([rx]) => rx.test(before))?.[1];
-      if (share && !told) {
+      if (share && !(g && told && sameUnit(told.unit, g.unit))) {
         g ??= m.hits.find((x) => x.unit !== 'taste' && x.usedAmount + x.amount * share <= x.amount * 1.01 && !picked.has(x));
         if (g && g.unit !== 'taste') part = Math.round(g.amount * share * 1000) / 1000;
       }
@@ -753,6 +763,8 @@ export function readSteps(body: string[], tools: StepTools): StepsRead {
         if (b.program === 'turbo') set.time ??= secondsIn(fold(b.text), r.settings) || 1;
         for (const s of sentences) readSentence(s, { set });
         pushMachine(set, b.text || b.title, fold(b.title), fold(b.text), fold(b.text));
+        const done = steps.at(-1)!;
+        if (b.unknown) note('program', { name: b.unknown, type: done.type });
       } else if (lost) {
         const text = [b.text, b.values.join(' · ')].filter(Boolean).join(' – ');
         pushManual(text, false);
@@ -842,7 +854,7 @@ export function splitTips(lang: Foreign, lines: string[]): { body: string[]; tip
 
 // ---------- Ansicht „Schritte“ ----------
 
-interface Block { title: string; text: string; values: string[]; set: Settings; weight?: number; program?: string; manual?: boolean }
+interface Block { title: string; text: string; values: string[]; set: Settings; weight?: number; program?: string; manual?: boolean; /** Zeile vor den Werten, die ein unbekanntes Programm nennt. */ unknown?: string }
 
 /** Werte in eigenen Zeilen: `100℃`, `10Min.`, `4`, `250g`. Zahlen und Zeichen brauchen keine Übersetzung. */
 const valueRules = once((lang: Foreign) => {
@@ -880,6 +892,8 @@ function blocksIn(body: string[], r: StepRules): Block[] | null {
     const temp = v.temp.exec(l);
     const weight = v.weight.exec(l);
     const program = l.length < 40 ? w.programs.find(([rx]) => rx.test(l))?.[1] : undefined;
+    const above = body[i - 1];
+    if ((temp ?? (l.length < 40 && v.time.test(l))) && !b.values.length && !b.program && !b.manual && b.text && above !== b.text && body.lastIndexOf(b.text, i) < i - 1) b.unknown = above;
     if (temp) b.set.temp = Number(temp[1]) || undefined; // 0 ℃ = ohne Heizen
     else if (l.length < 40 && v.time.test(l)) b.set.time = (b.set.time ?? 0) + secondsIn(l, settings);
     else if (weight) b.weight = parseNumber(weight[1]!);

@@ -428,6 +428,7 @@ export const es: Messages = {
   'import.unread': 'Sin leer como pasos del aparato: tiempo, temperatura o velocidad en {n} sitio(s), el primero «{text}». Complétalos antes de cocinar.',
   'import.fahrenheit': '{from} °F se han tomado como {to} °C.',
   'import.volume': 'Sin convertir: {n} cantidad(es) en una medida sin peso fijo, por ejemplo «{unit}». No cuentan para el llenado del vaso. Mídelas tú.',
+  'import.program': 'El programa «{name}» no se conoce. Sus valores se han tomado como «{type}», compruébalos.',
   'import.other_device': 'La receta es para el Monsieur Cuisine {device}. Las cantidades y velocidades pueden ser demasiado altas para el Compact.',
   'import.no_title': 'No se ha encontrado el título.',
 

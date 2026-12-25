@@ -5,7 +5,7 @@ import type { MachineStep, Step, Unit, Where } from './types';
 
 export const IMPORT_NOTE_CODES = [
   'steam_time', 'time', 'split', 'extra', 'no_servings', 'servings_capped', 'no_title', 'fill_reduced', 'varoma', 'knead_time', 'speed_rounded', 'unread', 'other_device',
-  'fahrenheit', 'volume',
+  'fahrenheit', 'volume', 'program',
 ] as const;
 export type ImportNoteCode = (typeof IMPORT_NOTE_CODES)[number];
 /** Hinweis zur Umwandlung, ohne fertigen Text (wie `Issue`). */
