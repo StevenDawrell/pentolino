@@ -1,7 +1,6 @@
 import type { Messages } from './de';
 
 export const fr: Messages = {
-  'app.tagline': 'L’écran de ton Monsieur Cuisine compact',
   'nav.cook': 'Cuisiner',
   'nav.manual': 'Manuel',
   'nav.recipes': 'Recettes',
@@ -16,9 +15,9 @@ export const fr: Messages = {
   'conn.wlan': 'Wi-Fi',
   'conn.off': 'Non connecté',
 
-  'home.title': 'On cuisine quoi ?',
   'home.suggestion': 'Suggestion du jour',
-  'home.meta': '{min} min · {servings} portions · {steps} étapes',
+  'home.servings': '{n} portions',
+  'home.steps': '{n} étapes',
   'home.cook': 'Cuisiner',
   'home.quick': 'Rapide',
   'home.quick.ai': 'Cuisiner avec ce qu’il y a au frigo',
@@ -170,7 +169,7 @@ export const fr: Messages = {
   'set.theme.dark': 'Sombre',
   'set.theme.salbei': 'Coquille d’œuf et sauge',
   'set.theme.markt': 'Bleu marché',
-  'set.theme.apri': 'Abricot',
+  'set.theme.apri': 'Potiron',
   'set.voice': 'Annonces vocales',
   'set.salt': 'Préférence de sel',
   'dev.log': 'Journal',
@@ -481,7 +480,6 @@ export const fr: Messages = {
   'err.dry': 'HHHH : pas assez d’eau dans le bol. Ajoute de l’eau, puis appuie sur Start sur l’appareil.',
   'err.fault': 'L’appareil signale une panne. Regarde son écran.',
   'home.quick.connect': 'Connecter ton Compact',
-  'home.quick.connectSub': 'Par Bluetooth. Maintiens d’abord la touche Menu de l’appareil 3 secondes, jusqu’au clignotement bleu.',
   'conn.connecting': 'Connexion …',
   'conn.ready': 'Connecté à {name}.',
   'guide.title': 'Connecter ton Compact',
