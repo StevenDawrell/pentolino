@@ -87,8 +87,8 @@ crashed() {
 ok=0
 # Hängt sich im Emulator eine andere App auf, soll ihr Fehlerfenster nicht über Pentolino liegen.
 adb shell settings put global hide_error_dialogs 1
-# Ohne Grafikchip stürzt der Emulator beim Anlegen von WebGL manchmal ganz ab. Die App zeigt dann Standbilder, 3D prüft dieser Test nicht.
-adb shell "echo '_ --disable-3d-apis' > /data/local/tmp/webview-command-line && chmod 644 /data/local/tmp/webview-command-line"
+# Ohne Grafikchip stürzt der Emulator beim Zeichnen mancher Seiten ab. Die WebView zeichnet hier deshalb mit dem Prozessor.
+adb shell "echo '_ --disable-gpu-rasterization' > /data/local/tmp/webview-command-line && chmod 644 /data/local/tmp/webview-command-line"
 adb install -r pentolino.apk
 if [ "$1" = tv ]; then
   # Der Einrichtungsassistent eines frischen Fernsehers würde sich sonst davorlegen.
