@@ -20,13 +20,15 @@ Geführt kochen mit Waage und Sprachansagen. Per Bluetooth direkt zum Gerät, oh
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/desktop-dark.png">
-  <img src="docs/media/desktop-apri.png" width="820" alt="Geführtes Kochen am Laptop: Der Ring zeigt 350 von 500 g Hokkaido, rechts stehen die nächsten Schritte">
+  <img src="docs/media/desktop-apri.png" width="820" alt="Geführtes Kochen am Laptop: Der Compact in 3D füllt sich, noch 150 von 500 g Hokkaido, rechts stehen die nächsten Schritte">
 </picture>
 
 </div>
 
 > [!NOTE]
 > **Testversion.** Verbinden, Wiegen, Heizen, Turbo, Pause, Stopp und ein ganzes Rezept sind am echten Gerät geprüft. Bleib beim Kochen beim Gerät.
+>
+> Bilder und Beschreibung zeigen schon die kommende Version 0.9.0. Zum Herunterladen gibt es bisher 0.8.1.
 
 ## Loslegen
 
@@ -38,9 +40,10 @@ Jeden Maschinenschritt startest du mit der blinkenden Start-Taste am Gerät. Ohn
 
 <table>
   <tr>
-    <td width="33%" align="center" valign="top"><img src="docs/media/phone-connect.png" width="100%" alt="Verbindungshilfe: vier Schritte mit den Tasten am Gerät"><br><sub><b>Verbinden</b><br>Die App zeigt, welche Taste dran ist</sub></td>
-    <td width="33%" align="center" valign="top"><img src="docs/media/phone-overview.png" width="100%" alt="Übersicht der Kürbis-Ingwer-Suppe mit Portionen und Zutaten"><br><sub><b>Rezept öffnen</b><br>Portionen wählen, Zutaten bereitstellen</sub></td>
-    <td width="33%" align="center" valign="top"><img src="docs/media/phone-weigh.png" width="100%" alt="Abwiegen am Handy: 350 von 500 g Hokkaido"><br><sub><b>Einfüllen</b><br>Der Ring füllt sich mit der Waage</sub></td>
+    <td width="25%" align="center" valign="top"><img src="docs/media/phone-connect.png" width="100%" alt="Verbindungshilfe: vier Schritte mit den Tasten am Gerät"><br><sub><b>Verbinden</b><br>Die App zeigt, welche Taste dran ist</sub></td>
+    <td width="25%" align="center" valign="top"><img src="docs/media/phone-home.png" width="100%" alt="Startseite: der Compact groß in 3D, daneben der Vorschlag für heute"><br><sub><b>Aussuchen</b><br>Rezept wählen und loskochen</sub></td>
+    <td width="25%" align="center" valign="top"><img src="docs/media/phone-weigh.png" width="100%" alt="Abwiegen am Handy: Der Topf füllt sich, noch 150 von 500 g Hokkaido"><br><sub><b>Einfüllen</b><br>Der Topf füllt sich mit der Waage</sub></td>
+    <td width="25%" align="center" valign="top"><img src="docs/media/phone-grip.png" width="100%" alt="Vor dem Zerkleinern zeigt das 3D-Gerät das Messer im Topf"><br><sub><b>Starten</b><br>Dein Compact zeigt, was gleich passiert</sub></td>
   </tr>
 </table>
 
@@ -88,7 +91,7 @@ Beim ersten Start richtet sich Pentolino nach deinem System: Dunkel oder Kürbis
     <td width="25%" align="center" valign="top"><img src="docs/media/phone-shop.png" width="100%" alt="Einkaufsliste mit abgehakten Zutaten"><br><sub><b>Einkauf</b></sub></td>
     <td width="25%" align="center" valign="top"><img src="docs/media/phone-ai.png" width="100%" alt="KI-Koch: Wunsch, Vorrat und Stil wählen"><br><sub><b>KI-Koch</b></sub></td>
     <td width="25%" align="center" valign="top"><img src="docs/media/phone-import-errors.png" width="100%" alt="Fehlerhaftes Rezept mit verständlichen Meldungen"><br><sub><b>Prüfung</b></sub></td>
-    <td width="25%" align="center" valign="top"><img src="docs/media/phone-manual.png" width="100%" alt="Manuelle Steuerung: 70 °C, Ziel 90 °C, Stufe 2"><br><sub><b>Manuell</b></sub></td>
+    <td width="25%" align="center" valign="top"><img src="docs/media/phone-manual.png" width="100%" alt="Selbst steuern: Zum Vorspülen fehlen laut Waage noch 500 ml Wasser"><br><sub><b>Manuell</b></sub></td>
   </tr>
 </table>
 
@@ -97,13 +100,17 @@ Beim ersten Start richtet sich Pentolino nach deinem System: Dunkel oder Kürbis
 ### 🍲 Kochen, ohne zu tippen
 Die App sagt, was als Nächstes in den Topf kommt. Du füllst ein, die Waage zählt mit, und sobald sie ruhig steht, geht es von selbst weiter. Ist zu viel drin, warnt die App und wartet.
 
+- **Dein Compact in 3D:** Beim Wiegen siehst du, wie sich der Topf füllt, vor jedem Programm den nächsten Handgriff. Der Deckel zählt auf der Waage nicht mit.
+- **Alles im Blick:** alle Schritte als Leiste, dazu „fertig gegen 16:46“.
+- **Unterbrochen?** Pentolino merkt sich Schritt und Mengen und macht dort weiter. Von selbst startet nichts.
+- **Küchentimer und Töne:** bis zu sechs Timer nebenher, Signale für „passt“, „zu viel“ und „fertig“.
 - **Dein Tempo:** „Automatisch weiter“ lässt sich beim Kochen ausschalten, und „Zurück“ führt zum vorigen Schritt.
+- **Finden und ändern:** Suche auch mit Tippfehlern, Sterne, Filter nach Dauer. Rezepte bearbeitest du oder legst eigene an, ganz ohne Code.
 - **Einkaufsliste:** zählt die Zutaten mehrerer Rezepte zusammen.
 - **Sichern und übertragen:** alles in einer Datei, die auf Handy, Tablet und PC passt.
 - **Portionen umrechnen:** Mengen, Texte und Zielgewichte wandern mit.
 - **Zu viel erwischt?** Weicht die Hauptzutat ab, passt Pentolino die übrigen Zutaten an.
 - **Einkochen nach Gewicht:** Schluss ist, wenn genug verdampft ist, nicht wenn die Uhr abläuft.
-- **Dein Compact in 3D:** Beim Wiegen siehst du, wie sich der Topf füllt, vor jedem Programm den nächsten Handgriff.
 - **Würzen in Prozent:** Salz passt zur Menge, die wirklich im Topf ist.
 - **Lernt mit:** Ein Tipp auf „zu dünn“ oder „zu salzig“, und das nächste Mal wird besser.
 
@@ -119,15 +126,15 @@ Pentolino behält das Gerät im Blick, auch wenn du etwas anderes machst.
 Gemeldet wird, was dich braucht: der nächste Schritt, das Ende der Zeit, eine Störung oder eine verlorene Verbindung. Abschalten lässt es sich unter *Einstellungen → Allgemein*.
 
 ### 📋 Rezepte aus dem Netz
-Rezepttext kopieren, einfügen, fertig. Pentolino erkennt Zutaten, Mengen, Zeiten, Temperaturen und Stufen und macht daraus geführte Schritte. In der Android-App (APK) teilst du die Seite einfach an Pentolino, am PC kopiert ein Lesezeichen sie mit einem Klick. [So funktioniert der Import](docs/REZEPT-IMPORT.md)
+Rezepttext kopieren, einfügen, fertig, auf Deutsch, Englisch, Französisch, Italienisch oder Spanisch. Pentolino erkennt Zutaten, Mengen, Zeiten, Temperaturen und Stufen und macht daraus geführte Schritte. Was sich nicht übernehmen ließ, sagt es dir. In der Android-App (APK) teilst du die Seite einfach an Pentolino, am PC kopiert ein Lesezeichen sie mit einem Klick. [So funktioniert der Import](docs/REZEPT-IMPORT.md)
 
 ### ✨ Rezepte von deiner eigenen KI
-Sag, worauf du Lust hast und was im Haus ist. Pentolino schreibt daraus einen Auftrag für ChatGPT, Claude, Gemini oder eine andere KI. Die Antwort fügst du wieder ein, ganz ohne API-Schlüssel.
+Sag, worauf du Lust hast und was im Haus ist. Pentolino schreibt daraus einen Auftrag für ChatGPT, Claude, Gemini oder eine andere KI. Die Antwort fügst du wieder ein, ganz ohne API-Schlüssel. Die KI kann auch ein vorhandenes Rezept umschreiben oder eins vom Foto ablesen. Allergien, Ernährung und der Dampfgaraufsatz stehen mit im Auftrag, wenn du sie angibst.
 
 Jedes Rezept wird vor dem Kochen geprüft: Gerätegrenzen, Füllmenge, Spritzschutz. Bei Fehlern baut Pentolino einen Korrektur-Auftrag für die KI.
 
 ### 🎛️ Selbst steuern
-Temperatur, Zeit, Stufe, Linkslauf und Waage mit Tara. Die Grenzen des Geräts sind eingebaut: mit Temperatur oder Linkslauf höchstens Stufe 3, ab Stufe 7 höchstens 10 Minuten. Störungen wie E03 erklärt die App im Klartext.
+Temperatur, Zeit, Stufe, Linkslauf und Waage mit Tara, dazu Schnellprogramme vom Zwiebelhacken bis zum Vorspülen. Fehlt noch Wasser oder eine Zutat, sagt Pentolino das vor dem Start. Die Grenzen des Geräts sind eingebaut: mit Temperatur oder Linkslauf höchstens Stufe 3, ab Stufe 7 höchstens 10 Minuten. Störungen wie E03 erklärt die App im Klartext.
 
 ### 🌍 Fünf Sprachen
 Deutsch, Französisch, Italienisch, Spanisch und Englisch, mit regionalen Varianten wie „ss“ statt „ß“ in der Schweiz. Das gilt auch für die Ansagen.
@@ -141,6 +148,7 @@ Deutsch, Französisch, Italienisch, Spanisch und Englisch, mit regionalen Varian
 | Start | ✅ Werte aus der App, Bestätigung am Gerät |
 | Turbo | ✅ Taste am Gerät halten, die App erkennt es |
 | Heizen und ganzes Rezept am Gerät | ✅ am echten Gerät geprüft |
+| Waage ohne Deckel und Messbecher | 🟡 in der Demo geprüft, mit echtem Gerät noch nicht |
 | Restzeit, Meldungen und Ansagen bei gesperrtem Handy | 🟡 im Emulator bei ausgeschaltetem Bildschirm geprüft, mit echtem Gerät noch nicht |
 | Werte im laufenden Betrieb ändern | ⬜ nur am Gerät möglich, am echten Gerät geprüft |
 | WLAN des Geräts per Bluetooth ändern und entfernen | ✅ am echten Gerät geprüft |
