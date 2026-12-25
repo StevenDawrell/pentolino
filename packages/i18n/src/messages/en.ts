@@ -67,7 +67,7 @@ export const en: Messages = {
   'kit.own': 'I have it',
   'kit.anyway': 'Start anyway',
   'set.steamer': 'I have the steamer attachment',
-  'set.steamerSub': 'It doesn’t come with the machine. If this is off, Pentolino tells you before you start a recipe that needs it.',
+  'set.steamerSub': 'It doesn’t come with the machine. If this is off, Pentolino tells you before you start a recipe that needs it. If it’s on, the AI chef can use it too.',
   'cook.seasonHint': '{percent} % of {content} g contents, your profile: {adj} %',
   'cook.topupHint': 'Thicker than planned: add {amount} g water and the consistency is right.',
   'cook.topupName': 'Water',

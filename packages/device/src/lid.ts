@@ -4,10 +4,14 @@ const CALM_G = 2;
 const CALM_S = 0.7;
 /** Ab hier ist es der Deckel, darunter der Messbecher. */
 const LID_MIN_G = 100;
-/** Mehr wiegt auch der Deckel mit Dampfgaraufsatz kaum. Dann ist der ganze Topf weg. */
+/** Fällt es um mehr, ist der ganze Topf weg. Nur ein voller Dampfgaraufsatz ist schwerer, und der kam vorher genauso schwer drauf. */
 const LID_MAX_G = 1200;
+/** So viel darf das Essen im Aufsatz beim Dämpfen schwerer oder leichter werden. */
+const FOOD_SHIFT_G = 100;
 /** Gleicht ein Zuwachs so genau dem Deckel, liegt er wohl auf und ist nur noch nicht verriegelt. */
 const SAME_LID_G = 8;
+/** Dasselbe für den Messbecher. Beide Male kann die Waage um CALM_G danebenliegen. */
+const SAME_CUP_G = 2 * CALM_G;
 const LID_LOCK_S = 4;
 /** Der Deckelschalter kann etwas früher gemeldet werden als das neue Gewicht. */
 const LAG_S = 1.2;
@@ -95,7 +99,7 @@ export class LidScale {
     const by = raw - this.rest;
     if (this.noisy.length) this.noisy = [];
     else if (by < -CALM_G) { this.cupG = -by; this.zero += by; }
-    else if (this.cupG && Math.abs(by - this.cupG) <= CALM_G) { this.zero += by; this.cupG = 0; }
+    else if (this.cupG && Math.abs(by - this.cupG) <= SAME_CUP_G) { this.zero += by; this.cupG = 0; }
     this.rests = [raw];
     return raw;
   }
@@ -117,7 +121,7 @@ export class LidScale {
     // Wurde sofort eingefüllt, verrät der niedrigste Wert den Deckel.
     const without = calm && !(this.lidG && !is(raw) && is(d.low)) ? raw : d.low;
     const g = this.rest - without;
-    if (g > LID_MAX_G) return raw;
+    if (g > Math.max(LID_MAX_G, this.lidG + FOOD_SHIFT_G)) return raw;
     this.lid = false;
     this.lidG = g;
     this.drop = null;

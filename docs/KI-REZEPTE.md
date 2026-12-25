@@ -39,6 +39,10 @@ Das Foto hängst du in deiner KI-App an. Wo das Gerät Bilder teilen kann, geht 
 
 Allergien stehen als eigener Abschnitt vor allen Wünschen: Nichts davon darf ins Rezept, auch nicht als Teil eines anderen Produkts. **Pentolino prüft die Antwort nicht auf Allergene** und sagt das an der Antwort. Die Angaben liegen getrennt unter `pentolino.diet` nur auf dem Gerät und nicht in der Sicherung.
 
+### Dampfgaraufsatz
+
+Hast du in den Einstellungen angegeben, dass du den Dampfgaraufsatz hast, darf die KI ihn einplanen: 1 l Wasser in den Topf, die Zutaten mit `where: steamer` in den Aufsatz, dann `steam`. Sonst steht im Auftrag, dass es ihn nicht gibt.
+
 ## Die Antwort
 
 `extractRecipeJson()` findet das JSON in der Antwort, auch mit Text drumherum oder in einem Code-Block, und repariert typische Kopierfehler: typografische Anführungszeichen, Kommentare und Kommas am Ende. Danach läuft die normale Prüfung.

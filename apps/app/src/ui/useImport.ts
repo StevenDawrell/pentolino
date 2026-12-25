@@ -28,6 +28,6 @@ export function useImport() {
   const fixBrief = ({ json, result }: ImportItem) => buildFixBrief(json, [...result.errors, ...result.warnings], store.i18n.issue, {
     title: store.t('ai.fix.title'),
     howto: store.t('ai.fix.howto'),
-  });
+  }, store.state.settings.steamer);
   return { items, broken, cookable, check, take, saveAll, fixBrief };
 }

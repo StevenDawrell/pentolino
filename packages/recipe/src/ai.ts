@@ -36,6 +36,8 @@ export interface BriefOptions {
   photo?: boolean;
   /** Darf auf keinen Fall hinein: Schlüssel aus `ALLERGENS` oder eigene Angaben. */
   allergies?: string[];
+  /** Hat der Nutzer den Dampfgaraufsatz? Er liegt dem Gerät nicht bei. */
+  steamer?: boolean;
 }
 
 /**
@@ -99,9 +101,9 @@ const SKELETON = {
 const L = LIMITS;
 
 /** Regeln für die KI. Englisch, weil alle Modelle das am verlässlichsten befolgen; die Ausgabe ist trotzdem in der Zielsprache. */
-export function deviceRules(): string[] {
+export function deviceRules(steamer = false): string[] {
   return [
-    `Device: Monsieur Cuisine compact (SMCC 1100 A1), ${L.powerW} W, 2 l bowl, max. ${L.fillMaxG} g/ml total contents, built-in scale up to ${L.scaleMaxG} g. Only accessory: blade, spatula, measuring cup. No steaming basket tower, no spiralizer.`,
+    `Device: Monsieur Cuisine compact (SMCC 1100 A1), ${L.powerW} W, 2 l bowl, max. ${L.fillMaxG} g/ml total contents, built-in scale up to ${L.scaleMaxG} g. Only accessory: blade, spatula, measuring cup${steamer ? ', steaming attachment (deep tray, shallow tray, lid)' : ''}. ${steamer ? 'No spiralizer' : 'No steaming basket tower, no spiralizer'}.`,
     `Temperature: ${L.tempMinC}–${L.tempMaxC} °C or omit temp_c for no heating. Speed: integer ${L.speedMin}–${L.speedMax}. One run lasts ${L.timeMinS}–${L.timeMaxS} s (max. 90 min); split longer cooking into several steps.`,
     `Any step with temp_c or "reverse": true runs at speed ≤ ${L.gentleSpeedMax} (also ramp_to). Speed ${L.fastFromSpeed} and above: max. ${L.fastTimeMaxS} s. To purée something hot, use a "blend" step without temp_c. "turbo" only for cold contents, max. ${L.turboMaxS} s, no temp_c.`,
     `"steam" and "knead" have no temp_c; "knead" and "steam" have no speed.`,
@@ -113,7 +115,10 @@ export function deviceRules(): string[] {
     `Units: ${UNITS.join(', ')} (pc = piece, tbsp/tsp = spoons). Prefer g and ml so the scale can guide the user.`,
     `Step types: ${STEP_TYPES.join(', ')}. Use "manual" only for things done outside the machine (plating, resting).`,
     `"mix" stirs or whisks without heating. Unit "taste" means "to taste", always with amount 1.`,
-    `Optional: "amount" on "weigh" for a partial amount of the ingredient; "empties": true on "manual" when the bowl is emptied. Keep "where" (basket, steamer, aside) if the recipe already has it, do not add it yourself.`,
+    `Optional: "amount" on "weigh" for a partial amount of the ingredient; "empties": true on "manual" when the bowl is emptied. Keep "where" (basket, steamer, aside) if the recipe already has it, do not add ${steamer ? 'basket or aside' : 'it'} yourself.`,
+    ...(steamer ? [
+      `Steaming attachment: use it only when it suits the dish (fish, vegetables, dumplings). First "weigh" ${L.steamerWaterG} g water into the bowl, then one "weigh" step with "where": "steamer" for each ingredient in the attachment, then "steam". The scale does not measure what lies in the attachment, and it does not count towards the ${L.fillMaxG} g. Cut everything to an even size, and put what cooks longest into the deep tray. Nothing can be stirred or blended while the attachment is on; to use the bowl afterwards, add a "manual" step to take it off (hot steam).`,
+    ] : []),
     `Use "reverse": true whenever pieces should stay whole (risotto, stews, meat). Use cup "off" when steam must escape (sautéing, reducing) and "on" when blending.`,
     `"text" fields: one short sentence each, in the target language, only if it adds something the user must know.`,
   ];
@@ -223,7 +228,7 @@ export function buildAiBrief(o: BriefOptions): string {
     bullet([`Write title, ingredient names and all "text" fields in ${o.languageName} ("lang": "${o.lang}").`, ...(o.languageRules ?? [])]),
     '',
     '## Machine rules (the app rejects recipes that break them)',
-    bullet(deviceRules()),
+    bullet(deviceRules(o.steamer)),
     '',
     '## Output format',
     `Reply with exactly one JSON code block in the format "${SCHEMA_ID}" and nothing else. No comments inside the JSON. Skeleton (replace all <…> and the example steps):`,
@@ -243,7 +248,7 @@ export function buildShareText(fileName: string, intro: string): string {
  * Auftrag zur Korrektur: geht zurück an dieselbe KI, wenn ihre Antwort
  * durch die Prüfung gefallen ist.
  */
-export function buildFixBrief(json: string, issues: Issue[], describe: (i: Issue) => string, header: { title: string; howto: string }): string {
+export function buildFixBrief(json: string, issues: Issue[], describe: (i: Issue) => string, header: { title: string; howto: string }, steamer = false): string {
   return [
     `# ${header.title}`,
     '',
@@ -256,7 +261,7 @@ export function buildFixBrief(json: string, issues: Issue[], describe: (i: Issue
     'Do not bring in new ingredients. Allergies and diets from the first request still apply.',
     '',
     '## Machine rules',
-    bullet(deviceRules()),
+    bullet(deviceRules(steamer)),
     '',
     '## Your previous JSON',
     '```json',

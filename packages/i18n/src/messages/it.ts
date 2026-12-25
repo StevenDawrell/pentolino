@@ -67,7 +67,7 @@ export const it: Messages = {
   'kit.own': 'Ce l’ho',
   'kit.anyway': 'Avvia comunque',
   'set.steamer': 'Ho l’accessorio per il vapore',
-  'set.steamerSub': 'Non è incluso con l’apparecchio. Se è disattivato, Pentolino ti avvisa prima di avviare una ricetta che lo richiede.',
+  'set.steamerSub': 'Non è incluso con l’apparecchio. Se è disattivato, Pentolino ti avvisa prima di avviare una ricetta che lo richiede. Se è attivato, può usarlo anche lo chef IA.',
   'cook.seasonHint': '{percent} % di {content} g di contenuto, il tuo profilo: {adj} %',
   'cook.topupHint': 'Più denso del previsto: aggiungi {amount} g d’acqua e la consistenza è giusta.',
   'cook.topupName': 'Acqua',

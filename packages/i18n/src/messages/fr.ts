@@ -67,7 +67,7 @@ export const fr: Messages = {
   'kit.own': 'Je l’ai',
   'kit.anyway': 'Démarrer quand même',
   'set.steamer': 'J’ai l’accessoire vapeur',
-  'set.steamerSub': 'Il n’est pas fourni avec l’appareil. Si l’option est désactivée, Pentolino te prévient avant de démarrer une recette qui en a besoin.',
+  'set.steamerSub': 'Il n’est pas fourni avec l’appareil. Si l’option est désactivée, Pentolino te prévient avant de démarrer une recette qui en a besoin. Si elle est activée, le chef IA peut aussi l’utiliser.',
   'cook.seasonHint': '{percent} % de {content} g de contenu, ton profil : {adj} %',
   'cook.topupHint': 'Plus épais que prévu : ajoute {amount} g d’eau et la texture sera parfaite.',
   'cook.topupName': 'Eau',

@@ -52,6 +52,7 @@ export function Ai() {
     ...(rewriting && { rewrite: recipe }),
     photo: job === 'photo',
     allergies: diet.allergies,
+    steamer: s.settings.steamer,
     profile: { saltAdj: s.settings.saltAdj || undefined, diet: diet.diets },
   });
   const file = 'pentolino-auftrag.txt';

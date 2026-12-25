@@ -110,8 +110,8 @@ Der Deckel liegt mit auf der Waage. `LidScale` rechnet ihn heraus, für das echt
 
 - Das Gewicht des Deckels muss niemand eingeben. Ist er drauf und das Gewicht fällt um mindestens 100 g, war es der Deckel, denn sonst kann nichts heraus. Meldet das Gerät „zu“, war der letzte Sprung nach oben der Deckel.
 - Fällt es mit Deckel um weniger, war es der Messbecher. Kommt genau dieses Gewicht wieder dazu, ist er wieder drin.
-- Fällt es um mehr als 1200 g, fehlt der Topf.
-- Grenze: Eine Zutat, die aufs Gramm so viel wiegt wie der herausgenommene Messbecher und auf einmal durch die Öffnung kommt, gilt als Messbecher.
+- Fällt es um mehr als 1200 g, fehlt der Topf. Kam vorher ein schwererer Dampfgaraufsatz drauf, liegt die Grenze entsprechend höher.
+- Grenze: Eine Zutat, die auf 4 g genau so viel wiegt wie der herausgenommene Messbecher und auf einmal durch die Öffnung kommt, gilt als Messbecher.
 - Am echten Gerät noch zu prüfen: wie schnell der Deckelschalter gemeldet wird und wie schwer Deckel, Messbecher und Topf sind.
 
 ## Simulator (`@pentolino/device`)

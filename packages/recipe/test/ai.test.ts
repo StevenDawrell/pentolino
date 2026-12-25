@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { ALLERGENS, buildAiBrief, buildFixBrief, extractRecipeJson, importRecipes, validateRecipe, type BriefOptions, type Recipe } from '../src/index';
+import { ALLERGENS, buildAiBrief, buildFixBrief, extractRecipeJson, importRecipes, needsSteamer, validateRecipe, type BriefOptions, type Recipe } from '../src/index';
 
 const json = readFileSync(new URL('./fixtures/suppe.json', import.meta.url), 'utf8');
 
@@ -73,6 +73,33 @@ describe('Umschreiben, Foto, Allergien', () => {
 
   it('erwähnt Allergien und Ernährung gar nicht, wenn nichts eingetragen ist', () => {
     expect(brief({ allergies: [], profile: { diet: [] } })).not.toMatch(/allerg|diet/i);
+  });
+});
+
+describe('Dampfgaraufsatz', () => {
+  const brief = (steamer?: boolean) => buildAiBrief({ lang: 'de-DE', languageName: 'German', header: { title: 'Auftrag', howto: 'Teilen.' }, steamer });
+  const fix = (steamer?: boolean) => buildFixBrief('{}', [], (i) => i.code, { title: 'Korrektur', howto: 'Zurück.' }, steamer);
+
+  it('kommt nur in den Auftrag, wenn man ihn hat', () => {
+    for (const b of [brief(), brief(false), fix()]) {
+      expect(b).toContain('No steaming basket tower');
+      expect(b).not.toContain('Steaming attachment:');
+    }
+    for (const b of [brief(true), fix(true)]) {
+      expect(b).not.toContain('No steaming basket tower');
+      expect(b).toContain('Steaming attachment: use it only when it suits the dish');
+      expect(b).toContain('"where": "steamer"');
+    }
+  });
+
+  it('ein Rezept nach diesen Regeln besteht die Prüfung und gilt als Rezept für den Aufsatz', () => {
+    const { recipe, errors, warnings } = validateRecipe({
+      schema: 'mc-compact-recipe/1', lang: 'de', title: 'Lachs mit Brokkoli', servings: 2,
+      ingredients: [{ id: 'water', name: 'Wasser', amount: 1000, unit: 'g' }, { id: 'fish', name: 'Lachs', amount: 400, unit: 'g', base: true }, { id: 'broccoli', name: 'Brokkoli', amount: 500, unit: 'g' }],
+      steps: [{ type: 'weigh', ingredient: 'water' }, { type: 'weigh', ingredient: 'broccoli', where: 'steamer' }, { type: 'weigh', ingredient: 'fish', where: 'steamer' }, { type: 'steam', time_s: 1200 }, { type: 'manual', text: 'Aufsatz vorsichtig abnehmen.' }],
+    });
+    expect([errors, warnings]).toEqual([[], []]);
+    expect(needsSteamer(recipe!)).toBe(true);
   });
 });
 

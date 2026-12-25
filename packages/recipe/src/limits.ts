@@ -30,6 +30,8 @@ export const LIMITS = {
   sauteMaxS: 840,
   /** Wasser im Topf beim Dampfgaren. */
   steamWaterMinG: 500,
+  /** So viel Wasser soll die KI beim Dampfgaraufsatz nehmen. Die Anleitung des Connect nennt dafür 1 l, sonst 0,5 l. */
+  steamerWaterG: 1000,
   timeMinS: 1,
   /** Längster Lauf am Stück: 90 Minuten. Längeres verkettet die App. */
   timeMaxS: 5400,

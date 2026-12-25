@@ -96,6 +96,22 @@ describe('Waage mit Deckel', () => {
     expect(k.put(-CUP)).toBe(0);
     expect(k.put(200)).toBe(200);
     expect(k.put(CUP)).toBe(200);
+    k.put(-CUP - 2);
+    expect(k.put(CUP - 1), 'auch wenn die Waage etwas zittert').toBeLessThan(205);
+  });
+
+  it('voller Dampfgaraufsatz: drauf, dämpfen, ab, und der Inhalt stimmt noch', () => {
+    const k = kitchen();
+    k.lidOff();
+    k.put(1000);
+    expect(k.lidOn(1600)).toBe(1000);
+    k.running = true;
+    for (let i = 0; i < 60; i++) k.put(-3, 0.5);
+    k.running = false;
+    k.wait();
+    expect(k.lidOff(1570), 'das Essen verliert etwas Wasser').toBe(820);
+    expect(k.lidOn()).toBe(820);
+    expect(k.lidOff(), 'der normale Deckel danach').toBe(820);
   });
 
   it('Deckel mit Messbecher ab, ohne ihn wieder drauf', () => {

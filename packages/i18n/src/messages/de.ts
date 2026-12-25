@@ -66,7 +66,7 @@ export const de = {
   'kit.own': 'Ich habe ihn',
   'kit.anyway': 'Trotzdem starten',
   'set.steamer': 'Ich habe den Dampfgaraufsatz',
-  'set.steamerSub': 'Er liegt dem Gerät nicht bei. Ist der Schalter aus, sagt Pentolino vor dem Start Bescheid, wenn ein Rezept ihn braucht.',
+  'set.steamerSub': 'Er liegt dem Gerät nicht bei. Ist der Schalter aus, sagt Pentolino vor dem Start Bescheid, wenn ein Rezept ihn braucht. Ist er an, plant auch der KI-Koch damit.',
   'cook.seasonHint': '{percent} % von {content} g Inhalt, dein Profil: {adj} %',
   'cook.topupHint': 'Schon dicker als geplant: {amount} g Wasser dazu, dann passt die Konsistenz.',
   'cook.topupName': 'Wasser',
