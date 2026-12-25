@@ -1,6 +1,5 @@
 /** Deutsch (Grundlage). Jede andere Sprache muss genau diese Schlüssel haben, sonst meckert TypeScript. */
 export const de = {
-  'app.tagline': 'Dein Bildschirm für den Monsieur Cuisine compact',
   'nav.cook': 'Kochen',
   'nav.manual': 'Manuell',
   'nav.recipes': 'Rezepte',
@@ -15,9 +14,9 @@ export const de = {
   'conn.wlan': 'WLAN',
   'conn.off': 'Nicht verbunden',
 
-  'home.title': 'Was kochen wir?',
   'home.suggestion': 'Vorschlag für heute',
-  'home.meta': '{min} min · {servings} Portionen · {steps} Schritte',
+  'home.servings': '{n} Portionen',
+  'home.steps': '{n} Schritte',
   'home.cook': 'Kochen',
   'home.quick': 'Schnell',
   'home.quick.ai': 'Aus dem Kühlschrank zaubern',
@@ -169,7 +168,7 @@ export const de = {
   'set.theme.dark': 'Dunkel',
   'set.theme.salbei': 'Eierschale & Salbei',
   'set.theme.markt': 'Marktblau',
-  'set.theme.apri': 'Aprikose',
+  'set.theme.apri': 'Kürbis',
   'set.voice': 'Sprachansagen',
   'set.salt': 'Salz-Vorliebe',
   'dev.log': 'Protokoll',
@@ -482,7 +481,6 @@ export const de = {
   'err.dry': 'HHHH: Zu wenig Wasser im Topf. Wasser nachfüllen, dann am Gerät Start drücken.',
   'err.fault': 'Das Gerät meldet eine Störung. Bitte auf dem Display nachsehen.',
   'home.quick.connect': 'Mit deinem Compact verbinden',
-  'home.quick.connectSub': 'Per Bluetooth, mit Anleitung für die Tasten am Gerät',
   'conn.connecting': 'Verbinde …',
   'conn.ready': 'Verbunden mit {name}.',
   'guide.title': 'Mit deinem Compact verbinden',

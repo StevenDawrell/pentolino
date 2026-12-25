@@ -1,7 +1,7 @@
 import type { Theme } from './store';
 
-/** Farbe der Browserleiste passend zum Design. */
+/** Die Browserleiste nimmt die Farbe der Kopfzeile auf. */
 export function tintSystemBars(_theme: Theme): void {
-  const app = document.querySelector('.app');
-  if (app) document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(app).backgroundColor);
+  const top = document.querySelector('.top');
+  if (top) document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(top).backgroundColor);
 }
