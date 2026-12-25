@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D-Vorschau: Küchenmaschine compact</title>
+<style>
+:root{color-scheme:light dark;--bg:#e9e6e0;--fg:#1d1c1a;--karte:#fffdf9;--rand:#cfc9be;--akzent:#1c6e8c}
+@media(prefers-color-scheme:dark){:root{--bg:#24262a;--fg:#f0eee9;--karte:#2f3237;--rand:#4a4e55;--akzent:#74c4e0}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg);display:grid;grid-template-columns:1fr 340px;height:100dvh}
+#buehne{position:relative;min-height:0}canvas#c{width:100%;height:100%;display:block;touch-action:none}
+aside{overflow:auto;padding:16px;background:var(--karte);border-left:1px solid var(--rand)}h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px}p{margin:0 0 8px}
+.reihe{display:flex;flex-wrap:wrap;gap:6px}button,select,input{font:inherit;color:inherit}button,select{background:transparent;border:1px solid var(--rand);border-radius:8px;padding:6px 10px;cursor:pointer}
+button[aria-pressed=true]{background:var(--akzent);color:var(--karte);border-color:var(--akzent)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--akzent)}label{display:block;margin:6px 0}label input[type=text],label input[type=number]{width:90px;border:1px solid var(--rand);border-radius:6px;background:transparent;padding:4px 6px}
+#info{position:absolute;left:12px;bottom:10px;font-size:13px;opacity:.8}.klein{font-size:13px;opacity:.8}
+@media(max-width:800px){body{grid-template-columns:1fr;grid-template-rows:55dvh 1fr}aside{border-left:0;border-top:1px solid var(--rand)}}
+</style></head><body>
+<div id="buehne"><canvas id="c" aria-label="3D-Modell, mit Maus oder Finger drehbar"></canvas><div id="info" role="status">lädt …</div></div>
+<aside>
+<h1>3D-Vorschau</h1><p class="klein">Gezeigt: Monsieur Cuisine compact, Gestaltung vom Hersteller. Eigene Konstruktion für die Bedienhilfe. Pentolino ist unabhängig von Lidl und HOYER.</p>
+<h2>Fassung</h2><div class="reihe" id="fassung"></div>
+<h2>Kochschritt</h2><div class="reihe" id="schritte"></div>
+<h2>Blick</h2><div class="reihe" id="blick"></div>
+<h2>Animation</h2><label>Clip <select id="clip"></select></label><p class="klein" id="clipinfo"></p>
+<div class="reihe"><button id="play">Abspielen</button><button id="ruhe">Ruhelage</button></div>
+<label>Zeit <input type="range" id="zeit" min="0" max="1" step="0.001" value="0"></label>
+<label>Tempo <input type="range" id="tempo" min="0.1" max="8" step="0.1" value="1"></label>
+<h2>Taste oder Schalter hervorheben</h2><div class="reihe" id="tasten"></div>
+<h2>Anzeige</h2>
+<label>Temperatur °C <input type="number" id="a_t" value="100" min="0" max="130"></label><label>Zeit <input type="text" id="a_z" value="12:30" maxlength="5"></label><label>Stufe <input type="number" id="a_s" value="1" min="0" max="10"></label>
+<div class="reihe" id="zustand"></div>
+<h2>Füllstand <output id="lw">0,0 l</output></h2><input type="range" id="liter" min="0" max="1.5" step="0.05" value="0" aria-label="Füllstand in Litern">
+<p class="klein">Zum Hineinsehen einen Kochschritt wie „ruehren“ wählen (Deckel wird durchsichtig) oder den Clip „topf_einsetzen“ (Deckel liegt daneben).</p>
+</aside><script type="module">/*SKRIPT*/</script></body></html>

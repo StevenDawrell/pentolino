@@ -1,0 +1,50 @@
+<title>Pentolino: Topf in echtem 3D</title>
+<meta name="claude:search" content="Probeseite für eine Koch-App: Eine Küchenmaschine in echtem 3D zeigt beim Wiegen live den Füllstand im aufgeschnittenen Topf und bewegt die Handgriffe wie Deckel abnehmen oder Kocheinsatz einsetzen. Mit Regler für die Menge, vier Farbdesigns, Drehen per Finger und Anzeige der Bilder pro Sekunde.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+.t-apri{--bg:#FFF0CD;--card:#FFE4A8;--s2:#FFD784;--line:#E9C36B;--div:#EDCB7C;--track:#E3B75A;--sq:#FFD07A;--bd:#A5761F;--text:#32102A;--text2:#532F45;--muted:#694452;--chip:#40193A;--acc:#32102A;--onacc:#FFF0CD;--heat:#9A330C;--spd:#1B4B86;--blue:#1F5597;--onblue:#FFFFFF;--ok:#1F7A43;--hintbg:#FFCB62;--hint:#4B2408;--hintbbg:#DCE8F6;--hintb:#143E73;--inbg:#FFF8E8;--intext:#32102A;--err:#9E1616;--oktext:#13572F;--hot:#FFC44F;--hero:#FFB51F;--herotext:#32102A;--heroon:#FFD072;--spot:transparent;--rail:#FFE4A8;--railtext:#4E2A40;--railon:#FFB51F;--railontext:#32102A;--stop:#C62828}
+.t-salbei{--bg:#F7F3EA;--card:#FFFDF8;--s2:#F1EBDF;--line:#DCD3C2;--div:#E4DCCD;--track:#E2DACB;--sq:#EAE2D3;--bd:#CFC5B2;--text:#1D2420;--text2:#3B443F;--muted:#5E6862;--chip:#2A312D;--acc:#2F7D4F;--onacc:#FFFFFF;--heat:#B4501C;--spd:#1F5FA8;--blue:#2D6FB8;--onblue:#FFFFFF;--ok:#2F9E5B;--hintbg:#FBEBD7;--hint:#7A3E0E;--hintbbg:#E3EEF9;--hintb:#1C4A7E;--inbg:#FFFFFF;--intext:#1D2420;--err:#B3261E;--oktext:#1E7A43;--hot:#F6E3CF;--hero:#9CC7A2;--herotext:#14291B;--heroon:#C3DFC5;--spot:transparent;--tile:#E3EBD8;--herogo:#1B4F30;--herogotext:#FFFFFF;--rail:#1F3A2C;--railtext:#D5E3D9;--railon:#2F7D4F;--railontext:#FFFFFF;--stop:#C62828}
+.t-markt{--bg:#E6F0FA;--card:#F7FAFE;--s2:#E4EDF8;--line:#DCE4EE;--div:#DCE4EE;--track:#DCE4EE;--sq:#E6EDF6;--bd:#C5D2E2;--text:#10233D;--text2:#33465F;--muted:#4F6078;--chip:#1C2E47;--acc:#FFC928;--onacc:#10233D;--heat:#C0392B;--spd:#0E5AAE;--blue:#0E5AAE;--onblue:#FFFFFF;--ok:#2F9E5B;--hintbg:#FFF6D1;--hint:#6B5200;--hintbbg:#E3EEF9;--hintb:#0E3F78;--inbg:#FFFFFF;--intext:#10233D;--err:#B3261E;--oktext:#1E7A43;--hot:#FFF1C2;--hero:#A6D0F8;--herotext:#0A2449;--heroon:#CBE4FC;--spot:transparent;--tile:#DCEAF9;--herogo:#0E3F78;--herogotext:#FFFFFF;--rail:#0E3F78;--railtext:#D6E2F2;--railon:#FFC928;--railontext:#10233D;--stop:#D62C1F}
+.t-dark{--bg:#121417;--line:#23272E;--muted:#A9AFB8;--text2:#C4C9D1;--s2:#262A31;--card:#1C1F24;--text:#F2F3F5;--ok:#4ADE80;--heat:#FF9A52;--spd:#7CC0FF;--track:#33383F;--acc:#FF8A3D;--blue:#6CB6FF;--div:#2C3038;--sq:#2C3139;--bd:#3A4048;--chip:#DDE1E6;--onacc:#1A1205;--onblue:#0B1724;--hintbg:#33261A;--hint:#FFC799;--hintbbg:#16263A;--hintb:#B5DBFF;--inbg:#0F1114;--intext:#E6E9ED;--err:#FF9B9B;--oktext:#7EE2A8;--hot:#3A2614;--hero:#2A1F16;--herotext:#FFF1E4;--heroon:#4A3523;--spot:#FF8A3D;--rail:#0D0F12;--railtext:#C4C9D1;--railon:#262A31;--railontext:#F2F3F5;--stop:#D93036}
+*{box-sizing:border-box}html{color-scheme:light dark}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif;min-height:100vh}
+main{max-width:460px;margin:0 auto;padding:16px 14px 40px;display:grid;gap:14px}
+h1{font-size:19px;margin:0}p{margin:0;color:var(--text2);font-size:14px}
+.karte{background:var(--card);border-radius:22px;padding:16px;display:grid;justify-items:center;gap:6px;text-align:center}
+.karte h2{margin:0;font-size:26px;line-height:1.15}.rein{font-size:14px;color:var(--text2)}
+.buehne{position:relative;width:100%;height:270px;background:radial-gradient(circle at 50% 50%,var(--spot) 0 122px,transparent 123px)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#zahl:empty,#von:empty{display:none}.zahl{font-weight:800;font-size:38px;line-height:1.05;font-variant-numeric:tabular-nums;min-height:42px}.zahl small{font-size:19px;font-weight:700}
+.von{font-size:15px;color:var(--text2);font-variant-numeric:tabular-nums;min-height:22px}
+.reihe{display:flex;flex-wrap:wrap;gap:8px}.reihe.mitte{justify-content:center}
+button{font:600 15px/1.2 inherit;font-family:inherit;min-height:44px;padding:0 14px;border-radius:14px;border:1.5px solid var(--bd);background:transparent;color:var(--text);cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);color:var(--onacc);border-color:var(--acc)}button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc)}label{display:grid;font-size:14px;color:var(--text2);width:100%;text-align:left}
+.mess{font-size:13px;color:var(--text2);background:var(--s2);border-radius:12px;padding:10px 12px;font-variant-numeric:tabular-nums}h3{margin:4px 0 0;font-size:15px}
+</style>
+<body class="t-apri"><main>
+<h1>Probe: Topf und Handgriffe in echtem 3D</h1>
+<p>Schieb den Regler: Der Topf ist vorne aufgeschnitten, damit du den Füllstand siehst. Mit dem Finger seitlich ziehen dreht das Gerät.</p>
+<section class="karte"><span class="rein" id="rein">Jetzt rein:</span><h2 id="titel">Zwiebel</h2>
+<div class="buehne"><canvas id="c" aria-label="3D-Bild vom Gerät"></canvas></div>
+<div class="zahl" id="zahl" role="status"></div><div class="von" id="von"></div>
+<label id="regler">Menge auf der Waage<input type="range" id="g" min="0" max="140" value="0"></label></section>
+<h3>Handgriffe</h3><div class="reihe" id="griffe"></div>
+<h3>Design</h3><div class="reihe" id="designs"></div>
+<div class="mess" id="mess">3D wird geladen …</div>
+</main>
+<script>/*JS*/</script>
+<script>
+const $=(i)=>document.getElementById(i),GLB="/*GLB*/";
+const V=[[.27,.8,.98],[0,.185,0],24],W=[[.27,.8,.98],[-.03,.17,0],27],G={wiegen:['Wiegen','Zwiebel'],lidoff:['Deckel ab','Deckel abnehmen','deckel_abnehmen',V],lidon:['Deckel zu','Deckel aufsetzen und einrasten','deckel_aufsetzen',V],cup:['Messbecher ab','Messbecher abnehmen','messbecher_abnehmen',V],korb:['Kocheinsatz','Kocheinsatz einsetzen','kocheinsatz_einsetzen',W],aufsatz:['Rühraufsatz','Rühraufsatz auf das Messer stecken','ruehraufsatz_aufstecken',W],start:['Start-Taste','Start-Taste am Gerät drücken'],um:['Umfüllen','Topf herausnehmen und umfüllen','umfuellen',[[.3,.66,1.72],[.08,.19,.02]]]};
+let P,jetzt='wiegen';const SOLL=100;
+const wiege=()=>{const g=+$('g').value,z=P?P.menge(g,SOLL):'low';$('zahl').innerHTML=z==='ok'?'✓ Passt':z==='over'?'⚠ '+(g-SOLL)+' <small>g zu viel</small>':'<small>noch</small> '+(SOLL-g)+' <small>g</small>';$('von').textContent=g+' von '+SOLL+' g'};
+const zeige=(k)=>{jetzt=k;const [,t,clip,blick]=G[k],w=k==='wiegen';$('rein').textContent=w?'Jetzt rein:':'Handgriff';$('titel').textContent=t;$('regler').style.display=w?'':'none';for(const b of $('griffe').children)b.setAttribute('aria-pressed',b.dataset.k===k);if(!P)return;if(w){P.b.ge.leuchte('start_stop',0);P.wiegen('schnitt');wiege()}else{$('zahl').textContent='';$('von').textContent='';if(k==='start')P.taste('start_stop',[[0,.78,.86],[0,.135,.03]]);else P.griff(clip,blick)}};
+for(const k in G){const b=document.createElement('button');b.type='button';b.textContent=G[k][0];b.dataset.k=k;b.onclick=()=>zeige(k);$('griffe').append(b)}
+const D={apri:'Kürbis',salbei:'Salbei',markt:'Marktblau',dark:'Dunkel'};const design=(k)=>{document.body.className='t-'+k;for(const b of $('designs').children)b.setAttribute('aria-pressed',b.dataset.k===k)};
+for(const k in D){const b=document.createElement('button');b.type='button';b.textContent=D[k];b.dataset.k=k;b.onclick=()=>design(k);$('designs').append(b)}design('apri');
+$('g').oninput=wiege;let x0=null;$('c').onpointerdown=(e)=>{x0=e.clientX;$('c').setPointerCapture(e.pointerId)};$('c').onpointermove=(e)=>{if(x0===null||!P)return;P.drehen((x0-e.clientX)/160);x0=e.clientX};$('c').onpointerup=$('c').onpointercancel=()=>{x0=null};
+zeige('wiegen');wiege();
+(async()=>{const t=performance.now();try{P=await probe($('c'),Uint8Array.from(atob(GLB),(c)=>c.charCodeAt(0)).buffer,!!globalThis.FOTO)}catch(e){$('mess').textContent='3D geht auf diesem Gerät nicht ('+e.message+'). In der App käme dann das Standbild.';return}
+P.b.groesse();new ResizeObserver(()=>P.b.groesse()).observe($('c'));const lade=((performance.now()-t)/1000).toFixed(1).replace('.',',');zeige('wiegen');globalThis.P=P;
+let n=0,z=performance.now();setInterval(()=>{const s=P.b.stat,j=performance.now(),f=(s.bilder-n)/((j-z)/1000);n=s.bilder;z=j;$('mess').innerHTML='<b>Auf diesem Gerät gemessen:</b> geladen in '+lade+' s · '+(f<.5?'steht still, rechnet nichts':Math.round(f)+' Bilder pro Sekunde (30 sind das Ziel)')},1000)})();
+</script>
