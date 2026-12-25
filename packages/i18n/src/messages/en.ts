@@ -187,6 +187,10 @@ export const en: Messages = {
   'quick.steam.info': 'For {g} g of potato pieces in the cooking basket, with at least {water} ml water. The time only counts once it steams.',
   'quick.rinse.info': '{water} ml water and a drop of washing-up liquid. Then rinse and wash up as usual.',
   'quick.ready': '“Start” sends the settings. It only begins with the button on the machine.',
+  'man.device': 'Machine',
+  'quick.needWater': 'Add {ml} ml water first',
+  'quick.needFood': 'Add ingredients first',
+  'quick.lack': 'The scale only shows {g} g. After “Tare” it counts from zero, so there may still be enough in the bowl.',
 
   'target.title': 'Target weight',
   'target.off': 'off',

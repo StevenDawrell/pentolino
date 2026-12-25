@@ -104,6 +104,16 @@ Dieselbe App in Capacitor (`apps/app/android`). Beim Bau mit `--mode android` er
 - **`LiveWebView`:** Chromium bremst verdeckte Seiten, und nach etwa 5 Minuten kommen dort keine Bluetooth-Meldungen mehr an. Solange der Status steht, gilt die Seite deshalb weiter als sichtbar. `document.hidden` bleibt dann `false`; ob die App zu sehen ist, weiß nur `LivePlugin`.
 - **Browser:** Meldungen kommen über den Service Worker, bei `pentolino.html` als Datei direkt. Zeitgeber laufen in verdeckten Tabs nur noch einmal pro Minute, deshalb fragt `BleLink` die Waage auch im Takt der Gerätemeldungen ab. Sperrt sich das Handy, hält das System den Browser an.
 
+## Waage und Deckel (`packages/device/src/lid.ts`)
+
+Der Deckel liegt mit auf der Waage. `LidScale` rechnet ihn heraus, für das echte Gerät und den Simulator gleich. `scaleG` ist deshalb überall der Inhalt ohne Deckel und Messbecher.
+
+- Das Gewicht des Deckels muss niemand eingeben. Ist er drauf und das Gewicht fällt um mindestens 100 g, war es der Deckel, denn sonst kann nichts heraus. Meldet das Gerät „zu“, war der letzte Sprung nach oben der Deckel.
+- Fällt es mit Deckel um weniger, war es der Messbecher. Kommt genau dieses Gewicht wieder dazu, ist er wieder drin.
+- Fällt es um mehr als 1200 g, fehlt der Topf.
+- Grenze: Eine Zutat, die aufs Gramm so viel wiegt wie der herausgenommene Messbecher und auf einmal durch die Öffnung kommt, gilt als Messbecher.
+- Am echten Gerät noch zu prüfen: wie schnell der Deckelschalter gemeldet wird und wie schwer Deckel, Messbecher und Topf sind.
+
 ## Simulator (`@pentolino/device`)
 
 Ein kleines physikalisches Modell des Compact mit diesen Werten:
@@ -111,7 +121,7 @@ Ein kleines physikalisches Modell des Compact mit diesen Werten:
 - 1100 W, davon 85 % im Topf; Wärmekapazität Inhalt 3,9 J/gK, Topf 320 J/K; Verlust 2,4 W/K.
 - Sieden bei 99,5 °C mit 2260 J/g Verdampfung. Mit Messbecher entweicht nur ein Viertel des Dampfs.
 - Dampfgaren zählt erst herunter, wenn das Wasser kocht. Das echte Gerät wartet länger: Die Anleitung der Édition Plus nennt feste 10 Minuten Aufheizzeit, in der die Zeit steht.
-- Rauschen der Waage beim Rühren, Deckelschalter.
+- Rauschen der Waage beim Rühren, Deckelschalter. Der Deckel wiegt 400 g. Das ist geschätzt, der echte ist noch nicht gewogen.
 
 Damit lassen sich die Koch-Engine und die UI ohne Gerät ehrlich testen.
 

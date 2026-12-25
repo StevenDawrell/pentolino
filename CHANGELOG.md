@@ -11,7 +11,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - **Weiterkochen nach einer Unterbrechung:** Pentolino merkt sich Schritt und Mengen. Von selbst startet dabei nichts.
 - **Fortschritt und Endzeit:** alle Schritte auf einen Blick, dazu „fertig gegen 16:46“.
 - **Küchentimer** nebenher, bis zu sechs mit Namen, und **Signaltöne** für „passt“, „zu viel“ und „fertig“, abschaltbar.
-- **Manuell:** Schnellprogramme und Zielgewicht. Plus und Minus lassen sich gedrückt halten.
+- **Manuell:** Schnellprogramme und Zielgewicht, dazu dein Compact in 3D mit Deckel, Füllhöhe und drehendem Messer. Vor dem Start prüft die Waage die Menge: Beim Vorspülen und Dampfgaren fehlt sonst Wasser. Plus und Minus lassen sich gedrückt halten.
 - **Rezepte finden:** Suche auch mit Tippfehlern, Stern, Filter nach Dauer und zuletzt gekocht.
 - **Rezepte bearbeiten und selbst anlegen**, ohne JSON. Von Hand Geändertes überschreibt ein neuer Import nicht.
 - **KI-Koch:** schreibt Rezepte um, liest sie vom Foto und beachtet Allergien und Ernährung. Den Auftrag kannst du vorher ganz lesen.
@@ -32,6 +32,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Import: „Einfaches Kneten“ und die Teigknet-Taste gingen verloren, Mengenspannen wie „80–100 g“ auch. Gewogene Zutaten landen im richtigen Schritt, Vorbereitetes neben dem Topf.
 - Import: `100 °C/15-20 Min./Stufe 1` verlor die Temperatur, `5 Sek. Stufe 5` ohne Schrägstrich wurde zu einer Minute und „1 ½ TL“ zu einem Stück.
 - `20 Min./Varoma/Stufe 1` wurde beim Import zu einer Minute Rühren.
+- **Deckel und Messbecher** zählen auf der Waage nicht mehr mit. Bisher galt ein abgenommener Deckel als „herausgenommen“ oder als fehlender Topf, und beim Aufsetzen als Zutat.
 - Tara direkt nach dem Verbinden konnte ein falsches Gewicht zeigen.
 - Kneten startet nie länger als 1:30 min, auch bei schon gespeicherten Rezepten.
 

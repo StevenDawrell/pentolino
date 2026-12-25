@@ -21,6 +21,8 @@ const WIDE = cam([0.27, 0.8, 0.98], [-0.03, 0.17, 0], 27);
 const TOP = cam([0.1, 1.04, 0.6], [0, 0.13, 0.03], 26);
 const KEYS = cam([0, 0.78, 0.86], [0, 0.135, 0.03]);
 const BOWL = cam([0.36, 0.56, 0.8], [0.006, 0.132, 0.024], 25);
+/** Auch mit Deckel ganz im Bild. */
+const WHOLE = cam([0.36, 0.6, 0.84], [0.006, 0.142, 0.02], 26.5);
 const TOWER = cam([0.42, 0.7, 1.3], [0, 0.245, 0], 31);
 
 const SCENES: Record<Scene, Clip> = {
@@ -52,6 +54,7 @@ const EASE_S = 0.45;
 const TURN_MAX = 0.9;
 
 const COLORS = { low: new Color('#f0a24a'), ok: new Color('#38b466'), over: new Color('#d9731f'), off: new Color('#f0a24a') };
+const WATER = new Color(0x5aa9dd);
 
 /**
  * Bilder im Modell direkt dekodieren. three.js nähme sonst `blob:`-Adressen, die die Content-Security-Policy sperrt.
@@ -228,6 +231,8 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
   let clock = 0;
   let played = 0;
   let looking = false;
+  /** Stufe des Messers beim Mitlaufen, 0 = steht. */
+  let spin = 0;
   let frame = 0;
   let last = 0;
 
@@ -270,7 +275,11 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
       const d = goal - level;
       level = Math.abs(d) < 0.002 ? goal : level + d * Math.min(1, dt * 6);
       food.fill(vessel, level);
-      return busy || level !== goal;
+      if (!spin || paused) return busy || level !== goal;
+      played += dt;
+      paused = played > TIRED_S;
+      device.update(dt * (0.4 + 0.3 * Math.abs(spin)));
+      return true;
     }
     if (paused) return busy;
     clock += dt;
@@ -286,6 +295,8 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
     return true;
   };
   function tick(t: number): void {
+    // Gerade nicht zu sehen, etwa hinter einem anderen Regler am Handy. `resize` weckt sie wieder.
+    if (!canvas.clientWidth) { frame = 0; return; }
     const dt = (t - last) / 1000;
     if (dt < FRAME_S) { frame = requestAnimationFrame(tick); return; }
     last = t;
@@ -296,6 +307,7 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
 
   /** Räumt weg, was das vorige Bild eingestellt hat. */
   const clear = () => {
+    spin = 0;
     open([]);
     spread(0);
     if (scene.key) device.leuchte(scene.key, 0);
@@ -327,24 +339,37 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
     if (next.kind === 'fill') {
       const where = vessels[next.where ?? 'bowl'];
       goal = next.level;
-      if (before?.kind !== 'fill' || before.where !== next.where) {
+      if (before?.kind !== 'fill' || before.where !== next.where || (before.lid === undefined) !== (next.lid === undefined)) {
+        const kept = before?.kind === 'fill' && before.where === next.where ? level : 0;
         clear();
-        device.durchsicht(1);
-        device.sichtbar('deckel', false);
+        device.durchsicht(next.lid === undefined ? 1 : 0.16);
         device.sichtbar('kocheinsatz', next.where === 'basket');
         vessel = where;
         open(where.parts);
-        food.mark(where, next.line);
-        look(where.cam, still || !before);
-        level = 0;
+        look(next.lid === undefined ? where.cam : WHOLE, still || !before);
+        level = kept;
       }
+      device.sichtbar('deckel', !!next.lid);
+      if (next.line !== undefined) food.mark(where, next.line);
+      const turning = still ? 0 : (next.speed ?? 0);
+      if (Math.sign(turning) !== Math.sign(spin)) {
+        device.ruhelage();
+        played = 0;
+        paused = false;
+        if (turning) device.spiele(turning > 0 ? 'messer_rechtslauf' : 'messer_linkslauf');
+      }
+      spin = turning;
+      // Läuft das Messer, scheint es durch den Inhalt.
+      const { material } = food.mesh;
+      if (material.transparent !== !!spin) { material.transparent = !!spin; material.needsUpdate = true; }
+      material.opacity = spin ? 0.55 : 1;
       mode = 'fill';
       if (still) level = goal;
       food.fill(vessel, level);
-      food.mesh.material.color.copy(COLORS[next.state]);
+      food.mesh.material.color.copy(next.water && next.state === 'low' ? WATER : COLORS[next.state]);
       device.sichtbar('mixbehaelter', next.state !== 'off');
-      food.line.visible = next.state !== 'off';
-      device.anzeige({ gewicht: Math.round(next.grams), zeit: '00:00', tempo: '' });
+      food.line.visible = next.line !== undefined && next.state !== 'off';
+      device.anzeige(next.display ? { temperatur: 0, tempo: 0, ...next.display } : { gewicht: Math.round(next.grams), zeit: '00:00', tempo: '' });
     } else {
       clear();
       if (next.kind === 'scene') play(SCENES[next.scene], next.program);
@@ -381,7 +406,7 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      if (view) draw();
+      if (view) { draw(); wake(); }
     },
     leave() { cancelAnimationFrame(frame); frame = 0; view = null; },
     dispose() { cancelAnimationFrame(frame); renderer.dispose(); },

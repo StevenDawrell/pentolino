@@ -187,6 +187,10 @@ export const it: Messages = {
   'quick.steam.info': 'Per {g} g di patate a pezzi nel cestello, con almeno {water} ml d’acqua. Il tempo conta solo quando c’è vapore.',
   'quick.rinse.info': '{water} ml d’acqua e una goccia di detersivo. Poi sciacqua e lava come sempre.',
   'quick.ready': '«Avvia» trasmette i valori. Si parte solo con il tasto sull’apparecchio.',
+  'man.device': 'Apparecchio',
+  'quick.needWater': 'Prima ancora {ml} ml di acqua',
+  'quick.needFood': 'Prima aggiungi gli ingredienti',
+  'quick.lack': 'La bilancia segna solo {g} g. Dopo la tara riparte da zero, quindi nella ciotola può essercene comunque abbastanza.',
 
   'target.title': 'Peso obiettivo',
   'target.off': 'no',

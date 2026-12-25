@@ -31,6 +31,7 @@ html,body{margin:0;height:100%}body{font:15px/1.45 Inter,system-ui,sans-serif;-w
 input[type=range]{flex:1;min-width:150px;height:44px;accent-color:var(--blue)}
 .hint{padding:12px 14px;border-radius:14px;background:var(--hintbg);color:var(--hint);font-size:14px}.hint.blue{background:var(--hintbbg);color:var(--hintb)}
 .go{flex:1;min-height:64px;border:0;border-radius:18px;background:var(--acc);color:var(--onacc);font:700 20px 'Space Grotesk',sans-serif;padding:0 20px}.go.pause{background:var(--text);color:var(--bg)}.go:disabled{opacity:.4}
+.go.wait{background:var(--card);color:var(--text);box-shadow:inset 0 0 0 2px var(--acc);font-size:clamp(15px,4.4vw,18px);padding:0 10px;text-wrap:balance}
 .ghost{min-height:52px;padding:0 20px;border:1px solid var(--bd);border-radius:16px;background:transparent;font-weight:700}.ghost:disabled{opacity:.4}
 .sen{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:10px;background:var(--s2);font-size:13px;color:var(--text2)}.src{font-size:11px;padding:2px 6px;border-radius:6px;background:var(--track);color:var(--text2)}
 .list{display:flex;flex-direction:column;gap:8px}.item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--s2);min-height:56px;border:0;text-align:left;color:inherit;width:100%}.item .t{flex:1;min-width:0}.item .n{width:30px;height:30px;border-radius:50%;background:var(--track);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
@@ -438,19 +439,25 @@ a.ghost{display:inline-flex;align-items:center;justify-content:center;color:inhe
 .manual{grid-template-areas:"quick quick" "stat ctl" "run ctl" "scale ctl"}
 .m-quick{grid-area:quick;display:flex;flex-direction:column;gap:8px;min-width:0}.quicks{display:flex;flex-wrap:wrap;gap:8px}.m-quick .chip{background:var(--card)}.m-quick .chip.on{background:var(--acc)}
 .m-scale{grid-area:scale;display:flex;flex-direction:column;gap:10px}.m-scale h2,.m-scale p{margin:0}.m-scale .pot{width:min(100%,210px)}.tpre .chip{padding:0 10px}
-@media (min-width:761px) and (min-height:561px){.m-scale{display:grid;grid-template-columns:minmax(0,1fr) 210px;align-content:start}.m-scale h2{grid-column:1}.m-scale .row,.m-scale .presets,.m-scale p{grid-column:1}.m-pot{grid-column:2;grid-row:1/span 4}}
+.m-dev{grid-area:dev;display:flex;flex-direction:column;justify-content:center;text-align:center}.m-dev .hand,.m-dev .fill3d,.m-dev .pot,.m-dev .snap{margin:0 auto}
+@media (min-width:761px) and (min-height:561px){.manual{grid-template-areas:"quick quick" "stat ctl" "dev ctl" "run ctl" "scale ctl";grid-template-rows:auto auto auto auto 1fr}}
+@media (min-width:1100px) and (min-height:561px){
+  .manual{grid-template-columns:minmax(0,1.1fr) minmax(0,.85fr) minmax(0,1.05fr);grid-template-areas:"quick quick quick" "stat dev ctl" "run dev ctl" "scale dev ctl"}
+  .m-dev{align-self:start;min-height:340px}.m-dev .stage{--h:clamp(220px,40vh,380px)}
+}
 @media (max-width:760px),(max-height:560px){
-  .m-scale:not(.sel),.m-ctl.away{display:none}
+  .m-scale:not(.sel),.m-dev:not(.sel),.m-ctl.away{display:none}
   .quicks{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:3px 14px}.quicks .chip{flex:none}
   .m-quick .hint{padding:8px 12px;font-size:13px}
   .tpre{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:3px 12px;gap:6px}.tpre .chip{flex:none}
 }
 @media (max-width:760px){
-  .manual{grid-template-areas:"quick" "stat" "ctl" "run"}.m-scale{grid-area:ctl}
+  .manual{grid-template-areas:"quick" "stat" "dev" "ctl" "run"}.m-scale{grid-area:ctl}
 }
 @media (max-height:560px) and (min-width:600px){
-  .manual{grid-template-areas:"quick quick" "stat ctl" "stat run"}.m-scale{grid-area:ctl}
+  .manual{grid-template-areas:"quick quick" "stat dev" "stat ctl" "stat run"}.m-scale{grid-area:ctl}
   .pot{width:190px}
+  .go.wait{font-size:16px;padding:0 10px}.m-run .press{font-size:13px;padding:8px 10px;font-weight:600}
   .again{margin-top:12px}.quiet{min-height:44px}
 }
 /* Kopfzeile mit Timern in den drei Anordnungen, siehe oben */

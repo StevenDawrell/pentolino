@@ -3,15 +3,13 @@ import { isMachineError } from '@pentolino/device';
 import { isMachineStep, stepIngredient, type MachineStep, type Step } from '@pentolino/recipe';
 import { stepTitle } from '../live';
 import { sceneOf } from '../scene';
+import { clock } from '../stage';
 import { Hold } from '../ui/Hold';
 import { IconBack, IconSkip } from '../ui/icons';
 import { Weighing } from '../ui/Pot';
 import { StepBar } from '../ui/StepBar';
 import { Handgrip } from '../ui/Stage';
 import { sim as simLink, store, useStore } from '../store';
-
-/** Wie auf der Anzeige des Geräts: immer zwei Stellen. */
-const clock = (s: number) => [Math.floor(s / 60), s % 60].map((n) => String(n).padStart(2, '0')).join(':');
 
 export function Cook() {
   const s = useStore();

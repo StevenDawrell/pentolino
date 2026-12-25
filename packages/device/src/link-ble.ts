@@ -1,6 +1,7 @@
 import { LIMITS, maxSpeed } from '@pentolino/recipe';
 import type { BlufiChannel } from './blufi';
 import { checkCommand } from './command';
+import { LidScale } from './lid';
 import { encodeManualStart, encodePause, encodeRead, encodeStop, type McManualStart } from './mc-encoder';
 import { applyMcStatus, bytesToHex, decodeFrame, hexToBytes, McFrameReader, MC_TAG } from './mc-protocol';
 import type { Command, CommandResult, DeviceInfo, DeviceLink, DeviceMode, DeviceStatus } from './types';
@@ -59,7 +60,9 @@ export class BleLink implements DeviceLink {
   private rawScaleG = 0;
   /** Läuft, sobald das erste Gewicht da ist. `null` = die Waage hat sich schon gemeldet. */
   private onFirstWeight: (() => void) | null = () => {};
-  private tareG = 0;
+  private readonly scale = new LidScale();
+  /** Den Deckelschalter meldet das Gerät erst kurz nach dem Verbinden. */
+  private lidKnown = false;
   private seq = 0;
   private lastHeard = 0;
   private next = { temp_c: null as number | null, speed: 0, reverse: false, time_s: 0, mode: 'normal' as DeviceMode };
@@ -127,7 +130,7 @@ export class BleLink implements DeviceLink {
     switch (cmd.kind) {
       case 'tare': // Tara rechnet die App, so bleibt die Anzeige am Gerät unberührt.
         await this.firstWeight();
-        this.tareG = this.rawScaleG;
+        this.scale.tare();
         this.update({ scaleG: 0 });
         return { ok: true };
       case 'set': {
@@ -275,7 +278,8 @@ export class BleLink implements DeviceLink {
       }
       if (mc.paused !== undefined) this.paused = mc.paused;
       const next = applyMcStatus(this._status, mc);
-      next.scaleG = this.rawScaleG - this.tareG;
+      if (mc.lidClosed !== undefined) this.lidKnown = true;
+      if (!this.onFirstWeight) next.scaleG = this.scale.feed(this.rawScaleG, this.lidKnown ? next.lidClosed : undefined, next.running || next.turbo, Date.now() / 1000);
       if (next.running) next.awaitingStart = false;
       if (next.awaitingStart && frame.tags.some((t) => t.tag === MC_TAG.START_EXPIRED && t.value[0] === 0xff)) {
         next.awaitingStart = false;

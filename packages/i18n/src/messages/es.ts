@@ -187,6 +187,10 @@ export const es: Messages = {
   'quick.steam.info': 'Para {g} g de patatas en trozos en el cestillo, con al menos {water} ml de agua. El tiempo solo cuenta cuando hay vapor.',
   'quick.rinse.info': '{water} ml de agua y una gota de lavavajillas. Después enjuaga y lava como siempre.',
   'quick.ready': '«Iniciar» envía los valores. Solo empieza con el botón del aparato.',
+  'man.device': 'Aparato',
+  'quick.needWater': 'Antes, {ml} ml más de agua',
+  'quick.needFood': 'Antes, añade los ingredientes',
+  'quick.lack': 'La báscula solo marca {g} g. Después de «Tara» cuenta desde cero, así que puede haber suficiente en la jarra.',
 
   'target.title': 'Peso objetivo',
   'target.off': 'no',

@@ -3,11 +3,13 @@ import { LIMITS, maxSpeed, weighWindow } from '@pentolino/recipe';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { WeighCue } from '../cues';
 import { buzz } from '../haptics';
-import { FIXED, QUICK, type Quick } from '../quick';
+import { FIXED, lacking, QUICK, quickHand, underway, type Quick } from '../quick';
 import { play } from '../sounds';
+import { clock } from '../stage';
 import { link, sim as simLink, store, useStore } from '../store';
 import { PlusMinus } from '../ui/Hold';
-import { Weighing } from '../ui/Pot';
+import { Live, Weighing } from '../ui/Pot';
+import { Handgrip } from '../ui/Stage';
 
 const TEMPS = [null, 50, 70, 90, 100, 120] as const;
 const TIMES = [30, 60, 300, 600, 1200, 1800];
@@ -42,11 +44,20 @@ export function Manual() {
   const [reverse, setReverse] = useState(st.reverse);
   const [quick, setQuick] = useState<Quick | null>(null);
   const [target, setTargetState] = useState(lastTarget);
+  /** „Start“ wurde getippt, obwohl laut Waage zu wenig im Topf ist. */
+  const [askedAt, setAskedAt] = useState<number | null>(null);
+  /** Angehalten oder am Gerät wartend ist das Programm schon unterwegs, dann fragt niemand mehr nach der Menge. */
+  const begun = underway(st);
+  const missing = quick && !begun && st.connected ? lacking(quick, st.scaleG) : 0;
+  // Kommt danach noch etwas in den Topf, gilt die Rückfrage nicht mehr.
+  const asked = askedAt !== null && Math.abs(askedAt - missing) <= 5;
+  const goal = quick ? quick.goal ?? null : target;
   const hot = st.tempC > LIMITS.hotThresholdC || (temp ?? 0) > LIMITS.hotThresholdC;
   const gentle = maxSpeed(temp, reverse) < LIMITS.speedMax;
   const speedMax = Math.min(hot ? LIMITS.hotSpeedMax : LIMITS.speedMax, maxSpeed(temp, reverse));
   const spd = Math.min(speed, speedMax);
 
+  const cue = useRef(new WeighCue());
   const waiting = useRef<{ values: Values; timer: ReturnType<typeof setTimeout> } | null>(null);
   /** Schickt ab, was sich zuletzt geändert hat. */
   const flush = () => {
@@ -66,9 +77,10 @@ export function Manual() {
     waiting.current = { values: { ...waiting.current?.values, ...p }, timer: setTimeout(flush, SEND_MS) };
   };
   useEffect(() => flush, []);
+  const pick = (q: Quick | null) => { setQuick(q); setAskedAt(null); cue.current.reset(); };
   /** Von Hand verstellt, das ist dann kein festes Programm mehr. */
   const own = (): Values => {
-    setQuick(null);
+    pick(null);
     if (mode === 'normal') return {};
     setMode('normal');
     return { mode: 'normal', temp_c: temp, speed: spd };
@@ -87,41 +99,49 @@ export function Manual() {
     (m === 'normal' ? { mode: m, ...v, reverse: rev } : { mode: m, temp_c: null, speed: 0, reverse: false });
   /** Stellt nur ein. Losgehen darf nichts, bevor jemand die Mengen gelesen und „Start“ getippt hat. */
   const prepare = (q: Quick) => {
-    setQuick(q);
+    pick(q);
     setMode(q.mode);
     setTemp(q.temp_c);
     setSpeed(q.speed);
     setReverse(false);
     setTime(q.time_s);
-    setKnob('time');
+    // Als Nächstes kommt etwas in den Topf, also gleich das Gerät mit der Waage zeigen.
+    setKnob('scale');
     send({ ...values(q.mode, { temp_c: q.temp_c, speed: Math.min(q.speed, st.tempC > LIMITS.hotThresholdC ? LIMITS.hotSpeedMax : LIMITS.speedMax) }, false), time_s: q.time_s });
   };
   const toggle = async () => {
     flush();
     if (st.running) return void store.send({ kind: 'pause' });
+    if (missing && !asked) return setAskedAt(missing);
+    setAskedAt(null);
     // Nur starten, wenn die Werte angekommen sind. Sonst liefe das Gerät mit alten.
     if (await store.send({ kind: 'set', ...values(mode, { temp_c: temp, speed: spd }, reverse), time_s: link.status.remainingS > 0 ? undefined : time })) await store.send({ kind: 'start' });
   };
 
-  const setTarget = (g: number | null) => { lastTarget = g === null ? null : Math.max(5, Math.min(LIMITS.scaleMaxG, g)); setTargetState(lastTarget); cue.current.reset(); };
+  const setTarget = (g: number | null) => { if (quick) pick(null); lastTarget = g === null ? null : Math.max(5, Math.min(LIMITS.scaleMaxG, g)); setTargetState(lastTarget); cue.current.reset(); };
   /** Kleine Mengen genau, große in größeren Schritten. */
   const stepTarget = (d: number) => {
     const g = target ?? 0;
     const by = (d > 0 ? g : g - 1) >= 500 ? 50 : (d > 0 ? g : g - 1) >= 100 ? 10 : 5;
     setTarget(g + d * by < 5 ? null : g + d * by);
   };
-  const cue = useRef(new WeighCue());
   useEffect(() => {
     // Beim Rühren zappelt die Waage, dann ist sie kein Maß. Und beim Kochen nach Rezept klingelt schon das Rezept.
-    if (target === null || !st.connected || st.running || store.session) return;
-    const hit = cue.current.update(st.scaleG, weighWindow(target, s.settings.weighTolerancePct));
+    if (goal === null || !st.connected || begun || store.session) return;
+    const w = weighWindow(goal, s.settings.weighTolerancePct);
+    const hit = cue.current.update(st.scaleG, quick ? { min: w.min, max: LIMITS.fillMaxG } : w);
     if (!hit) return;
     play(hit);
     buzz(hit === 'ok' ? 'hit' : 'tooMuch');
-  }, [st.clockS, target]);
-  // Auf dem Handy läge der Topf sonst halb unter „Start“.
-  const potBox = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (knob === 'scale' && target !== null) potBox.current?.firstElementChild?.scrollIntoView({ block: 'nearest' }); }, [knob, target === null]);
+  }, [st.clockS, goal]);
+  // Auf dem Handy läge das Gerät sonst halb unter „Start“.
+  const potBox = useRef<HTMLElement>(null);
+  useEffect(() => { if (knob === 'scale') potBox.current?.firstElementChild?.scrollIntoView({ block: 'nearest' }); }, [knob, quick, goal === null]);
+  // Beim Rühren zappelt die Waage, der Inhalt bleibt aber derselbe.
+  const resting = useRef(0);
+  if (!st.running) resting.current = st.connected ? st.scaleG : 0;
+  const potOff = st.connected && !st.running && st.scaleG <= -200;
+  const display = { temperatur: (st.running ? st.targetTempC : temp) ?? undefined, zeit: clock(begun ? st.remainingS : time), tempo: st.running ? st.speed : spd };
   const chip = (on: boolean, blue = false) => `chip${blue ? ' blue' : ''}${on ? ' on' : ''}`;
   const pct = (v: number, max: number) => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
   const gauge = (k: Knob) => ({
@@ -177,7 +197,14 @@ export function Manual() {
         )}
       </section>
 
-      <section id="knob-scale" class={`card m-scale${knob === 'scale' ? ' sel' : ''}`} aria-labelledby="target-t">
+      <section class={`card m-dev${knob === 'scale' ? ' sel' : ''}`} ref={potBox} aria-label={t('man.device')}>
+        {st.awaitingStart ? <Handgrip scene="start" program={display} />
+          : goal !== null && !begun
+            ? <Weighing got={resting.current} target={goal} max={quick ? LIMITS.fillMaxG : undefined} off={potOff} water={quick?.water} lid={st.lidClosed} hand={quick && st.connected && !potOff ? quickHand(quick, st.scaleG, st.lidClosed) : null} />
+            : <Live grams={resting.current} water={quick?.water} lid={st.lidClosed} off={potOff} display={display} speed={st.running ? (st.reverse ? -1 : 1) * (st.turbo ? LIMITS.speedMax : st.speed) : 0} />}
+      </section>
+
+      <section id="knob-scale" class={`card m-scale${knob === 'scale' && !quick ? ' sel' : ''}`} aria-labelledby="target-t">
         <h2 id="target-t">{t('target.title')}</h2>
         <div class="row">
           <PlusMinus name={t('target.title')} value={target === null ? t('target.off') : `${i.num(target)} g`} min={target === null} max={target === LIMITS.scaleMaxG} step={stepTarget} />
@@ -186,8 +213,7 @@ export function Manual() {
           <button type="button" class={chip(target === null)} aria-pressed={target === null} onClick={() => setTarget(null)}>{t('target.off')}</button>
           {TARGETS.map((g) => <button type="button" class={chip(target === g)} aria-pressed={target === g} onClick={() => setTarget(g)}>{i.num(g)} g</button>)}
         </div>
-        {target === null ? <p class="sub">{t('target.hint')}</p>
-          : <div class="m-pot" ref={potBox}><Weighing got={st.connected ? st.scaleG : 0} target={target} off={st.connected && st.scaleG <= -200} /></div>}
+        {target === null && <p class="sub">{t('target.hint')}</p>}
       </section>
 
       <section class={`card m-ctl${knob === 'scale' ? ' away' : ''}`} aria-label={t('nav.manual')}>
@@ -222,8 +248,9 @@ export function Manual() {
       {isMachineError(st.error) && <div class="hint" role="alert">{t(`err.${st.error}`)}</div>}
       <div class="dock m-run">
         {st.awaitingStart && <div class="hint blue press" role="alert">{t('cook.pressStart')}</div>}
+        {missing > 0 && asked && <div class="hint press" role="alert">{t('quick.lack', { g: i.num(Math.max(0, st.scaleG)) })}</div>}
         {st.connected
-          ? <button type="button" class={`go${st.running ? ' pause' : ''}`} onClick={() => void toggle()}>{st.running ? t('cook.pause') : t('cook.start')}</button>
+          ? <button type="button" class={`go${st.running ? ' pause' : missing && !asked ? ' wait' : ''}`} onClick={() => void toggle()}>{st.running ? t('cook.pause') : !missing ? t('cook.start') : asked ? t('kit.anyway') : quick?.water ? t('quick.needWater', { ml: i.num(missing) }) : t('quick.needFood')}</button>
           : <button type="button" class="go" onClick={() => store.askConnect()}>{t('home.quick.connect')}</button>}
         <button type="button" class="ghost" disabled={!st.connected} onClick={() => void store.send({ kind: 'tare' })}>{t('man.tare')}</button>
       </div>

@@ -29,10 +29,12 @@ class FakeCompact implements BlePort {
     return { firmware: 'v2.1.07', hardware: 'v2158' };
   }
   close() {}
+  /** Gewicht auf der Waage, wie in WEIGHT als Gramm mit Vorzeichen. */
+  grams = -25;
   async write(d: Uint8Array) {
     const hex = bytesToHex(d);
     const f = parseFrame(hex);
-    if (f.opcode === 0x20) return this.say(WEIGHT);
+    if (f.opcode === 0x20) return this.say(this.grams === -25 ? WEIGHT : encodeFrame({ opcode: 0x0f, seq: 9, tags: [{ tag: MC_TAG.SCALE_WEIGHT, value: [0, 0, ...[0, 8, 16, 24].map((n) => (this.grams >> n) & 255)] }] }));
     this.sent.push(hex);
     if (this.mute) return;
     this.say(encodeFrame({ opcode: 0x40, seq: f.seq, tags: f.tags.map(({ tag }) => ({ tag, value: [this.running && this.speed === 'rejected' ? 1 : 0] })) }));
@@ -67,6 +69,24 @@ describe('BleLink', () => {
   it('zeigt Gerätedaten und den mitgeschnittenen Ruhezustand', () => {
     expect(link.info).toMatchObject({ name: 'MCCompact-TEST', firmware: 'v2.1.07', transport: 'ble' });
     expect(link.status).toMatchObject({ connected: true, running: false, tempC: 21, lidClosed: true });
+  });
+
+  it('rechnet den Deckel aus der Waage heraus', async () => {
+    const lid = (on: number) => dev.say(encodeFrame({ opcode: 0x1a, seq: 4, tags: [{ tag: MC_TAG.LID, value: [on] }] }));
+    await vi.advanceTimersByTimeAsync(1500);
+    await link.send({ kind: 'tare' });
+    lid(0);
+    dev.grams -= 410;
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(link.status).toMatchObject({ lidClosed: false, scaleG: 0 });
+    dev.grams += 300;
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(link.status.scaleG).toBe(300);
+    dev.grams += 410;
+    await vi.advanceTimersByTimeAsync(1000);
+    lid(1);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(link.status).toMatchObject({ lidClosed: true, scaleG: 300 });
   });
 
   it('fragt die Waage ab und rechnet Tara selbst', async () => {

@@ -187,6 +187,10 @@ export const fr: Messages = {
   'quick.steam.info': 'Pour {g} g de pommes de terre en morceaux dans le panier de cuisson, avec au moins {water} ml d’eau. Le temps ne compte qu’une fois la vapeur là.',
   'quick.rinse.info': '{water} ml d’eau et une goutte de liquide vaisselle. Rince ensuite et lave comme d’habitude.',
   'quick.ready': '« Démarrer » envoie les valeurs. Tout commence seulement avec la touche de l’appareil.',
+  'man.device': 'Appareil',
+  'quick.needWater': 'Encore {ml} ml d’eau d’abord',
+  'quick.needFood': 'Ajoute d’abord les ingrédients',
+  'quick.lack': 'La balance n’indique que {g} g. Après « Tare », elle repart de zéro : il y a peut-être quand même assez dans le bol.',
 
   'target.title': 'Poids cible',
   'target.off': 'aucun',

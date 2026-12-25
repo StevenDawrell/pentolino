@@ -5,7 +5,7 @@ import { checkCommand, SimLink, type DeviceStatus } from '@pentolino/device';
 import { createI18n, LOCALES } from '@pentolino/i18n';
 import { LIMITS, maxSpeed, validateRecipe, weighWindow, type Step } from '@pentolino/recipe';
 import { fillState, ownTone, ToneOf, WeighCue } from '../src/cues';
-import { QUICK } from '../src/quick';
+import { lacking, QUICK, quickHand, underway } from '../src/quick';
 import { secondsLeft, steadyEnd } from '../src/recipeInfo';
 import { CookKeeper, KEEP_MS, readSaved, type SavedCook } from '../src/resume';
 import { leftS, MAX_TIMERS, readTimers, TimerClock, type Timer } from '../src/timers';
@@ -217,6 +217,40 @@ describe('Schnellprogramme', () => {
     expect(by('soup')).toMatchObject({ speed: 9, time_s: 45, info: { g: 400 } }); // S. 35
     expect(by('knead')).toMatchObject({ mode: 'knead', time_s: 90 }); // S. 35
     expect(by('steam')).toMatchObject({ mode: 'steam', time_s: 900, info: { g: 400, water: 500 } }); // S. 36, 21
+  });
+
+  it('starten nicht einfach so, solange zu wenig im Topf ist', () => {
+    for (const q of QUICK) expect(lacking(q, 0), q.id).toBe(q.min);
+    expect(lacking(by('rinse'), 100)).toBe(400);
+    expect(lacking(by('steam'), 300)).toBe(200);
+    expect(lacking(by('rinse'), 495), 'die Waage darf etwas danebenliegen').toBe(0);
+    expect(lacking(by('rinse'), -30), 'weniger als leer geht nicht').toBe(500);
+    expect(lacking(by('onion'), 60), 'eine kleine Zwiebel').toBe(0);
+    for (const q of QUICK) expect(q.goal ?? q.min, q.id).toBeGreaterThanOrEqual(q.min);
+  });
+
+  it('gelten eingestellt noch nicht als gestartet, angehalten aber schon', async () => {
+    const link = new SimLink({ autoTick: false });
+    await link.connect();
+    await link.send({ kind: 'set', time_s: by('rinse').time_s, speed: 4 });
+    expect(link.status.remainingS).toBe(30);
+    expect(underway(link.status)).toBe(false);
+    await link.send({ kind: 'start' });
+    expect(underway(link.status)).toBe(true);
+    link.tick(5);
+    await link.send({ kind: 'pause' });
+    expect(underway(link.status)).toBe(true);
+    await link.send({ kind: 'stop' });
+    expect(underway(link.status)).toBe(false);
+  });
+
+  it('zeigen den nächsten Handgriff', () => {
+    expect(quickHand(by('rinse'), 0, true)).toBe('lid-off');
+    expect(quickHand(by('rinse'), 200, false)).toBeNull();
+    expect(quickHand(by('rinse'), 500, false)).toBe('lid-on');
+    expect(quickHand(by('rinse'), 500, true)).toBeNull();
+    expect(quickHand(by('steam'), 500, false)).toBe('basket');
+    expect(quickHand(by('steam'), 900, false)).toBe('lid-on');
   });
 
   it('haben in jeder Sprache einen Hinweis ohne offene Platzhalter', () => {

@@ -251,7 +251,8 @@ describe('Waage: Toleranz', () => {
     add(50); wait(6);
     expect(s.index).toBe(1);
     said.length = 0;
-    return { s, add, wait, said };
+    const lid = (on: boolean) => link.hands((sim) => sim.setLid(on));
+    return { s, lid, add, wait, said };
   }
 
   it('etwas herausgenommen: zählt von selbst neu ab 0, damit nicht zu viel nachgefüllt wird', async () => {
@@ -265,6 +266,23 @@ describe('Waage: Toleranz', () => {
     expect(s.view().got).toBe(100);
     wait(6);
     expect(s.phase).toBe('finished');
+  });
+
+  it('Deckel ab zum Einfüllen und wieder drauf: gilt nicht als herausgenommen und nicht als eingefüllt', async () => {
+    const { s, lid, add, wait, said } = await second();
+    lid(true); wait(4);
+    expect(s.view()).toMatchObject({ index: 1, got: 0, phase: 'filling' });
+    lid(false); wait(4);
+    expect(s.view()).toMatchObject({ index: 1, got: 0, phase: 'filling' });
+    expect(s.view().removed).toBeUndefined();
+    expect(s.view().potOff).toBeUndefined();
+    expect(said).toEqual([]);
+    add(60); wait(2);
+    lid(true); wait(4);
+    expect(s.view().got).toBe(60);
+    lid(false); add(40); wait(8);
+    expect(s.phase).toBe('finished');
+    expect(said).not.toContain('removed 400');
   });
 
   it('kurzes Rütteln am Topf stellt nichts um', async () => {

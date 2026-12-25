@@ -1,6 +1,8 @@
-import { weighWindow } from '@pentolino/recipe';
+import { LIMITS, weighWindow } from '@pentolino/recipe';
+import device from '../assets/compact.webp?inline';
 import { fillState } from '../cues';
 import type { Scene } from '../scene';
+import type { Display } from '../stage';
 import { store } from '../store';
 import { Stage, Still, useStage } from './Stage';
 
@@ -21,15 +23,18 @@ function level(got: number, target: number, over: boolean): number {
   return over ? Math.min(FULL, Math.max(share, LINE + OVER_MIN)) : Math.min(share, FULL);
 }
 
-interface Amount { got: number; target: number; /** Es steht kein Topf auf dem Gerät. */ off?: boolean }
+interface Amount { got: number; target: number; /** Ab hier ist es zu viel. Ohne Angabe gilt die Toleranz aus den Einstellungen. */ max?: number; /** Es steht kein Topf auf dem Gerät. */ off?: boolean }
 
-const stateOf = ({ got, target, off }: Amount) => (off ? 'off' : fillState(got, weighWindow(target, store.state.settings.weighTolerancePct)));
+const stateOf = ({ got, target, max, off }: Amount) => {
+  const w = weighWindow(target, store.state.settings.weighTolerancePct);
+  return off ? 'off' : fillState(got, { min: w.min, max: max ?? w.max });
+};
 
 /**
  * Menge auf der Waage: das Gerät in 3D mit aufgeschnittenem Topf, darunter die Zahlen. Der Inhalt steigt bis zur Ziellinie,
  * egal wie viel Gramm das sind. `hand` ist ein Handgriff, der vorher ansteht, etwa der Deckel.
  */
-export function Weighing({ where, hand, ...a }: Amount & { where?: 'basket'; hand?: Scene | null }) {
+export function Weighing({ where, hand, lid, water, ...a }: Amount & { where?: 'basket'; hand?: Scene | null; water?: boolean; /** Deckel mitzeigen, wenn er drauf ist. */ lid?: boolean }) {
   const stage = useStage();
   const state = stateOf(a);
   const text = hand && store.t(`scene.${hand}`);
@@ -37,10 +42,18 @@ export function Weighing({ where, hand, ...a }: Amount & { where?: 'basket'; han
   return (
     <div class={`fill3d is-${state}`}>
       <Stage label={text || undefined} instead={null} view={hand ? { kind: 'scene', scene: hand }
-        : { kind: 'fill', grams: Math.max(0, a.got), level: state === 'off' ? 0 : level(a.got, a.target, state === 'over'), line: LINE, state, where }} />
+        : { kind: 'fill', grams: Math.max(0, a.got), level: state === 'off' ? 0 : level(a.got, a.target, state === 'over'), line: LINE, state, where, lid, water }} />
       {text && <span class="hand-text">{text}</span>}
       <PotText {...a} />
     </div>
+  );
+}
+
+/** Das Gerät, wie es gerade dasteht: Deckel, Füllhöhe, Messer und Anzeige. Hier zählt die echte Füllhöhe, 1,5 l sind voll. */
+export function Live({ grams, lid, speed, display, water, off = false }: { grams: number; water?: boolean; lid: boolean; speed: number; display: Display; off?: boolean }) {
+  return (
+    <Stage instead={<img class="snap" src={device} alt="" />}
+      view={{ kind: 'fill', grams, level: Math.min(FULL, Math.max(0, grams) / LIMITS.fillMaxG), state: off ? 'off' : 'low', lid, speed, display, water }} />
   );
 }
 

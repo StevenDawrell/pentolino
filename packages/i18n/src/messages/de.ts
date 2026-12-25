@@ -186,6 +186,10 @@ export const de = {
   'quick.steam.info': 'Für {g} g Kartoffelstücke im Kocheinsatz, dazu mindestens {water} ml Wasser. Die Zeit zählt erst, wenn es dampft.',
   'quick.rinse.info': '{water} ml Wasser und ein Tropfen Spülmittel. Danach ausspülen und normal abwaschen.',
   'quick.ready': '„Start“ überträgt die Werte. Los geht es erst mit der Taste am Gerät.',
+  'man.device': 'Gerät',
+  'quick.needWater': 'Erst noch {ml} ml Wasser',
+  'quick.needFood': 'Erst Zutaten einfüllen',
+  'quick.lack': 'Die Waage zeigt nur {g} g. Nach „Tara“ zählt sie ab null, dann kann trotzdem genug im Topf sein.',
 
   'target.title': 'Zielgewicht',
   'target.off': 'aus',
