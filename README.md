@@ -27,8 +27,6 @@ Geführt kochen mit Waage und Sprachansagen. Per Bluetooth direkt zum Gerät, oh
 
 > [!NOTE]
 > **Testversion.** Verbinden, Wiegen, Heizen, Turbo, Pause, Stopp und ein ganzes Rezept sind am echten Gerät geprüft. Bleib beim Kochen beim Gerät.
->
-> Bilder und Beschreibung zeigen schon die kommende Version 0.9.0. Zum Herunterladen gibt es bisher 0.8.1.
 
 ## Loslegen
 
@@ -148,7 +146,7 @@ Deutsch, Französisch, Italienisch, Spanisch und Englisch, mit regionalen Varian
 | Start | ✅ Werte aus der App, Bestätigung am Gerät |
 | Turbo | ✅ Taste am Gerät halten, die App erkennt es |
 | Heizen und ganzes Rezept am Gerät | ✅ am echten Gerät geprüft |
-| Waage ohne Deckel und Messbecher | 🟡 in der Demo geprüft, mit echtem Gerät noch nicht |
+| Waage ohne Deckel und Messbecher | ✅ am echten Gerät geprüft |
 | Restzeit, Meldungen und Ansagen bei gesperrtem Handy | 🟡 im Emulator bei ausgeschaltetem Bildschirm geprüft, mit echtem Gerät noch nicht |
 | Werte im laufenden Betrieb ändern | ⬜ nur am Gerät möglich, am echten Gerät geprüft |
 | WLAN des Geräts per Bluetooth ändern und entfernen | ✅ am echten Gerät geprüft |

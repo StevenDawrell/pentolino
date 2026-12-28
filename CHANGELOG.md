@@ -2,7 +2,7 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [0.9.0] - 2026-12-28
 
 ### Neu
 
@@ -301,6 +301,7 @@ Erste veröffentlichte Version. Läuft mit dem eingebauten Simulator; ein echtes
 - Beschädigte Bibliothekseinträge oder voller Speicher bringen die App nicht mehr zum Absturz.
 - Präparierte oder kaputte Eingaben bremsen den Import nicht mehr aus.
 
+[0.9.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.9.0
 [0.8.1]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.8.1
 [0.8.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.8.0
 [0.7.4]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.7.4

@@ -27,8 +27,6 @@ Guided cooking with a scale and spoken steps. Direct Bluetooth connection, no ac
 
 > [!NOTE]
 > **Test version.** Connecting, weighing, heating, turbo, pause, stop and a complete recipe have been checked on a real machine. Stay with the machine while cooking.
->
-> Images and text already show the upcoming version 0.9.0. The version you can download is still 0.8.1.
 
 ## Get started
 
@@ -124,7 +122,7 @@ On first start Pentolino follows your system: Dark or Pumpkin. Switch any time u
 | Start | ✅ settings from the app, confirmed on the machine |
 | Turbo | ✅ hold the button on the machine, the app notices |
 | Heating and a complete recipe on the machine | ✅ checked on a real machine |
-| Scale without lid and measuring cup | 🟡 checked in the demo, not yet with a real machine |
+| Scale without lid and measuring cup | ✅ checked on a real machine |
 | Time left, notifications and announcements with the phone locked | 🟡 checked in the emulator with the screen off, not yet with a real machine |
 | Changing settings while running | ⬜ only possible on the machine, checked on a real machine |
 | Changing and removing the machine's Wi-Fi over Bluetooth | ✅ checked on a real machine |
