@@ -96,7 +96,7 @@ On first start Pentolino follows your system: Dark or Pumpkin. Switch any time u
 <sub>The images show the real app in German with simulated device values.</sub>
 
 - **Hands-free flow:** Pentolino says what goes in next. Once the scale settles, it moves on by itself. If there is too much, it warns you and waits.
-- **Your compact in 3D:** while weighing you see the bowl fill up, and before every programme the next thing to do on the machine. The lid does not count on the scale.
+- **Your compact in 3D:** while weighing you see the bowl fill up, and before every programme the next thing to do on the machine and the button to press. The lid does not count on the scale.
 - **Everything in view:** all steps as a bar, plus “done around 16:46”.
 - **Interrupted?** Pentolino remembers the step and the amounts and carries on there. Nothing starts by itself.
 - **Kitchen timers and sounds:** up to six timers on the side, signals for “just right”, “too much” and “done”.
@@ -105,7 +105,7 @@ On first start Pentolino follows your system: Dark or Pumpkin. Switch any time u
 - **Find and edit:** search that forgives typos, stars, filter by time. Edit recipes or write your own, no code needed.
 - **Shopping list:** adds up the ingredients of several recipes.
 - **Back up and transfer:** everything in one file that works on phone, tablet and PC.
-- **Rescaling:** amounts, step texts and target weights follow the number of servings, water for steaming stays the same, and the rest adapts if you add too much of the main ingredient. Recipes from monsieur-cuisine.com arrive in every serving size that fits the bowl, each with its own amounts and times.
+- **Rescaling:** amounts, step texts and target weights follow the number of servings, water for steaming and under the cooking basket stays the same, and the rest adapts if you add too much of the main ingredient. Recipes for the compact from monsieur-cuisine.com keep every serving size with its own amounts and times. If a recipe for a larger machine is too much for the bowl, Pentolino scales it down.
 - **Reduce to a target weight:** consistency comes from the scale, not the clock.
 - **Season by percent:** salt matches what is actually in the bowl.
 - **Recipes from the web:** paste recipe text or a saved page in German, English, French, Italian or Spanish and get guided steps. Pentolino tells you what it could not take over.

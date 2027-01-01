@@ -98,7 +98,7 @@ Beim ersten Start richtet sich Pentolino nach deinem System: Dunkel oder Kürbis
 ### 🍲 Kochen, ohne zu tippen
 Die App sagt, was als Nächstes in den Topf kommt. Du füllst ein, die Waage zählt mit, und sobald sie ruhig steht, geht es von selbst weiter. Ist zu viel drin, warnt die App und wartet.
 
-- **Dein Compact in 3D:** Beim Wiegen siehst du, wie sich der Topf füllt, vor jedem Programm den nächsten Handgriff. Der Deckel zählt auf der Waage nicht mit.
+- **Dein Compact in 3D:** Beim Wiegen siehst du, wie sich der Topf füllt, vor jedem Programm den nächsten Handgriff und die Taste, die du am Gerät drückst. Der Deckel zählt auf der Waage nicht mit.
 - **Alles im Blick:** alle Schritte als Leiste, dazu „fertig gegen 16:46“.
 - **Unterbrochen?** Pentolino merkt sich Schritt und Mengen und macht dort weiter. Von selbst startet nichts.
 - **Küchentimer und Töne:** bis zu sechs Timer nebenher, Signale für „passt“, „zu viel“ und „fertig“.
@@ -106,7 +106,7 @@ Die App sagt, was als Nächstes in den Topf kommt. Du füllst ein, die Waage zä
 - **Finden und ändern:** Suche auch mit Tippfehlern, Sterne, Filter nach Dauer. Rezepte bearbeitest du oder legst eigene an, ganz ohne Code.
 - **Einkaufsliste:** zählt die Zutaten mehrerer Rezepte zusammen.
 - **Sichern und übertragen:** alles in einer Datei, die auf Handy, Tablet und PC passt.
-- **Portionen umrechnen:** Mengen, Texte und Zielgewichte wandern mit, das Wasser zum Dampfgaren bleibt gleich. Von monsieur-cuisine.com kommen alle Portionsgrößen, die in den Topf passen, mit eigenen Mengen und Zeiten.
+- **Portionen umrechnen:** Mengen, Texte und Zielgewichte wandern mit, das Wasser zum Dampfgaren und unter dem Kocheinsatz bleibt gleich. Rezepte für den Compact von monsieur-cuisine.com behalten jede Portionsgröße mit eigenen Mengen und Zeiten. Ist ein Rezept für ein größeres Gerät zu viel für den Topf, rechnet Pentolino es herunter.
 - **Zu viel erwischt?** Weicht die Hauptzutat ab, passt Pentolino die übrigen Zutaten an.
 - **Einkochen nach Gewicht:** Schluss ist, wenn genug verdampft ist, nicht wenn die Uhr abläuft.
 - **Würzen in Prozent:** Salz passt zur Menge, die wirklich im Topf ist.

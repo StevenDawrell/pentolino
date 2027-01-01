@@ -383,6 +383,8 @@ a.ghost{display:inline-flex;align-items:center;justify-content:center;color:inhe
 .stage:active{cursor:grabbing}.stage-gl{position:relative;isolation:isolate}.stage-gl,.stage canvas{display:block;width:100%;height:100%}
 .stage-gl canvas+canvas{position:absolute;inset:0;mix-blend-mode:plus-lighter;pointer-events:none}
 .stage:has(.near),.snap.near{background:none}.near{-webkit-mask-image:linear-gradient(transparent,#000 22%);mask-image:linear-gradient(transparent,#000 22%)}
+/* Im Standbild endet der Finger am rechten Bildrand. */
+.snap.near{--m:linear-gradient(transparent,#000 22%),linear-gradient(270deg,transparent,#000 12%);-webkit-mask-image:var(--m);mask-image:var(--m);-webkit-mask-composite:source-in;mask-composite:intersect}
 .stage-tap{position:absolute;inset:0;border:0;border-radius:16px;background:none;cursor:inherit;touch-action:pan-y}
 .snap{display:block;height:200px;max-width:100%;object-fit:contain;background:radial-gradient(circle at 50% 52%,var(--spot) 0 96px,transparent 97px)}
 .hand{scroll-margin:12px 0 150px;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin:0;color:var(--text2);font-weight:600;font-size:14px;text-align:center}

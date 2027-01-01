@@ -2,7 +2,7 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [0.11.0] - 2027-01-01
 
 ### Neu
 
@@ -11,9 +11,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- **Rezepte für den Compact behalten ihre Mengen:** Jede Portionsgröße der Rezeptseite gilt so, wie sie dort steht, auch wenn der Topf damit etwas voller wird als in der Anleitung. Die Übersicht sagt es dann dazu. Heruntergerechnet werden nur Rezepte für größere Geräte. Gespeicherte Rezepte dafür einmal neu laden (↻) oder neu einspielen.
 - Der Demo-Modus wartet wie das echte Gerät auf die Start- und die Turbo-Taste. Dafür gibt es dort eigene Knöpfe.
 - Steht das Einsetzen von Zubehör im Text eines Wiegeschritts, bekommt es einen eigenen Schritt mit Bild.
-- **Rezepte für den Compact behalten ihre Mengen:** Jede Portionsgröße der Rezeptseite gilt so, wie sie dort steht, auch wenn der Topf damit etwas voller wird als in der Anleitung. Die Übersicht sagt es dann dazu. Heruntergerechnet werden nur Rezepte für größere Geräte. Gespeicherte Rezepte dafür einmal neu laden (↻) oder neu einspielen.
 
 ### Behoben
 
@@ -350,6 +350,7 @@ Erste veröffentlichte Version. Läuft mit dem eingebauten Simulator; ein echtes
 - Beschädigte Bibliothekseinträge oder voller Speicher bringen die App nicht mehr zum Absturz.
 - Präparierte oder kaputte Eingaben bremsen den Import nicht mehr aus.
 
+[0.11.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.11.0
 [0.10.1]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.10.1
 [0.10.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.10.0
 [0.9.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.9.0
