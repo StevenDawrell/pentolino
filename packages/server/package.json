@@ -1,6 +1,6 @@
 {
   "name": "@pentolino/server",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
   "description": "Lokaler Server im Heimnetz, bisher mit dem Simulator.",

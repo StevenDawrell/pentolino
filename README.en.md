@@ -105,7 +105,7 @@ On first start Pentolino follows your system: Dark or Pumpkin. Switch any time u
 - **Find and edit:** search that forgives typos, stars, filter by time. Edit recipes or write your own, no code needed.
 - **Shopping list:** adds up the ingredients of several recipes.
 - **Back up and transfer:** everything in one file that works on phone, tablet and PC.
-- **Rescaling:** amounts, step texts and target weights follow the number of servings, and the rest adapts if you add too much of the main ingredient.
+- **Rescaling:** amounts, step texts and target weights follow the number of servings, water for steaming stays the same, and the rest adapts if you add too much of the main ingredient. Recipes from monsieur-cuisine.com arrive in every serving size that fits the bowl, each with its own amounts and times.
 - **Reduce to a target weight:** consistency comes from the scale, not the clock.
 - **Season by percent:** salt matches what is actually in the bowl.
 - **Recipes from the web:** paste recipe text or a saved page in German, English, French, Italian or Spanish and get guided steps. Pentolino tells you what it could not take over.

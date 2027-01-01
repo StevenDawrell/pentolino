@@ -2,11 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [0.10.0] - 2027-01-01
 
 ### Neu
 
-- **Import von monsieur-cuisine.com mit allen Portionsgrößen:** Lesezeichen und Android-App übernehmen Gewicht, Zeit, Temperatur und Stufe für jede Größe, die die Seite kennt. Wer das Lesezeichen schon hat, zieht es einmal neu in die Leiste. Gespeicherte Rezepte lädt die Android-App mit ↻ neu.
+- **Import von monsieur-cuisine.com mit allen Portionsgrößen:** Lesezeichen und Android-App übernehmen Gewicht, Zeit, Temperatur und Stufe für jede Portionsgröße der Seite, die in den Topf passt. Wer das Lesezeichen schon hat, zieht es einmal neu in die Leiste. Gespeicherte Rezepte lädt die Android-App mit ↻ neu.
 
 ### Geändert
 
@@ -319,6 +319,7 @@ Erste veröffentlichte Version. Läuft mit dem eingebauten Simulator; ein echtes
 - Beschädigte Bibliothekseinträge oder voller Speicher bringen die App nicht mehr zum Absturz.
 - Präparierte oder kaputte Eingaben bremsen den Import nicht mehr aus.
 
+[0.10.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.10.0
 [0.9.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.9.0
 [0.8.1]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.8.1
 [0.8.0]: https://github.com/StevenDawrell/pentolino/releases/tag/v0.8.0
