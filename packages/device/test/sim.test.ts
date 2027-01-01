@@ -65,6 +65,60 @@ describe('Simulator', () => {
     expect(s.status()).toMatchObject({ running: false, remainingS: 0, speed: 0 });
   });
 
+  describe('mit Tasten wie am echten Gerät', () => {
+    const ready = () => {
+      const s = new SimulatedCompact({ keys: true });
+      s.command({ kind: 'set', speed: 2, time_s: 60 });
+      return s;
+    };
+    it('startet erst mit der Start-Taste, pausiert und läuft mit der Restzeit weiter', () => {
+      const s = ready();
+      expect(s.command({ kind: 'start' })).toEqual({ ok: true, confirm: true });
+      s.advance(5);
+      expect(s.status()).toMatchObject({ running: false, awaitingStart: true, remainingS: 60 });
+      s.pressStart();
+      s.advance(10);
+      expect(s.status()).toMatchObject({ running: true, awaitingStart: false, remainingS: 50, speed: 2 });
+      s.pressStart();
+      s.advance(10);
+      expect(s.status()).toMatchObject({ running: false, remainingS: 50 });
+      s.pressStart();
+      expect(s.status()).toMatchObject({ running: true, remainingS: 50 });
+    });
+    it('wartet nach Stopp nicht mehr und startet nicht mit offenem Deckel', () => {
+      const s = ready();
+      s.command({ kind: 'start' });
+      s.setLid(false);
+      s.pressStart();
+      expect(s.status().running).toBe(false);
+      s.setLid(true);
+      s.command({ kind: 'stop' });
+      expect(s.status().awaitingStart).toBe(false);
+      s.pressStart();
+      expect(s.status().running).toBe(false);
+    });
+    it('nimmt im Lauf keine Werte an, die Stufe ändert nur seine Taste', () => {
+      const s = ready();
+      s.command({ kind: 'start' });
+      s.pressStart();
+      expect(s.command({ kind: 'set', speed: 5 })).toEqual({ ok: false, reason: 'unsupported' });
+      s.turnSpeed(1);
+      expect(s.status().speed).toBe(3);
+      for (let i = 0; i < 12; i++) s.turnSpeed(1);
+      expect(s.status().speed).toBe(10);
+    });
+    it('dreht im Turbo nur, solange die Taste gehalten wird', () => {
+      const s = ready();
+      expect(s.command({ kind: 'turbo', time_s: 3 })).toEqual({ ok: true, confirm: true });
+      expect(s.status().turbo).toBe(false);
+      s.holdTurbo(3);
+      s.advance(2);
+      expect(s.status()).toMatchObject({ turbo: true, running: true });
+      s.advance(2);
+      expect(s.status()).toMatchObject({ turbo: false, running: false });
+    });
+  });
+
   it('lehnt Werte außerhalb der Gerätegrenzen ab', () => {
     const s = new SimulatedCompact();
     expect(s.command({ kind: 'set', temp_c: 140 })).toEqual({ ok: false, reason: 'out_of_range' });

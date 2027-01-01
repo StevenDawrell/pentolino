@@ -2,7 +2,7 @@ import { LIMITS, weighWindow } from '@pentolino/recipe';
 import device from '../assets/compact.webp?inline';
 import { fillState } from '../cues';
 import type { Scene } from '../scene';
-import type { Display } from '../stage';
+import type { Display, Fitted } from '../stage';
 import { store } from '../store';
 import { Stage, Still, useStage } from './Stage';
 
@@ -34,15 +34,15 @@ const stateOf = ({ got, target, max, off }: Amount) => {
  * Menge auf der Waage: das Gerät in 3D mit aufgeschnittenem Topf, darunter die Zahlen. Der Inhalt steigt bis zur Ziellinie,
  * egal wie viel Gramm das sind. `hand` ist ein Handgriff, der vorher ansteht, etwa der Deckel.
  */
-export function Weighing({ where, hand, lid, water, ...a }: Amount & { where?: 'basket'; hand?: Scene | null; water?: boolean; /** Deckel mitzeigen, wenn er drauf ist. */ lid?: boolean }) {
+export function Weighing({ where, hand, lid, water, gear, cup, ...a }: Amount & Fitted & { where?: 'basket'; hand?: Scene | null; water?: boolean; /** Deckel mitzeigen, wenn er drauf ist. */ lid?: boolean }) {
   const stage = useStage();
   const state = stateOf(a);
   const text = hand && store.t(`scene.${hand}`);
   if (stage === null) return <>{hand && <div class="hand small"><Still scene={hand} /><span>{text}</span></div>}<Pot {...a} /></>;
   return (
     <div class={`fill3d is-${state}`}>
-      <Stage label={text || undefined} instead={null} view={hand ? { kind: 'scene', scene: hand }
-        : { kind: 'fill', grams: Math.max(0, a.got), level: state === 'off' ? 0 : level(a.got, a.target, state === 'over'), line: LINE, state, where, lid, water }} />
+      <Stage label={text || undefined} instead={null} view={hand ? { kind: 'scene', scene: hand, gear, cup }
+        : { kind: 'fill', gear, cup, grams: Math.max(0, a.got), level: state === 'off' ? 0 : level(a.got, a.target, state === 'over'), line: LINE, state, where, lid, water }} />
       {text && <span class="hand-text">{text}</span>}
       <PotText {...a} />
     </div>

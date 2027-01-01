@@ -1,46 +1,75 @@
 import {
-  ACESFilmicToneMapping, BufferGeometry, Color, DirectionalLight, DoubleSide, Float32BufferAttribute, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  Box3, PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry, PMREMGenerator, Scene as World, ShadowMaterial, Texture, Vector3, WebGLRenderer, type Material,
+  ACESFilmicToneMapping, BufferGeometry, CapsuleGeometry, Color, DirectionalLight, DoubleSide, Float32BufferAttribute, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  Box3, Group, PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry, PMREMGenerator, Scene as World, ShadowMaterial, Texture, Vector3, WebGLRenderer, type Material, type Object3D,
 } from 'three';
 import { GLTFLoader, type GLTFParser } from 'three/addons/loaders/GLTFLoader.js';
 import { starteCompact, type Anzeige } from '../../../assets/3d/preview/compact.mjs';
-import type { Scene } from './scene';
-import type { StageGl, View } from './stage';
+import type { Gear } from '@pentolino/recipe';
+import type { Scene, Shot } from './scene';
+import type { Fitted, StageGl, View } from './stage';
 import { MeshoptDecoder } from './vendor/meshopt-decoder.js';
 
 /** Das Gerät in echtem 3D. Dieses Modul lädt `stage.ts` erst, wenn ein Bild gebraucht wird, denn three.js ist groß. */
 
 type Vec = [number, number, number];
-interface Cam { at: Vec; to: Vec; fov: number }
-interface Clip { clip?: string; key?: string; cam: Cam; /** Sekunde für das Standbild. */ still: number; /** Deckel durchscheinend, damit man in den Topf sieht. */ clear?: boolean }
+interface Cam { at: Vec; to: Vec; fov: number; /** Für so breite Bilder ausgelegt. In schmaleren rückt die Kamera ab, statt an den Seiten abzuschneiden. */ wide?: number }
+/** Ein Finger drückt `key` bei Sekunde `at` und hält sie `hold` Sekunden. */
+interface Press { key: string; at: number; hold: number }
+interface Clip {
+  clip?: string;
+  /** Tasten am Gerät statt eines Ablaufs, in dieser Reihenfolge. */
+  keys?: Press[];
+  cam: Cam;
+  /** Sekunde für das Standbild. */
+  still: number;
+  /** Deckel durchscheinend, damit man in den Topf sieht. */
+  clear?: boolean;
+  /** Den Dampfgaraufsatz zerlegt zeigen, er steht noch neben dem Gerät. */
+  kit?: true;
+  /** Der Kocheinsatz ist gefüllt. */
+  full?: true;
+}
 
 const cam = (at: Vec, to: Vec, fov = 26): Cam => ({ at, to, fov });
 const FRONT = cam([0.27, 0.8, 0.98], [0, 0.172, 0], 25);
 /** Mit Platz für den Deckel, der daneben liegt. */
 const WIDE = cam([0.27, 0.8, 0.98], [-0.03, 0.17, 0], 27);
 const TOP = cam([0.1, 1.04, 0.6], [0, 0.13, 0.03], 26);
-const KEYS = cam([0, 0.78, 0.86], [0, 0.135, 0.03]);
+/** Das ganze Bedienfeld formatfüllend, damit die eine Taste nicht zu übersehen ist. */
+const KEYS: Cam = { ...cam([0, 0.56, 0.5], [0, 0.064, 0.14], 17.5), wide: 1.45 };
 const BOWL = cam([0.36, 0.56, 0.8], [0.006, 0.132, 0.024], 25);
 /** Auch mit Deckel ganz im Bild. */
 const WHOLE = cam([0.36, 0.6, 0.84], [0.006, 0.142, 0.02], 26.5);
 const TOWER = cam([0.42, 0.7, 1.3], [0, 0.245, 0], 31);
 
-const SCENES: Record<Scene, Clip> = {
+const SCENES: Record<Shot, Clip> = {
   'lid-on': { clip: 'deckel_aufsetzen', cam: FRONT, still: 2 },
   'lid-off': { clip: 'deckel_abnehmen', cam: FRONT, still: 2 },
+  'cup-on': { clip: 'messbecher_aufsetzen', cam: FRONT, still: 1.3 },
   'cup-off': { clip: 'messbecher_abnehmen', cam: FRONT, still: 1.3 },
   basket: { clip: 'kocheinsatz_einsetzen', cam: WIDE, still: 1.8 },
+  'basket-out': { clip: 'kocheinsatz_herausheben', cam: WIDE, still: 3.2 },
   steamer: { clip: 'dampfgarer_aufsetzen', cam: TOWER, still: 3.4 },
+  'steamer-off': { clip: 'dampfgarer_abnehmen', cam: TOWER, still: 1.2 },
+  'steamer-fill': { kit: true, cam: cam([0.5, 0.86, 1.05], [0, 0.37, 0], 19), still: 0 },
   add: { clip: 'gemuese_einfuellen', cam: FRONT, still: 1.75 },
   whisk: { clip: 'ruehraufsatz_aufstecken', cam: WIDE, still: 1.35 },
+  'whisk-off': { clip: 'ruehraufsatz_abnehmen', cam: WIDE, still: 1.85 },
   saute: { clip: 'anbraten', cam: TOP, still: 0.5, clear: true },
   stir: { clip: 'ruehren', cam: TOP, still: 0.5, clear: true },
   blades: { clip: 'messer_rechtslauf', cam: TOP, still: 0.1, clear: true },
   pour: { clip: 'umfuellen', cam: cam([0.3, 0.66, 1.72], [0.08, 0.19, 0.02]), still: 4.2 },
-  start: { key: 'start_stop', cam: KEYS, still: 0 },
-  turbo: { key: 'turbo', cam: KEYS, still: 0 },
+  'steam-basket': { clip: 'messer_rechtslauf', cam: TOP, still: 0.1, clear: true, full: true },
+  'steam-tower': { clip: 'dampfgaren', cam: TOWER, still: 1.5 },
+  start: { keys: [{ key: 'start_stop', at: 0.9, hold: 0.3 }], cam: KEYS, still: 0.45 },
+  turbo: { keys: [{ key: 'turbo', at: 0.9, hold: 2 }], cam: KEYS, still: 0.45 },
+  pair: { keys: [{ key: 'menue', at: 0.9, hold: 3 }], cam: cam([-0.03, 0.56, 0.5], [-0.045, 0.06, 0.158], 9.5), still: 0.45 },
+  speed: { keys: [{ key: 'geschwindigkeit', at: 0.9, hold: 0.3 }, { key: 'auf', at: 2.3, hold: 0.25 }, { key: 'auf', at: 3.1, hold: 0.25 }, { key: 'auf', at: 3.9, hold: 0.25 }], cam: KEYS, still: 0.45 },
 };
-const KIT_CAM = cam([0.5, 0.86, 1.05], [0, 0.37, 0], 19);
+/** Diese Teile stehen für das Zubehör im Modell. */
+const PARTS: Record<Gear, string[]> = { basket: ['kocheinsatz'], whisk: ['ruehraufsatz'], steamer: ['dampfgarer_tief', 'dampfgarer_flach', 'dampfgarer_deckel'] };
+/** Was diese Szenen selbst bewegen, steckt noch nicht oder nicht mehr im Topf. */
+const MOVES: Partial<Record<Scene, Gear>> = { basket: 'basket', 'basket-out': 'basket', steamer: 'steamer', 'steamer-off': 'steamer', 'steamer-fill': 'steamer', 'steam-tower': 'steamer', whisk: 'whisk', 'whisk-off': 'whisk' };
 /** Teile des Dampfgaraufsatzes und wie weit sie auseinanderschweben, in Metern. */
 const KIT: [part: string, lift: number][] = [['dampfgarer_tief', 0], ['dampfgarer_flach', 0.06], ['dampfgarer_deckel', 0.12]];
 const KIT_S = 7;
@@ -53,6 +82,10 @@ const TIRED_S = 90;
 const FADE_MS = 350;
 const FRAME_S = 1 / 31;
 const EASE_S = 0.45;
+/** Zur Taste hin fährt die Kamera langsamer, damit klar bleibt, wo am Gerät sie sitzt. */
+const EASE_KEY_S = 1.1;
+/** Der Finger: so weit hebt er ab, so lange senkt er sich, so tief gibt die Taste nach. */
+const FINGER = { radius: 0.0075, length: 0.05, lift: 0.03, move: 0.45, depth: 0.0014, aside: 0.0055 };
 const TURN_MAX = 0.9;
 
 const COLORS = { low: new Color('#f0a24a'), ok: new Color('#38b466'), over: new Color('#d9731f'), off: new Color('#f0a24a') };
@@ -149,6 +182,9 @@ class Food {
 /** Zeichnet nur der Prozessor? Dann stünde beim Laden die ganze Seite still, auch STOPP. Manche Systeme melden das nicht von selbst. */
 export const isSoftware = (gpu: string) => /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu);
 
+/** Hat der Ablauf eine eigene Bewegung für den Rühraufsatz? */
+const tracksWhisk = (s: Clip) => /ruehraufsatz|messer_/.test(s.clip ?? '');
+
 const pause = () => new Promise((done) => setTimeout(done));
 
 /** Baut die Bühne auf. Wirft einen Fehler, wenn der Browser kein (schnelles) WebGL hat. */
@@ -235,7 +271,55 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
   /** 0 = zusammengesetzt, 1 = auseinandergezogen. */
   const spread = (share: number) => { for (const [name, lift] of KIT) node(name).position.y = kitBase.get(name)! + lift * share; };
 
+  // Ein Finger zeigt, welche Taste gemeint ist, und drückt sie.
+  const finger = new Mesh(new CapsuleGeometry(FINGER.radius, FINGER.length, 12, 28), new MeshStandardMaterial({ color: 0xf2eee8, roughness: 0.55 }));
+  /** Vom Bedienfeld weg, und vom Finger zur Hand. */
+  const out = new Vector3(0, 1, 0.428).normalize();
+  const lean = new Vector3(0.5, 0.5, 0.7).normalize();
+  /** Er trifft die Taste unten rechts, damit ihre Beschriftung lesbar bleibt. */
+  const aside = new Vector3(FINGER.aside, -FINGER.aside * 0.3, FINGER.aside * 0.9);
+  finger.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), lean);
+  finger.castShadow = true;
+  finger.visible = false;
+  world.add(finger);
+  interface Key { node: Object3D; rest: Vector3; down: Vector3; top: Vector3 }
+  const keys = new Map<string, Key>();
+  const keyOf = (name: string): Key => {
+    let k = keys.get(name);
+    if (!k) {
+      const it = node(`taste_${name}`);
+      const at = it.getWorldPosition(new Vector3());
+      const local = (v: Vector3) => it.parent!.worldToLocal(v);
+      k = { node: it, rest: it.position.clone(), down: local(at.clone().addScaledVector(out, -FINGER.depth)).sub(local(at.clone())), top: new Box3().setFromObject(it).getCenter(new Vector3()) };
+      keys.set(name, k);
+    }
+    return k;
+  };
+  const soft = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
+  const lasts = (list: readonly Press[]) => list.at(-1)!.at + list.at(-1)!.hold + FINGER.move + REST_S / 2;
+  /** Finger, Tasten und Leuchten zur Sekunde `t`. */
+  const press = (list: readonly Press[], t: number) => {
+    const n = list.findIndex((p) => t < p.at + p.hold + FINGER.move);
+    const now = list[n < 0 ? list.length - 1 : n]!;
+    const from = keyOf((list[n - 1] ?? now).key).top;
+    const { node: it, rest, down, top } = keyOf(now.key);
+    const since = n > 0 ? list[n - 1]!.at + list[n - 1]!.hold + FINGER.move : 0;
+    const touch = t < now.at ? soft((t - now.at + FINGER.move) / FINGER.move) : 1 - soft((t - now.at - now.hold) / FINGER.move);
+    const way = soft((t - since) / Math.max(0.01, now.at - FINGER.move / 2 - since));
+    finger.position.lerpVectors(from, top, way).add(aside).addScaledVector(out, FINGER.radius).addScaledVector(lean, FINGER.length / 2 + FINGER.lift * (1 - touch));
+    for (const { key } of list) if (key !== now.key) device.leuchte(key, 0);
+    device.leuchte(now.key, Math.max(touch, 0.5 - 0.5 * Math.cos(t * 7)));
+    it.position.copy(rest).addScaledVector(down, touch > 0.85 ? (touch - 0.85) / 0.15 : 0);
+  };
+  const release = (list: readonly Press[]) => { for (const { key } of list) { device.leuchte(key, 0); const k = keyOf(key); k.node.position.copy(k.rest); } finger.visible = false; };
+
+  /** Zutaten, die in den Topf fallen. Steckt der Kocheinsatz darin, landen sie eine Etage höher. */
+  const pieces = new Group();
+  node('zwiebel').parent!.add(pieces);
+  for (const name of ['zwiebel', ...[1, 2, 3, 4, 5, 6].map((n) => `kuerbis_${n}`), ...[1, 2, 3, 4].map((n) => `kartoffel_${n}`)]) pieces.add(node(name));
+
   const target = { at: new Vector3(), to: new Vector3(), fov: 26 };
+  let fitWide = 0;
   const now = { at: new Vector3(), to: new Vector3(), fov: 0 };
   let turn = 0;
   let view: View | null = null;
@@ -249,6 +333,9 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
   let clock = 0;
   let played = 0;
   let looking = false;
+  let ease = EASE_S;
+  /** Ob das Bild zuletzt als Standbild verlangt war. */
+  let asked = false;
   /** Stufe des Messers beim Mitlaufen, 0 = steht. */
   let spin = 0;
   let frame = 0;
@@ -258,17 +345,20 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
     const { at, to } = now;
     const [x, z, c, s] = [at.x - to.x, at.z - to.z, Math.cos(turn), Math.sin(turn)];
     camera.position.set(to.x + x * c + z * s, at.y, to.z - x * s + z * c);
-    camera.fov = now.fov;
+    const half = Math.tan((now.fov * Math.PI) / 360) * Math.max(1, fitWide / camera.aspect);
+    camera.fov = (Math.atan(half) * 360) / Math.PI;
     camera.updateProjectionMatrix();
     camera.lookAt(to);
     const n = new Vector3(camera.position.x - center.x, 0, camera.position.z - center.z).normalize();
     cut.normal.copy(n).negate();
     cut.constant = n.dot(center) + 0.006;
   };
-  const look = (c: Cam, jump: boolean) => {
+  const look = (c: Cam, jump: boolean, slow = EASE_S) => {
+    ease = slow;
     target.at.set(...c.at);
     target.to.set(...c.to);
     target.fov = c.fov;
+    fitWide = c.wide ?? 0;
     looking = !jump && now.fov > 0;
     if (!looking) { now.at.copy(target.at); now.to.copy(target.to); now.fov = target.fov; }
     turn = 0;
@@ -299,7 +389,7 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
   const step = (dt: number): boolean => {
     let busy = false;
     if (looking) {
-      const k = 1 - Math.exp((-dt * 4) / EASE_S);
+      const k = 1 - Math.exp((-dt * 4) / ease);
       now.at.lerp(target.at, k);
       now.to.lerp(target.to, k);
       now.fov += (target.fov - now.fov) * k;
@@ -320,12 +410,16 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
     if (paused) return busy;
     clock += dt;
     played += dt;
-    if (played > TIRED_S) { paused = true; return busy; }
+    if (played > TIRED_S) { paused = true; if (scene.keys) press(scene.keys, scene.still); return busy; }
     if (mode === 'kit') spread(Math.max(0, Math.min(1, 0.5 - 0.8 * Math.cos((clock / KIT_S) * Math.PI * 2))));
-    else if (mode === 'key') device.leuchte(scene.key!, 0.5 - 0.5 * Math.cos(clock * 5));
-    else {
+    else if (mode === 'key') {
+      if (clock > lasts(scene.keys!)) { clock = 0; if (scene.keys!.length > 1) fade(); }
+      press(scene.keys!, clock);
+    } else {
       const { duration, userData } = device.clips[scene.clip!]!;
       device.update(dt);
+      // Beim Rühren dreht der Rühraufsatz mit dem Messer.
+      if (!tracksWhisk(scene)) node('ruehraufsatz').quaternion.copy(node('messereinsatz').quaternion);
       if (!(userData as { schleife?: boolean }).schleife && clock > duration + REST_S) { clock = 0; fade(); device.spiele(scene.clip!); }
     }
     return true;
@@ -346,43 +440,69 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
     spin = 0;
     open([]);
     spread(0);
-    if (scene.key) device.leuchte(scene.key, 0);
+    if (scene.keys) release(scene.keys);
     device.ruhelage();
     device.fuellstand(0);
-    for (const name of ['kocheinsatz', ...KIT.map(([part]) => part)]) device.sichtbar(name, false);
+    for (const name of Object.values(PARTS).flat()) device.sichtbar(name, false);
+    device.sichtbar('messbecher', true);
+    pieces.position.y = 0;
     clock = played = 0;
     paused = calm;
   };
-  const play = (s: Clip, program: Anzeige | undefined) => {
-    scene = s;
-    mode = s.key ? 'key' : 'clip';
+  /** Stellt dazu, was schon im Topf steckt. */
+  const fit = ({ gear = [], cup = true }: Fitted, moved?: Gear) => {
+    for (const g of gear) if (g !== moved) for (const part of PARTS[g]) device.sichtbar(part, true);
+    if (gear.includes('steamer') && moved !== 'steamer') device.sichtbar('deckel', false);
+    device.sichtbar('messbecher', cup);
+  };
+  const program = (p: Anzeige | undefined) => device.anzeige({ temperatur: 0, zeit: '00:00', tempo: 0, ...p });
+  const play = (next: Extract<View, { kind: 'scene' }>) => {
+    const s = (scene = SCENES[next.scene]);
+    mode = s.keys ? 'key' : s.kit ? 'kit' : 'clip';
     device.durchsicht(s.clear ? 0.16 : 1);
     for (const name of ['mixbehaelter', 'deckel']) device.sichtbar(name, true);
-    if (s.key) device.leuchte(s.key, calm ? 1 : 0);
-    else if (calm) device.zeige(s.clip!, s.still);
+    fit({ ...next, cup: next.cup || next.scene.startsWith('cup') }, MOVES[next.scene]);
+    pieces.position.y = next.scene === 'add' && next.gear?.includes('basket') ? 0.062 : 0;
+    if (s.full) { food.fill(vessels.basket, 0.5); food.mesh.material.color.copy(COLORS.low); food.mesh.material.opacity = 1; }
+    if (s.keys) { finger.visible = true; press(s.keys, calm ? s.still : 0); }
+    else if (s.kit) {
+      for (const [name] of KIT) device.sichtbar(name, true);
+      spread(calm ? 0.6 : 0);
+    } else if (calm) device.zeige(s.clip!, s.still);
     else device.spiele(s.clip!);
-    device.anzeige({ temperatur: 0, zeit: '00:00', tempo: 0, ...program });
+    program(next.program);
   };
 
   const show = (next: View, still: boolean): void => {
     const before = view;
     view = next;
+    const fitted = (v: View | null) => JSON.stringify([v?.gear ?? [], v?.cup ?? true]);
+    const same = fitted(before) === fitted(next) && asked === still;
+    asked = still;
+    if (next.kind === 'scene' && before?.kind === 'scene' && before.scene === next.scene && same) {
+      // Nur die Anzeige am Gerät zählt weiter, die Bewegung läuft durch.
+      program(next.program);
+      draw();
+      return wake();
+    }
     calm = still;
     endFade();
-    const kit = next.kind === 'kit';
+    const kit = next.kind === 'scene' && !!SCENES[next.scene].kit;
     for (const name of ['grundgeraet', 'mixbehaelter', 'deckel']) node(name).visible = !kit;
+    el.classList.toggle('near', next.kind === 'scene' && !!SCENES[next.scene].keys);
     floor.position.y = kit ? rim : 0;
     food.mesh.visible = food.line.visible = next.kind === 'fill';
     if (next.kind === 'fill') {
       const where = vessels[next.where ?? 'bowl'];
       goal = next.level;
-      if (before?.kind !== 'fill' || before.where !== next.where || (before.lid === undefined) !== (next.lid === undefined)) {
+      if (before?.kind !== 'fill' || !same || before.where !== next.where || (before.lid === undefined) !== (next.lid === undefined)) {
         const kept = before?.kind === 'fill' && before.where === next.where ? level : 0;
         clear();
         device.durchsicht(next.lid === undefined ? 1 : 0.16);
-        device.sichtbar('kocheinsatz', next.where === 'basket');
+        fit(next);
+        if (next.where === 'basket') device.sichtbar('kocheinsatz', true);
         vessel = where;
-        open(where.parts);
+        open([...where.parts, ...(next.gear?.includes('basket') ? ['kocheinsatz'] : [])]);
         look(next.lid === undefined ? where.cam : WHOLE, still || !before);
         level = kept;
       }
@@ -409,13 +529,10 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
       device.anzeige(next.display ? { temperatur: 0, tempo: 0, ...next.display } : { gewicht: Math.round(next.grams), zeit: '00:00', tempo: '' });
     } else {
       clear();
-      if (next.kind === 'scene') play(SCENES[next.scene], next.program);
-      else {
-        mode = 'kit';
-        for (const [name] of KIT) device.sichtbar(name, true);
-        spread(still ? 0.6 : 0);
-      }
-      look(next.kind === 'scene' ? scene.cam : KIT_CAM, still || !before);
+      play(next);
+      // Vor einer Taste erst das ganze Gerät, dann hinunter zum Bedienfeld.
+      if (scene.keys && !before && !still) look(FRONT, true);
+      look(scene.cam, still || (!before && !scene.keys), scene.keys ? EASE_KEY_S : EASE_S);
     }
     draw();
     wake();
@@ -442,7 +559,7 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      camera.updateProjectionMatrix();
+      aim();
       if (view) { draw(); wake(); }
     },
     leave() { endFade(); cancelAnimationFrame(frame); frame = 0; view = null; },

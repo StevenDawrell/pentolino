@@ -1,3 +1,4 @@
+import { withGear } from '@pentolino/recipe';
 import { store, useStore } from '../store';
 import { estimateMinutes } from '../recipeInfo';
 import { Hero } from '../ui/Hero';
@@ -16,7 +17,7 @@ export function Home() {
         <Hero label={t('home.suggestion')} title={cur.recipe.title} meta={[
           `${estimateMinutes(cur.recipe)} min`,
           t('home.servings', { n: cur.recipe.servings }),
-          t('home.steps', { n: cur.recipe.steps.length }),
+          t('home.steps', { n: withGear(cur.recipe).steps.length }),
         ]}>
           <button type="button" class="go" onClick={() => store.openRecipe(cur.id)}>{t('home.cook')}</button>
         </Hero>

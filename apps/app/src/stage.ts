@@ -1,4 +1,5 @@
 import model from '../../../assets/3d/models/compact-lite.glb?url';
+import type { Gear } from '@pentolino/recipe';
 import type { Scene } from './scene';
 
 /** Steht auf der Anzeige des Geräts im Bild. */
@@ -7,10 +8,13 @@ export interface Display { temperatur?: number; zeit: string; tempo?: number }
 /** Zeit wie auf der Anzeige des Geräts: immer zwei Stellen. */
 export const clock = (s: number) => [Math.floor(s / 60), Math.round(s % 60)].map((n) => String(n).padStart(2, '0')).join(':');
 
-/** Was die 3D-Bühne zeigt: einen Handgriff, ein Gefäß beim Wiegen oder den Dampfgaraufsatz allein. */
+/** Was aus früheren Schritten im oder auf dem Topf steckt, bleibt in jedem Bild zu sehen. */
+export interface Fitted { gear?: Gear[]; /** Der Messbecher steckt im Deckel. */ cup?: boolean }
+
+/** Was die 3D-Bühne zeigt: einen Handgriff oder ein Gefäß beim Wiegen. */
 export type View =
-  | { kind: 'scene'; scene: Scene; program?: Display }
-  | {
+  | Fitted & { kind: 'scene'; scene: Scene; program?: Display }
+  | Fitted & {
     kind: 'fill'; grams: number; state: 'low' | 'ok' | 'over' | 'off'; where?: 'basket';
     /** Füllhöhe 0–1. */
     level: number;
@@ -24,8 +28,7 @@ export type View =
     speed?: number;
     /** Sonst zeigt das Gerät das Gewicht. */
     display?: Display;
-  }
-  | { kind: 'kit' };
+  };
 
 export interface StageGl {
   el: HTMLElement;

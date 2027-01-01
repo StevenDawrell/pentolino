@@ -10,6 +10,8 @@ const UNITS = /^(?:g|gramm|kg|ml|l|liter|el|tl|esslöffel|teelöffel|prisen?|tbs
 const FOREIGN_UNITS = /^(?:tablespoons?|teaspoons?|cups?|ounces?|oz|pounds?|lbs?|cloves?|pinch(?:es)?|cuill[èe]r(?:e|ée)s?|c|cs|cc|c[àa]s|c[àa]c|pinc[ée]es?|gousses?|cucchia(?:i|io|ini|ino)|pizzic(?:o|hi)|spicchi?o?|cucharad(?:a|as|ita|itas)|cdas?|cdtas?|pizcas?|dientes?)$/iu;
 /** „20 minutes de cuisson“ ist keine Menge, auch wenn „de“ in „huile de colza“ steckt. */
 const TIME_UNITS = /^(?:h|hours?|hrs?|heures?|or[ae]|horas?|min\p{L}*|mn|s|se[cg]\p{L}*)$/iu;
+/** „Reis (Kochzeit 20 Minuten)“ macht aus „Minuten“ keine Zutat. */
+const GERMAN_TIME = /^(?:min(?:uten?)?|sek(?:unden?)?|std|stunden?|tage?n?|h|s)$/iu;
 const PARTICLES = /^(?:\p{L}{1,2}|the|and|for|with|les|des|une|aux|pour|avec|del|dei|gli|con|per|una|los|las|para)$/iu;
 const FINE = /^(?:kg|l|liter)$/iu;
 const WHOLE = /^(?:g|gramm|ml)$/iu;
@@ -50,7 +52,7 @@ const sameThing = (word: string, names: readonly string[]): boolean => {
 export function scaleText(text: string, k: number, names: readonly string[], comma = true, foreign = false, water = false): string {
   if (k === 1) return text;
   return text.replace(AMOUNT, (all, a: string, dash: string | undefined, b: string | undefined, gap: string, w1: string, gap2: string | undefined, w2: string | undefined, at: number, whole: string) => {
-    if (foreign && TIME_UNITS.test(w1)) return all;
+    if (GERMAN_TIME.test(w1) || (foreign && TIME_UNITS.test(w1))) return all;
     if (water && WATER_AMOUNT.test(whole.slice(at + all.length - `${w1}${gap2 ?? ''}${w2 ?? ''}`.length))) return all;
     if (!UNITS.test(w1) && !(foreign && FOREIGN_UNITS.test(w1)) && !sameThing(w1, names) && !(w2 && /^\p{Ll}/u.test(w1) && sameThing(w2, names))) return all;
     const f = (s: string) => format(parse(s) * k, w1, comma);

@@ -785,6 +785,32 @@ describe('Nach einem Abbruch der App fortsetzen', () => {
     expect(again.view()).toMatchObject({ index: 1, total: before.total, target: 150, servings: 1 });
   });
 
+  it('wartet wie am Gerät auf Start- und Turbo-Taste und geht danach weiter', async () => {
+    const link = new SimLink({ autoTick: false, keys: true });
+    await link.connect();
+    const said: string[] = [];
+    const s = new CookSession({ schema: 'mc-compact-recipe/1', title: 'Test', servings: 1, ingredients: [], steps: [{ type: 'turbo', time_s: 3 }, { type: 'blend', time_s: 60, speed: 4, ramp_to: 6 }] }, link,
+      { onEvent: (e) => { if (e.type === 'announce') said.push(e.code); } });
+    await s.start();
+    await s.confirm();
+    expect(s).toMatchObject({ index: 0, phase: 'armed' });
+    link.hands((x) => x.holdTurbo(3));
+    expect(s.phase).toBe('running');
+    link.tick(4); link.tick(2);
+    expect(s).toMatchObject({ index: 1, phase: 'ready' });
+    await s.confirm();
+    expect(s.phase).toBe('armed');
+    link.hands((x) => x.pressStart());
+    for (let i = 0; i < 15; i++) { link.tick(1); await Promise.resolve(); }
+    // Im Lauf nimmt das Gerät keine Stufe an. Dann bittet die App darum, bis sie am Gerät eingestellt ist.
+    expect(s.view().raiseTo).toBe(6);
+    link.hands((x) => { x.turnSpeed(1); x.turnSpeed(1); });
+    expect(s.view().raiseTo).toBeUndefined();
+    expect(said).toEqual(expect.arrayContaining(['hold_turbo', 'press_start', 'raise_speed']));
+    for (let i = 0; i < 60 && s.phase !== 'finished'; i++) link.tick(1);
+    expect(s.phase).toBe('finished');
+  });
+
   it('schaltet nicht von selbst weiter, wenn die Menge beim Abbruch schon stimmte', async () => {
     const one = await drive();
     await one.s.start();

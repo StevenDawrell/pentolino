@@ -137,7 +137,7 @@ if [ "$1" != tv ]; then
   if [ "${LONG:-}" = true ]; then tap "Time-lapse ×1" || ok=1; fi
   tap "Manual" || ok=1
   if [ "${LONG:-}" = true ]; then first=9 wait=700; tap 'Time left[^"]*' && tap "10:00" || ok=1; else first=4 wait=60; fi
-  tap "Start" || ok=1
+  tap "Start" && tap "Press Start button (simulator)" || ok=1
   began=$SECONDS
   shot "$1" 5-manuell
   adb shell input keyevent KEYCODE_SLEEP

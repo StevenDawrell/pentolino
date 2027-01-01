@@ -17,6 +17,9 @@ const SPEEDS = [1, 2, 4, 6, 8, 10];
 const TARGETS = [100, 250, 500, 1000];
 /** Beim Gedrückthalten soll nicht jeder Zwischenwert ans Gerät. */
 const SEND_MS = 200;
+const TURBO_S = 2;
+/** So lange bleibt das Bild mit der Turbo-Taste stehen, wenn niemand sie drückt. */
+const HOLD_MS = 15_000;
 type Knob = 'temp' | 'time' | 'speed' | 'scale';
 type Values = Omit<Extract<Command, { kind: 'set' }>, 'kind'>;
 let lastKnob: Knob = 'temp';
@@ -34,7 +37,9 @@ export function Manual() {
   const i = store.i18n;
   const st = s.status;
   const [knob, setKnobState] = useState<Knob>(lastKnob);
-  const setKnob = (k: Knob) => { lastKnob = k; setKnobState(k); };
+  /** „Turbo“ läuft am echten Gerät nur, solange jemand seine Taste hält. Bis dahin zeigt das Bild, welche. */
+  const [hold, setHold] = useState(false);
+  const setKnob = (k: Knob) => { lastKnob = k; setKnobState(k); setHold(false); };
   // Kneten und Dampfgaren regelt das Gerät selbst. Läuft oder wartet so ein Programm, gilt das auch hier.
   const [mode, setMode] = useState<DeviceMode>(st.running || st.awaitingStart || st.remainingS > 0 ? st.mode : 'normal');
   const fixed = mode === 'normal' ? null : FIXED[mode];
@@ -77,6 +82,12 @@ export function Manual() {
     waiting.current = { values: { ...waiting.current?.values, ...p }, timer: setTimeout(flush, SEND_MS) };
   };
   useEffect(() => flush, []);
+  useEffect(() => {
+    if (st.turbo || st.running || !st.connected) setHold(false);
+    const timer = hold && setTimeout(() => setHold(false), HOLD_MS);
+    return () => { if (timer) clearTimeout(timer); };
+  }, [hold, st.turbo, st.running, st.connected]);
+  const turbo = () => void store.send({ kind: 'turbo', time_s: TURBO_S }).then((ok) => setHold(ok && !link.status.turbo));
   const pick = (q: Quick | null) => { setQuick(q); setAskedAt(null); cue.current.reset(); };
   /** Von Hand verstellt, das ist dann kein festes Programm mehr. */
   const own = (): Values => {
@@ -134,9 +145,11 @@ export function Manual() {
     play(hit);
     buzz(hit === 'ok' ? 'hit' : 'tooMuch');
   }, [st.clockS, goal]);
+  /** Diese Taste ist jetzt am Gerät zu drücken. */
+  const key = st.awaitingStart ? 'start' : hold ? 'turbo' : null;
   // Auf dem Handy läge das Gerät sonst halb unter „Start“.
   const potBox = useRef<HTMLElement>(null);
-  useEffect(() => { if (knob === 'scale') potBox.current?.firstElementChild?.scrollIntoView({ block: 'nearest' }); }, [knob, quick, goal === null]);
+  useEffect(() => { if (knob === 'scale' || key) potBox.current?.firstElementChild?.scrollIntoView({ block: 'nearest' }); }, [knob, key, quick, goal === null]);
   // Beim Rühren zappelt die Waage, der Inhalt bleibt aber derselbe.
   const resting = useRef(0);
   if (!st.running) resting.current = st.connected ? st.scaleG : 0;
@@ -192,16 +205,17 @@ export function Manual() {
         {simLink && (
           <div class="row sim m-sim">
             <button type="button" class="ghost small" onClick={() => simLink?.hands((x) => x.addContent(100))}>{t('man.simAdd')}</button>
+            {key && <button type="button" class="ghost small" onClick={() => simLink?.hands((x) => (key === 'start' ? x.pressStart() : x.holdTurbo(TURBO_S)))}>{t(key === 'start' ? 'cook.simStart' : 'cook.simTurbo')}</button>}
             <button type="button" class="ghost small" onClick={() => simLink?.hands((x) => x.setLid(!st.lidClosed))}>{t('cook.simLid')}</button>
           </div>
         )}
       </section>
 
-      <section class={`card m-dev${knob === 'scale' ? ' sel' : ''}`} ref={potBox} aria-label={t('man.device')}>
-        {st.awaitingStart ? <Handgrip scene="start" program={display} />
+      <section class={`card m-dev${knob === 'scale' || key ? ' sel' : ''}`} ref={potBox} aria-label={t('man.device')}>
+        {key ? <Handgrip scene={key} program={display} />
           : goal !== null && !begun
             ? <Weighing got={resting.current} target={goal} max={quick ? LIMITS.fillMaxG : undefined} off={potOff} water={quick?.water} lid={st.lidClosed} hand={quick && st.connected && !potOff ? quickHand(quick, st.scaleG, st.lidClosed) : null} />
-            : <Live grams={resting.current} water={quick?.water} lid={st.lidClosed} off={potOff} display={display} speed={st.running ? (st.reverse ? -1 : 1) * (st.turbo ? LIMITS.speedMax : st.speed) : 0} />}
+            : <Live grams={resting.current} water={quick?.water} lid={st.lidClosed} off={potOff} display={display} speed={st.turbo ? LIMITS.speedMax : st.running ? (st.reverse ? -1 : 1) * st.speed : 0} />}
       </section>
 
       <section id="knob-scale" class={`card m-scale${knob === 'scale' && !quick ? ' sel' : ''}`} aria-labelledby="target-t">
@@ -216,7 +230,7 @@ export function Manual() {
         {target === null && <p class="sub">{t('target.hint')}</p>}
       </section>
 
-      <section class={`card m-ctl${knob === 'scale' ? ' away' : ''}`} aria-label={t('nav.manual')}>
+      <section class={`card m-ctl${knob === 'scale' || key ? ' away' : ''}`} aria-label={t('nav.manual')}>
         <div id="knob-temp" class={sel('temp')}>
           <span class="lbl">{t('man.temp')}</span>
           <div class="row">
@@ -239,7 +253,7 @@ export function Manual() {
           </div>
           <div class="presets">
             {SPEEDS.map((v) => <button type="button" class={chip(spd === v, true)} disabled={v > speedMax} onClick={() => chSpeed(v)}>{v}</button>)}
-            <button type="button" class={chip(st.turbo, true)} disabled={hot} onClick={() => void store.send({ kind: 'turbo', time_s: 2 })}>{t('man.turbo')}</button>
+            <button type="button" class={chip(st.turbo, true)} disabled={hot} onClick={turbo}>{t('man.turbo')}</button>
           </div>
           {gentle ? <div class="hint">{t('man.gentleLimit')}</div> : hot && <div class="hint">{t('man.hotLimit')}</div>}
         </div>
@@ -247,7 +261,7 @@ export function Manual() {
 
       {isMachineError(st.error) && <div class="hint" role="alert">{t(`err.${st.error}`)}</div>}
       <div class="dock m-run">
-        {st.awaitingStart && <div class="hint blue press" role="alert">{t('cook.pressStart')}</div>}
+        {key && <div class="hint blue press" role="alert">{key === 'start' ? t('cook.pressStart') : t('cook.holdTurbo', { seconds: TURBO_S })}</div>}
         {missing > 0 && asked && <div class="hint press" role="alert">{t('quick.lack', { g: i.num(Math.max(0, st.scaleG)) })}</div>}
         {st.connected
           ? <button type="button" class={`go${st.running ? ' pause' : missing && !asked ? ' wait' : ''}`} onClick={() => void toggle()}>{st.running ? t('cook.pause') : !missing ? t('cook.start') : asked ? t('kit.anyway') : quick?.water ? t('quick.needWater', { ml: i.num(missing) }) : t('quick.needFood')}</button>

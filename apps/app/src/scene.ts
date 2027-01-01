@@ -1,46 +1,74 @@
 import type { CookView } from '@pentolino/cook';
-import type { MachineStep, Step } from '@pentolino/recipe';
+import { handles, setupBefore, steamedIn, type Gear, type Handle, type MachineStep, type Setup, type Step } from '@pentolino/recipe';
 
 /**
  * Handgriffe am Gerät. `stage-gl.ts` spielt sie in 3D, sonst zeigt die App das Standbild `<name>-still.webp`
  * aus demselben Modell (assets/3d/src/app-bilder.mjs).
  */
-export const SCENES = ['lid-on', 'lid-off', 'cup-off', 'basket', 'steamer', 'add', 'whisk', 'saute', 'stir', 'blades', 'pour', 'start', 'turbo'] as const;
+export const SCENES = [
+  'lid-on', 'lid-off', 'cup-on', 'cup-off', 'basket', 'basket-out', 'steamer', 'steamer-off', 'steamer-fill', 'whisk', 'whisk-off', 'add', 'pour',
+  'saute', 'stir', 'blades', 'steam-basket', 'steam-tower', 'start', 'turbo', 'speed',
+] as const;
 export type Scene = (typeof SCENES)[number];
+/** Dazu ein Bild, das nur der Verbindungs-Dialog braucht: die Taste für Bluetooth. */
+export type Shot = Scene | 'pair';
 
 const INSIDE: Record<MachineStep['type'], Scene> = {
-  chop: 'blades', blend: 'blades', turbo: 'blades', knead: 'blades', mix: 'stir', cook: 'stir', reduce: 'stir', saute: 'saute', steam: 'basket',
+  chop: 'blades', blend: 'blades', turbo: 'blades', knead: 'blades', mix: 'stir', cook: 'stir', reduce: 'stir', saute: 'saute', steam: 'steam-basket',
 };
-const WHISK = /rühraufsatz|schmetterling|whisk|butterfly|stirring attachment|fouet|papillon|farfalla|mariposa|batidor/i;
+const MOVE: Record<Handle['part'], [on: Scene, off: Scene]> = {
+  basket: ['basket', 'basket-out'], steamer: ['steamer', 'steamer-off'], whisk: ['whisk', 'whisk-off'], lid: ['lid-on', 'lid-off'], cup: ['cup-on', 'cup-off'],
+};
+const sceneFor = (h: Handle): Scene => MOVE[h.part][h.on ? 0 : 1];
+const isGear = (h: Handle): h is Handle & { part: Gear } => h.part !== 'lid' && h.part !== 'cup';
 
-/** Worin gart es? Entscheidend ist, wohin zuletzt etwas zum Dämpfen kam. */
-function steamedIn(steps: readonly Step[], index: number): Scene {
-  for (let i = index - 1; i >= 0; i--) {
-    const s = steps[i]!;
-    if (s.type === 'weigh' && (s.where === 'basket' || s.where === 'steamer')) return s.where;
-  }
-  return 'basket';
+/** Mit diesen Handgriffen ist der Deckel danach ab bzw. drauf. So macht es im Demo-Modus der Simulator mit. */
+export const LID_AFTER: Partial<Record<Scene, boolean>> = { basket: false, 'basket-out': false, whisk: false, 'whisk-off': false, pour: false, 'lid-off': false, 'lid-on': true };
+
+/** Ein Schritt von Hand: Zubehör zuerst, denn dafür muss der Deckel ohnehin ab. Was schon stimmt, zeigt niemand mehr. */
+function byHand(text: string, empties: boolean, { gear, cup }: Setup, lidClosed: boolean): Scene | null {
+  const all = handles(text);
+  const part = all.find((h) => isGear(h) && !(h.on && gear.has(h.part)));
+  if (part && !(empties && part.on)) return sceneFor(part);
+  if (empties) return 'pour';
+  const rest = all.find((h) => (h.part === 'lid' ? h.on !== lidClosed : h.part === 'cup' && h.on !== cup));
+  return rest ? sceneFor(rest) : null;
 }
 
-/** Der nächste Handgriff am Gerät. Während es läuft, gehört der Platz der Restzeit, beim Wiegen dem Topf, sobald etwas darin liegt. */
-export function sceneOf(v: CookView, steps: readonly Step[]): Scene | null {
+/** Vor einem Programm: erst was noch fehlt, dann die Taste am Gerät, sonst ein Blick hinein. */
+function atMachine(v: CookView, step: MachineStep, steps: readonly Step[], { gear, cup }: Setup): Scene | null {
+  const { status } = v;
+  // Im Lauf gehört der Platz der Restzeit, außer die Stufe ist am Gerät zu erhöhen.
+  if (v.phase === 'running' && v.raiseTo) return 'speed';
+  // Nach dem Fortsetzen kann das Gerät noch laufen, dann zählt die Restzeit.
+  if ((v.phase !== 'ready' && v.phase !== 'armed' && v.phase !== 'paused') || status.running) return null;
+  const inside = step.type === 'steam' ? steamedIn(steps, v.index, gear) : gear.has('basket') ? 'basket' : null;
+  // „Kocheinsatz herausnehmen und pürieren“ steht manchmal erst am Programm selbst.
+  const own = handles(step.text ?? '').find((h) => isGear(h) && h.on !== gear.has(h.part as Gear));
+  const missing: Handle | undefined = step.type === 'steam' && inside && !gear.has(inside) ? { part: inside, on: true } : own;
+  // Wartet das Gerät nicht mehr, hilft auch seine Taste nicht.
+  const armed = v.phase === 'armed' && (step.type === 'turbo' || status.awaitingStart !== false);
+  const towered = inside === 'steamer' || missing?.part === 'steamer' || gear.has('steamer');
+  if (!status.lidClosed && !towered) return missing ? sceneFor(missing) : 'lid-on';
+  if (armed) return step.type === 'turbo' ? 'turbo' : 'start';
+  if (missing) return sceneFor(missing);
+  if (towered) return 'steam-tower';
+  if (v.cup && (v.cup === 'on') !== cup) return v.cup === 'on' ? 'cup-on' : 'cup-off';
+  return inside ? 'steam-basket' : INSIDE[step.type];
+}
+
+/** Der nächste Handgriff am Gerät. Beim Wiegen gehört der Platz dem Topf, sobald etwas hineinkann. */
+export function sceneOf(v: CookView, steps: readonly Step[], setup: Setup = setupBefore(steps, v.index)): Scene | null {
   const { step, status } = v;
-  if (v.kind === 'machine' && step) {
-    if (v.phase !== 'ready' && v.phase !== 'armed' && v.phase !== 'paused') return null;
-    // Nach dem Fortsetzen kann das Gerät noch laufen, dann zählt die Restzeit.
-    if (status.running) return null;
-    const steaming = step.type === 'steam' ? steamedIn(steps, v.index) : null;
-    if (!status.lidClosed && steaming !== 'steamer') return steaming ?? 'lid-on';
-    if (v.phase === 'armed') return step.type === 'turbo' ? 'turbo' : 'start';
-    return steaming ?? (v.cup === 'off' ? 'cup-off' : INSIDE[step.type as MachineStep['type']]);
-  }
-  if (v.kind === 'manual' && step?.type === 'manual') {
-    if (step.empties) return 'pour';
-    return WHISK.test(step.text) ? 'whisk' : null;
-  }
+  if (v.kind === 'machine' && step) return atMachine(v, step as MachineStep, steps, setup);
+  if (v.kind === 'manual' && step?.type === 'manual') return byHand(step.text, !!step.empties, setup, status.lidClosed);
   const where = step?.type === 'weigh' ? step.where : undefined;
   if (where === 'aside') return null;
-  if (!v.measurable) return where ?? 'add';
-  if (v.potOff || v.phase !== 'filling' || (v.got ?? 0) > 2) return null;
-  return where ?? (status.lidClosed ? 'lid-off' : null);
+  if (where === 'steamer') return 'steamer-fill';
+  const nothingYet = v.phase !== 'finished' && !v.potOff && (v.got ?? 0) <= 2;
+  if (where === 'basket' && !setup.gear.has('basket') && nothingYet) return 'basket';
+  if (!v.measurable) return 'add';
+  if (v.phase !== 'filling' || !nothingYet) return null;
+  if (setup.gear.has('steamer')) return 'steamer-off';
+  return status.lidClosed ? 'lid-off' : null;
 }

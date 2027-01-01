@@ -2,6 +2,23 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Neu
+
+- **Welche Taste am Gerät?** Wartet der Compact auf einen Tastendruck, zeigt eine Nahaufnahme, welche Taste es ist: Start, Turbo und Stufe, beim Kochen und in „Manuell“. Der Verbindungs-Dialog zeigt die Menü-Taste.
+- Bilder auch für Messbecher aufsetzen sowie Kocheinsatz, Dampfgaraufsatz und Rühraufsatz herausnehmen oder abnehmen.
+
+### Geändert
+
+- Der Demo-Modus wartet wie das echte Gerät auf die Start- und die Turbo-Taste. Dafür gibt es dort eigene Knöpfe.
+- Steht das Einsetzen von Zubehör im Text eines Wiegeschritts, bekommt es einen eigenen Schritt mit Bild.
+
+### Behoben
+
+- **Kocheinsatz zur falschen Zeit:** Das Einsetzen kommt jetzt immer vor dem Einwiegen, danach erscheint gleich die Waage. Pentolino merkt sich über alle Schritte, welches Zubehör schon im Topf steckt, und fragt nicht noch einmal danach.
+- Zeitangaben in Zutatennamen wie „Kochzeit 20 Minuten“ wurden mit den Portionen umgerechnet.
+
 ## [0.10.1] - 2027-01-01
 
 ### Geändert

@@ -1,4 +1,4 @@
-import { blankRecipe, findRecipes, importRecipes, sourceUrl, toEditable, type RecipeFilter } from '@pentolino/recipe';
+import { blankRecipe, findRecipes, importRecipes, sourceUrl, toEditable, withGear, type RecipeFilter } from '@pentolino/recipe';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { isDirty, newDraft, type Draft } from '../draft';
 import { resolveText } from '../incoming';
@@ -88,7 +88,7 @@ export function Library({ onEdit }: { onEdit: (d: Draft) => void }) {
       {!s.library.length && <p class="sub">{t('rec.empty')}</p>}
       <div class="list libs">
         {list.map((e) => {
-          const { title, servings, steps } = e.recipe;
+          const { title, servings, steps } = withGear(e.recipe);
           const url = sourceUrl(e.recipe);
           return (
             <div key={e.id} class="item lib">

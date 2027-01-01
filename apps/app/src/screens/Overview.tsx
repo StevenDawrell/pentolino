@@ -1,4 +1,4 @@
-import { LIMITS, maxServings, needsSteamer, scaleIngredients, sizeFor, sizesOf, steamLimit } from '@pentolino/recipe';
+import { LIMITS, maxServings, needsSteamer, scaleIngredients, sizeFor, sizesOf, steamLimit, withGear } from '@pentolino/recipe';
 import { useEffect } from 'preact/hooks';
 import { store, useStore } from '../store';
 import { estimateMinutes } from '../recipeInfo';
@@ -14,7 +14,7 @@ export function Overview() {
   // Schon hier laden, damit beim Kochen das erste 3D-Bild gleich da ist.
   useEffect(loadStage, []);
   if (!cur) return null;
-  const r = sizeFor(cur.recipe, s.servings);
+  const r = withGear(sizeFor(cur.recipe, s.servings));
   const max = maxServings(cur.recipe);
   const sizes = sizesOf(cur.recipe);
   const list = [...scaleIngredients(r, s.servings).values()];

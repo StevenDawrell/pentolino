@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { store, useStore } from '../store';
+import { Still } from './Stage';
 
 /** Eigene, schlichte Zeichnungen der Tasten, um die es geht. */
 const Key = ({ children, blue, note }: { children: ComponentChildren; blue?: boolean; note?: string }) => (
@@ -35,7 +36,7 @@ export function ConnectGuide() {
         <h2 id="cg-t">{t('guide.title')}</h2>
         <ol class="cg-steps">
           <li><Key><path d="M16 5v11M9.5 9.5a10 10 0 1 0 13 0" /></Key><span>{t('guide.s1')}</span></li>
-          <li><Key note="3 s"><path d="M7 10h18M7 16h18M7 22h18" /></Key><span>{t('guide.s2')}</span></li>
+          <li class="shot"><Still scene="pair" /><Key note="3 s"><path d="M7 10h18M7 16h18M7 22h18" /></Key><span>{t('guide.s2')}</span></li>
           <li><Key blue><path d="M10 24v-6a5 5 0 1 1 2-9.6 5 5 0 0 1 8 0A5 5 0 1 1 22 18v6zM10 20.5h12" /></Key><span>{t('guide.s3')}</span></li>
           <li><Key><path d="M10 11l12 10-6 5V6l6 5-12 10" /></Key><span>{t('guide.s4')}</span></li>
         </ol>

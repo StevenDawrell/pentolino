@@ -95,6 +95,8 @@ Dieselbe App in Capacitor (`apps/app/android`). Beim Bau mit `--mode android` er
 
 `scene.ts` entscheidet, welcher Handgriff ansteht, `stage-gl.ts` zeigt ihn in 3D. Es gibt nur eine Bühne für alle Bilder, sie wandert von Ansicht zu Ansicht. `stage.ts` lädt sie erst, wenn ein Rezept offen ist, und zeichnet nur, solange sich etwas bewegt, höchstens 30-mal je Sekunde. Beginnt ein Handgriff von vorn, blendet sie das letzte Bild in 350 ms über. Fehlt schnelles WebGL, zeichnet nur der Prozessor oder verliert das Gerät die Grafik dreimal, bleibt es bei Standbildern und dem gezeichneten Topf.
 
+`gear.ts` in `packages/recipe` liest aus den Schritten, welches Zubehör gerade im Topf steckt (`setupBefore`), und stellt das Einsetzen vor das Einwiegen (`withGear`). Ein Handgriff erscheint nur, wenn sich daran etwas ändert.
+
 `needsSteamer()` erkennt am Platz der Zutat (`where: steamer`) oder am Text, ob ein Rezept den Dampfgaraufsatz braucht. Er liegt dem Gerät nicht bei, der Kocheinsatz schon.
 
 - **Status:** Schritt, Restzeit und Fortschritt. Neu gesendet wird nur, wenn sich etwas ändert, spätestens alle 2 Minuten. Nach 30 Minuten ohne laufendes Gerät und ohne neuen Schritt endet der Status, damit der Akku hält.
@@ -115,6 +117,8 @@ Der Deckel liegt mit auf der Waage. `LidScale` rechnet ihn heraus, für das echt
 - Am echten Gerät noch zu prüfen: wie schnell der Deckelschalter gemeldet wird und wie schwer Deckel, Messbecher und Topf sind.
 
 ## Simulator (`@pentolino/device`)
+
+Mit `keys: true` wartet er wie das Gerät auf Start- und Turbo-Taste. So läuft er in der App, Tests und Server starten sofort.
 
 Ein kleines physikalisches Modell des Compact mit diesen Werten:
 

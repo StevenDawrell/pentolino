@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useMemo, useRef } from 'preact/hooks';
 import { isMachineError } from '@pentolino/device';
-import { isMachineStep, stepIngredient, type MachineStep, type Step } from '@pentolino/recipe';
+import { isMachineStep, setupBefore, stepIngredient, type MachineStep, type Step } from '@pentolino/recipe';
 import { stepTitle } from '../live';
-import { sceneOf } from '../scene';
+import { FIXED } from '../quick';
+import { LID_AFTER, sceneOf } from '../scene';
 import { clock } from '../stage';
 import { Hold } from '../ui/Hold';
 import { IconBack, IconSkip } from '../ui/icons';
@@ -11,6 +12,8 @@ import { StepBar } from '../ui/StepBar';
 import { Handgrip } from '../ui/Stage';
 import { sim as simLink, store, useStore } from '../store';
 
+const NONE: Step[] = [];
+
 export function Cook() {
   const s = useStore();
   const t = store.t;
@@ -18,6 +21,18 @@ export function Cook() {
   const v = s.cook;
   const pourTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   useEffect(() => () => { if (pourTimer.current) clearInterval(pourTimer.current); }, []);
+  const steps = store.session?.steps ?? NONE;
+  /** Was aus den Schritten davor im oder auf dem Topf steckt. */
+  const setup = useMemo(() => setupBefore(steps, v?.index ?? 0), [steps, v?.index]);
+  const hand = v && sceneOf(v, steps, setup);
+  // Ein neuer Schritt beginnt oben, und ein neues Bild darf nicht halb unter dem Rand liegen.
+  const card = useRef<HTMLElement>(null);
+  const at = useRef(v?.index);
+  useEffect(() => {
+    if (at.current !== v?.index) card.current?.closest('main')?.scrollTo({ top: 0 });
+    at.current = v?.index;
+    if (hand) card.current?.querySelector('.hand,.fill3d')?.scrollIntoView({ block: 'nearest' });
+  }, [v?.index, hand]);
   if (!v) return null;
   if (v.phase === 'finished') return null;
 
@@ -62,17 +77,25 @@ export function Cook() {
       ? v.phase === 'running' ? t('cook.pause') : v.phase === 'paused' ? t('cook.resume') : v.phase === 'armed' ? t('cook.resend') : v.phase === 'done' ? (waits ? t('cook.next') : '✓') : t('cook.start')
       : v.phase === 'over' ? t('cook.overNext')
     : v.kind === 'manual' || !v.measurable ? t('cook.doneBtn') : t('cook.next');
-  const onGo = () => (v.phase === 'running' ? void store.session?.pause() : void store.session?.confirm());
   // Stimmt die Menge nicht, steht das direkt über den Tasten und ist auch auf kleinen Bildschirmen zu sehen.
   const scaleHint = v.potOff ? t('cook.potOff')
     : v.phase === 'over' ? t('cook.over', { excess: v.excess ?? 0 }) : '';
-  const hand = sceneOf(v, store.session?.recipe.steps ?? []);
+  const fitted = { gear: [...setup.gear], cup: setup.cup };
+  const fixed = ms?.type === 'knead' || ms?.type === 'steam' ? FIXED[ms.type] : ms;
+  const program = ms && fixed ? { temperatur: fixed.temp_c ?? undefined, zeit: clock(v.remainingS ?? ms.time_s), tempo: v.raiseTo ? v.status.speed : fixed.speed } : undefined;
+  const onGo = () => {
+    if (v.phase === 'running') return void store.session?.pause();
+    // Wer im Demo-Modus „Erledigt“ tippt, hat auch den Deckel in der Hand gehabt.
+    const lid = v.kind === 'manual' && hand ? LID_AFTER[hand] : undefined;
+    if (lid !== undefined) simLink?.hands((x) => x.setLid(lid));
+    void store.session?.confirm();
+  };
   const where = step?.type === 'weigh' && step.where === 'basket' ? step.where : undefined;
   const adapt = s.adapted && v.factor !== 1 ? s.adapted : null;
 
   return (
     <div class="grid2">
-      <section class="card now" aria-live="polite">
+      <section ref={card} class="card now" aria-live="polite">
         <div class="cookbar">
           <span class="lbl">{t('cook.stepOf', { n: v.index + 1, total: v.total })}<i> · {kindLabel}</i></span>
           <label class="pill auto">
@@ -85,8 +108,11 @@ export function Cook() {
         <p class="what">{name}</p>
         {v.kind === 'weigh' && !v.measurable && v.ingredient && v.ingredient.unit !== 'taste' && <span class="big">{i.amount(v.ingredient.scaled, v.ingredient.unit)}</span>}
         {ms && <span class="sub">{params(ms)}</span>}
-        {weighLike && v.measurable ? <Weighing got={v.got ?? 0} target={v.target ?? 0} off={v.potOff} where={where} hand={hand} /> : hand ? (
-          <Handgrip scene={hand} program={ms ? { temperatur: ms.temp_c, zeit: clock(ms.time_s), tempo: ms.speed } : undefined} />
+        {weighLike && v.measurable ? <Weighing got={v.got ?? 0} target={v.target ?? 0} off={v.potOff} where={where} hand={hand} {...fitted} /> : hand ? (
+          <>
+            <Handgrip scene={hand} program={program} told={v.kind === 'manual'} {...fitted} />
+            {v.raiseTo && <span class="big">{big}</span>}
+          </>
         ) : ms ? (
           <div class="ring" style={{ background: `conic-gradient(var(--blue) ${pct}%, var(--sq) 0)` }}>
             <div>
@@ -130,6 +156,10 @@ export function Cook() {
                 {[-5, 5].map((g) => <Hold class="ghost" label={`${g > 0 ? '+' : '−'}5 g`} step={() => simLink?.hands((x) => x.addContent(g))}>{g > 0 ? '+' : '−'}5 g</Hold>)}
               </>
             )}
+            {v.phase === 'armed' && (step?.type === 'turbo'
+              ? <button type="button" class="ghost" onClick={() => simLink?.hands((x) => x.holdTurbo(step.time_s))}>{t('cook.simTurbo')}</button>
+              : <button type="button" class="ghost" onClick={() => simLink?.hands((x) => x.pressStart())}>{t('cook.simStart')}</button>)}
+            {v.raiseTo && <button type="button" class="ghost" onClick={() => simLink?.hands((x) => x.turnSpeed(1))}>{t('cook.simSpeed')}</button>}
             <button type="button" class="ghost" onClick={() => simLink?.hands((x) => x.setLid(!s.status.lidClosed))}>{t('cook.simLid')}</button>
           </div>
         )}

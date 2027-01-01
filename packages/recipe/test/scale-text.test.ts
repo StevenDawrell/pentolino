@@ -19,6 +19,12 @@ describe('scaleText', () => {
     'In 4 Portionen teilen.', 'Linkslauf/90 °C/10 Minuten/Stufe 1', 'Stufe 4 Zwiebeln hacken', 'Nach 20 Minuten wenden.',
   ])('lässt stehen: %s', (s) => expect(half(s)).toBe(s === 'Stufe 4 Zwiebeln hacken' ? 'Stufe 4 Zwiebeln hacken' : s));
 
+  it('lässt Zeiten stehen, auch wenn sie im Namen der Zutat vorkommen', () => {
+    const own = ['parboiled', 'reis', 'kochzeit', 'minuten', 'min', 'minze'];
+    expect(scaleText('200 g Parboiled Reis (Kochzeit 20 Minuten), 2 Stunden oder 30 Min. quellen lassen.', 0.5, own)).toBe('100 g Parboiled Reis (Kochzeit 20 Minuten), 2 Stunden oder 30 Min. quellen lassen.');
+    expect(scaleText('4 Minze', 0.5, own)).toBe('2 Minze');
+  });
+
   it('ändert ohne Umrechnung nichts und bremst nicht bei Unsinn', () => {
     expect(scaleText('1 Knoblauchzehe', 1, names)).toBe('1 Knoblauchzehe');
     const t = performance.now();

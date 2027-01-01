@@ -1,4 +1,4 @@
-import { LIMITS } from '@pentolino/recipe';
+import { LIMITS, maxSpeed } from '@pentolino/recipe';
 import { checkCommand } from './command';
 import { LidScale } from './lid';
 import type { Command, CommandResult, DeviceMode, DeviceStatus } from './types';
@@ -9,6 +9,11 @@ export interface SimOptions {
   scaleNoiseG?: number;
   /** Zufallsquelle, für reproduzierbare Tests austauschbar. */
   random?: () => number;
+  /**
+   * Wie der echte Compact: „Start“ und „Turbo“ übertragen nur, los geht es erst mit der Taste am Gerät, und im Lauf
+   * nimmt er keine neuen Werte an. Ohne diese Angabe startet er sofort, das macht Tests und den eigenen Server einfacher.
+   */
+  keys?: boolean;
 }
 
 const WATER_C = 3.9; // J/(g·K), Mischwert für wasserreiche Speisen
@@ -54,12 +59,16 @@ export class SimulatedCompact {
   private readonly ambientC: number;
   private readonly noise: number;
   private readonly random: () => number;
+  private readonly keys: boolean;
+  /** Werte sind da, die Start-Taste blinkt. */
+  private waiting = false;
 
   constructor(o: SimOptions = {}) {
     this.ambientC = o.ambientC ?? 22;
     this.tempC = this.ambientC;
     this.noise = o.scaleNoiseG ?? 0;
     this.random = o.random ?? Math.random;
+    this.keys = o.keys ?? false;
     this.weigh();
     this.command({ kind: 'tare' });
   }
@@ -90,6 +99,20 @@ export class SimulatedCompact {
     this.advance(LID_HAND_S);
   }
   setCup(on: boolean): void { this.cupOn = on; }
+  /** Start/Stopp-Taste, kurz: Start, Pause oder Fortsetzen. */
+  pressStart(): void {
+    if (this.running) this.command({ kind: 'pause' });
+    else if (this.lidClosed && (this.waiting || this.remainingS > 0)) this.go();
+  }
+  /** Turbo-Taste so viele Sekunden halten. Dreht das Messer schon oder ist es heiß, passiert nichts. */
+  holdTurbo(s: number): void {
+    if (this.lidClosed && !this.running && !this.isHot()) this.turboLeftS = Math.min(LIMITS.turboMaxS, s);
+  }
+  /** Stufen-Taste und Pfeil: eine Stufe höher oder niedriger, auch im Lauf. */
+  turnSpeed(by: number): void {
+    this.setSpeed = Math.max(1, Math.min(maxSpeed(this.targetTempC, this.reverse), this.setSpeed + by));
+    if (this.running) this.speed = this.allowedSpeed();
+  }
   get trueContentG(): number { return this.contentG; }
 
   // ——— Befehle wie vom echten Gerät ———
@@ -103,6 +126,7 @@ export class SimulatedCompact {
         this.scaleG = 0;
         return { ok: true };
       case 'set': {
+        if (this.keys && this.running) return { ok: false, reason: 'unsupported' };
         let clamped: { field: string; to: number } | undefined;
         if (c.temp_c !== undefined) this.targetTempC = c.temp_c;
         if (c.time_s !== undefined) {
@@ -120,13 +144,14 @@ export class SimulatedCompact {
       }
       case 'start':
         if (!this.lidClosed) return { ok: false, reason: 'lid_open' };
-        this.error = null;
-        this.running = true;
-        if (this.remainingS <= 0) this.remainingS = this.timerS;
-        this.speed = this.allowedSpeed();
+        if (this.keys && !this.running) {
+          this.waiting = true;
+          return { ok: true, confirm: true };
+        }
+        this.go();
         return { ok: true };
       case 'pause':
-        this.running = false;
+        this.running = this.waiting = false;
         this.speed = 0;
         return { ok: true };
       case 'stop':
@@ -137,6 +162,7 @@ export class SimulatedCompact {
       case 'turbo':
         if (!this.lidClosed) return { ok: false, reason: 'lid_open' };
         if (this.isHot()) return { ok: false, reason: 'turbo_hot' };
+        if (this.keys) return { ok: true, confirm: true };
         this.turboLeftS = c.time_s;
         return { ok: true };
     }
@@ -168,9 +194,11 @@ export class SimulatedCompact {
       turbo: this.turboLeftS > 0,
       reverse: this.reverse,
       mode: this.mode,
-      running: this.running,
+      // Der echte Compact meldet auch im Turbo „läuft“.
+      running: this.running || (this.keys && this.turboLeftS > 0),
       timerS: this.timerS,
       remainingS: Math.max(0, Math.ceil(this.remainingS)),
+      ...(this.keys && { awaitingStart: this.waiting }),
       error: this.error,
       clockS: this.clockS,
     };
@@ -187,8 +215,15 @@ export class SimulatedCompact {
     if (this.mode === 'knead') return 0;
     return this.isHot() ? Math.min(this.setSpeed, LIMITS.hotSpeedMax) : this.setSpeed;
   }
+  private go(): void {
+    this.error = null;
+    this.waiting = false;
+    this.running = true;
+    if (this.remainingS <= 0) this.remainingS = this.timerS;
+    this.speed = this.allowedSpeed();
+  }
   private halt(): void {
-    this.running = false;
+    this.running = this.waiting = false;
     this.speed = 0;
     this.turboLeftS = 0;
   }

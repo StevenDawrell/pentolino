@@ -313,6 +313,8 @@ select{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--
 .cg-key i{position:absolute;right:-8px;bottom:-6px;padding:1px 6px;border-radius:9px;background:var(--acc);color:var(--onacc);font:700 12px/1.4 Inter,sans-serif}
 .cg-key.blue{color:var(--blue);animation:cg-pulse 1.4s ease-in-out infinite}
 @keyframes cg-pulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--blue) 30%,transparent)}}
+.cg-steps .shot{flex-wrap:wrap}.shot .snap{flex:1 0 100%;height:112px;min-width:0;object-fit:cover;object-position:0 20%;border-radius:12px;background:#0b0b0c}.shot .cg-key{margin-right:2px}.shot span:last-child{flex:1}
+@media (max-height:740px){.shot .snap{display:none}}
 .cg-hat{margin:0;text-align:left;font-size:14px}
 @media (max-height:560px) and (min-width:600px){.gate-card.cg{grid-template-columns:1fr}.cg-steps{grid-template-columns:1fr 1fr}}
 
@@ -380,16 +382,17 @@ a.ghost{display:inline-flex;align-items:center;justify-content:center;color:inhe
 .stage{--h:clamp(130px,28vh,250px);position:relative;width:100%;height:var(--h);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;background:radial-gradient(circle at 50% 50%,var(--spot) 0 calc(var(--h)*.44),transparent calc(var(--h)*.44 + 1px))}
 .stage:active{cursor:grabbing}.stage-gl{position:relative;isolation:isolate}.stage-gl,.stage canvas{display:block;width:100%;height:100%}
 .stage-gl canvas+canvas{position:absolute;inset:0;mix-blend-mode:plus-lighter;pointer-events:none}
+.stage:has(.near),.snap.near{background:none}.near{-webkit-mask-image:linear-gradient(transparent,#000 22%);mask-image:linear-gradient(transparent,#000 22%)}
 .stage-tap{position:absolute;inset:0;border:0;border-radius:16px;background:none;cursor:inherit;touch-action:pan-y}
 .snap{display:block;height:200px;max-width:100%;object-fit:contain;background:radial-gradient(circle at 50% 52%,var(--spot) 0 96px,transparent 97px)}
-.hand{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin:0;color:var(--text2);font-weight:600;font-size:14px;text-align:center}
+.hand{scroll-margin:12px 0 150px;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin:0;color:var(--text2);font-weight:600;font-size:14px;text-align:center}
 .hand.small{flex-direction:row;justify-content:center;gap:12px;width:auto;padding:4px 16px 4px 10px;border-radius:16px;background:var(--hintbbg);color:var(--hintb);text-align:left}.hand.small .snap{height:76px;max-width:110px;background:radial-gradient(circle,var(--spot) 0 37px,transparent 38px)}
 .fill3d{display:flex;flex-direction:column;align-items:center;width:100%;container-type:inline-size}/* Über den Tasten steht dann schon, was nicht stimmt. */
 .now:has(.press.still) .fill3d .pot-text{visibility:hidden}
 .hand-text{color:var(--text2);font-weight:600;font-size:14px;text-align:center}
 .missing{display:flex;flex-direction:column;gap:10px;text-align:center}.missing h2,.missing p{margin:0}
 .kit .stage{--h:190px}.kit .snap{margin:0 auto}.kit-text{display:flex;flex-direction:column;gap:2px;margin-bottom:12px;text-align:center}
-@media (max-height:560px) and (min-width:600px){.stage{--h:97px}.snap{height:92px;background:radial-gradient(circle at 50% 52%,var(--spot) 0 42px,transparent 43px)}.hand.small .snap{height:52px;background:radial-gradient(circle,var(--spot) 0 25px,transparent 26px)}
+@media (max-height:560px) and (min-width:600px){.stage{--h:97px}.stage:has(.near){--h:140px}.snap.near{height:140px;background:none}.snap{height:92px;background:radial-gradient(circle at 50% 52%,var(--spot) 0 42px,transparent 43px)}.hand.small .snap{height:52px;background:radial-gradient(circle,var(--spot) 0 25px,transparent 26px)}
 .fill3d{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:0 8px}.fill3d .stage{grid-row:1/span 2}.fill3d .pot-big,.fill3d .pot-word{font-size:26px}.fill3d .pot-big small{font-size:15px}}
 
 /* Topf beim Wiegen: füllt sich mit dem Gewicht. Das Essen ist blass genug, damit die Schrift davor in jedem Design lesbar bleibt. */

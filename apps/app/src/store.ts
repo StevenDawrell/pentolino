@@ -8,7 +8,7 @@ import { Joiner, Watch, withTime, type Live } from './live';
 import { askNotify, notice, showLive } from './notify';
 import { devPreview, onBluetoothChange, probeAccess } from './access';
 import { createI18n, resolveLocale, type I18n, type MessageKey } from '@pentolino/i18n';
-import { mergeLibrary, needsSteamer, readBackup, sizeFor, sourceUrl, validateRecipe, weighWindow, writeBackup, type Backup, type Basket, WEIGH_TOLERANCE_PCT, type Recipe } from '@pentolino/recipe';
+import { mergeLibrary, needsSteamer, readBackup, sizeFor, sourceUrl, validateRecipe, weighWindow, withGear, writeBackup, type Backup, type Basket, WEIGH_TOLERANCE_PCT, type Recipe } from '@pentolino/recipe';
 import example from '../../../examples/kuerbis-ingwer-suppe.json';
 import { isDirty, readDraft, writeDraft, type Draft } from './draft';
 import { speak } from './speech';
@@ -191,7 +191,7 @@ const initialServerUrl = normalizeServerUrl(serverParam ?? storedSettings.server
  */
 export let link: DeviceLink = initialServerUrl
   ? new WlanLink({ url: initialServerUrl })
-  : query.has('demo') ? new SimLink({ scaleNoiseG: 1, timeScale: storedSettings.timeScale ?? defaultSettings.timeScale }) : new NoLink();
+  : query.has('demo') ? new SimLink({ keys: true, scaleNoiseG: 1, timeScale: storedSettings.timeScale ?? defaultSettings.timeScale }) : new NoLink();
 
 /** Nur im Demo-Modus gesetzt (für Simulator-Hände, Zeitraffer). */
 export let sim: SimLink | null = link instanceof SimLink ? link : null;
@@ -360,7 +360,7 @@ class Store {
   /** Demo-Modus an oder aus. Bewusst nicht gespeichert: Beim nächsten Start geht es wieder ums echte Gerät. */
   setDemo(on: boolean): void {
     if (on === (sim !== null)) return;
-    const next = on ? new SimLink({ scaleNoiseG: 1, timeScale: this.state.settings.timeScale }) : new NoLink();
+    const next = on ? new SimLink({ keys: true, scaleNoiseG: 1, timeScale: this.state.settings.timeScale }) : new NoLink();
     void next.connect();
     this.useLink(next);
   }
@@ -549,7 +549,7 @@ class Store {
     this.session?.dispose();
     // Läuft noch etwas (z. B. aus „Manuell“), erst anhalten. Neues Rezept, sauberer Anfang.
     if (link.status.running && !(await this.send({ kind: 'stop' }))) return;
-    await this.follow(entry.id, entry.recipe, this.state.servings).start();
+    await this.follow(entry.id, withGear(sizeFor(entry.recipe, this.state.servings)), this.state.servings).start();
   }
 
   /** Nach einem Abbruch der App weiter im selben Schritt. Dabei startet nichts, und ein laufendes Gerät läuft weiter. */
@@ -743,8 +743,7 @@ class Store {
       this.toast(this.t(r.reason === 'unsupported' && cmd.kind === 'set' && cmd.speed !== undefined ? 'man.speedLive' : `reject.${r.reason}`));
       buzz('failed');
     } else if (r.confirm) {
-      // Beim Start zeigt der Bildschirm den Hinweis selbst, solange das Gerät wartet.
-      if (cmd.kind === 'turbo') this.toast(this.t('cook.holdTurbo', { seconds: cmd.time_s }), 8000);
+      // Welche Taste zu drücken ist, zeigt der Bildschirm selbst.
       buzz('pressStart');
     }
     return r.ok;

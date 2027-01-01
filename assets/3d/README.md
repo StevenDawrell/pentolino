@@ -80,7 +80,7 @@ python $S/pruefe_clips.py std       # Durchdringungen (auch: lite)
 node $S/optimize.mjs                # Meshopt, glTF-Validator, models/*.glb
 node $S/build-preview.mjs [einzeldatei.html]
 node $S/bilder.mjs                  # Kontrollbilder, braucht Playwright (Pfad über PLAYWRIGHT)
-node $S/app-bilder.mjs [Szene …]    # Standbilder für Geräte ohne 3D nach apps/app/src/assets/steps
+node $S/app-bilder.mjs [Szene …]    # Standbilder aus der Bühne der App nach apps/app/src/assets/steps, braucht Chrome mit Grafikchip
 ```
 
 Der Export läuft ohne Blender. Blender öffnet die GLBs nur mit eingebautem Meshopt-Decoder, sonst die Rohfassung aus `BAU_CACHE` nehmen.

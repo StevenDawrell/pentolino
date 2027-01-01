@@ -6,7 +6,7 @@ import { Stage, Still } from './Stage';
 export function KitView({ children }: { children?: ComponentChildren }) {
   return (
     <div class="kit">
-      <Stage view={{ kind: 'kit' }} label={store.t('kit.steamer')} instead={<Still scene="steamer" />} />
+      <Stage view={{ kind: 'scene', scene: 'steamer-fill' }} label={store.t('kit.steamer')} instead={<Still scene="steamer-fill" />} />
       {children && <div class="kit-text">{children}</div>}
     </div>
   );

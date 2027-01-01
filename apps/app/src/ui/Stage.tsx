@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { Scene } from '../scene';
-import { loadStage, onStage, stageNow, type View } from '../stage';
+import type { Scene, Shot } from '../scene';
+import { loadStage, onStage, stageNow, type Fitted, type View } from '../stage';
 import { store } from '../store';
 
 const STILLS = import.meta.glob<string>('../assets/steps/*-still.webp', { eager: true, query: '?url', import: 'default' });
@@ -43,7 +43,9 @@ export function Stage({ view, label, instead }: { view: View; label?: string; in
     size.observe(host);
     return () => { size.disconnect(); stage.leave(); stage.el.remove(); };
   }, [stage]);
-  useEffect(() => { setStill(calmly()); stage?.show(view, calmly()); }, [stage, JSON.stringify(view)]);
+  useEffect(() => stage?.show(view, calmly()), [stage, JSON.stringify(view)]);
+  // Zählt nur die Anzeige am Gerät weiter, läuft die Bewegung durch.
+  useEffect(() => setStill(calmly()), [stage, JSON.stringify({ ...view, program: 0 })]);
 
   if (stage === null) return <>{instead}</>;
   return (
@@ -68,19 +70,22 @@ export function Stage({ view, label, instead }: { view: View; label?: string; in
   );
 }
 
+/** Nahaufnahmen der Tasten. Der Topf dahinter läuft oben sanft aus. */
+const NEAR = new Set<Shot>(['start', 'turbo', 'speed']);
+
 /** Standbild für Geräte ohne 3D. */
-export const Still = ({ scene }: { scene: Scene }) => <img class="snap" src={STILLS[`../assets/steps/${scene}-still.webp`]} alt="" />;
+export const Still = ({ scene }: { scene: Shot }) => <img class={`snap${NEAR.has(scene) ? ' near' : ''}`} src={STILLS[`../assets/steps/${scene}-still.webp`]} alt="" />;
 
 /** Hier ist etwas zu tun, das sonst nirgends steht. Bei den übrigen Bildern sagen es Schrittname und Hinweise. */
-const SAID = new Set<Scene>(['lid-on', 'basket', 'steamer', 'whisk']);
+const SAID = new Set<Scene>(['lid-on', 'basket', 'basket-out', 'steamer', 'steamer-off', 'whisk', 'whisk-off']);
 
-/** Ein Handgriff am Gerät, groß. */
-export function Handgrip({ scene, program }: { scene: Scene; program?: Extract<View, { kind: 'scene' }>['program'] }) {
+/** Ein Handgriff am Gerät, groß. `told` = der Schritt selbst sagt schon genau das. */
+export function Handgrip({ scene, program, gear, cup, told }: Fitted & { scene: Scene; program?: Extract<View, { kind: 'scene' }>['program']; told?: boolean }) {
   const text = store.t(`scene.${scene}`);
   return (
     <figure class="hand">
-      <Stage view={{ kind: 'scene', scene, program }} label={text} instead={<Still scene={scene} />} />
-      {SAID.has(scene) && <figcaption>{text}</figcaption>}
+      <Stage view={{ kind: 'scene', scene, program, gear, cup }} label={text} instead={<Still scene={scene} />} />
+      {!told && SAID.has(scene) && <figcaption>{text}</figcaption>}
     </figure>
   );
 }
