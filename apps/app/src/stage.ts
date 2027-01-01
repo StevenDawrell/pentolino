@@ -28,7 +28,7 @@ export type View =
   | { kind: 'kit' };
 
 export interface StageGl {
-  canvas: HTMLCanvasElement;
+  el: HTMLElement;
   /** `still` = Standbild statt Bewegung. */
   show(view: View, still: boolean): void;
   turn(rad: number): void;

@@ -1,6 +1,5 @@
 import { LIMITS, SCHEMA_ID, maxSpeed } from './limits';
-import { scaleIngredients } from './scale';
-import { scaleSteps } from './scale-text';
+import { scaleRecipe } from './scale';
 import { MACHINE_TYPES, STEP_TYPES, UNITS, type Recipe, type StepType } from './types';
 import { validateRecipe, type Issue } from './validate';
 
@@ -92,7 +91,8 @@ const asNumber = (v: unknown): unknown => (typeof v === 'string' ? readNumber(v,
 export function toEditable(raw: unknown): EditRecipe | null {
   if (!isObj(raw) || !(Array.isArray(raw.ingredients) || Array.isArray(raw.steps) || typeof raw.title === 'string')) return null;
   if (validateRecipe(raw).ok) return raw as EditRecipe;
-  const { lang, source, notes, ...rest } = raw;
+  // Für weitere Portionsgrößen gibt es kein Feld. Beim Nachbessern bleibt nur die Hauptgröße.
+  const { lang, source, notes, sizes: _sizes, ...rest } = raw;
   const taken = new Set<string>();
   const list = (v: unknown): unknown[] => (Array.isArray(v) ? v.filter((x) => x !== null && x !== undefined) : []);
   const ingredients = list(raw.ingredients).map((g): EditIngredient => {
@@ -119,6 +119,13 @@ export function toEditable(raw: unknown): EditRecipe | null {
     ...(typeof lang === 'string' && /^[a-z]{2,3}(-[A-Z]{2})?$/.test(lang) && { lang }),
     ...(typeof source === 'string' && { source }), ...(text(notes) && { notes: text(notes) }),
   };
+}
+
+/** Weitere Portionsgrößen passen nur zum unveränderten Rezept. Wer Zutaten, Schritte oder Portionen ändert, behält diese eine Fassung. */
+export function keepSizes(before: EditRecipe, after: EditRecipe): EditRecipe {
+  if (!after.sizes || (after.ingredients === before.ingredients && after.steps === before.steps && after.servings === before.servings)) return after;
+  const { sizes: _sizes, ...own } = after;
+  return own as EditRecipe;
 }
 
 /** Der Import hat Zeit, Temperatur und Stufe nur angenommen. Leere Felder sind ehrlicher als geratene. */
@@ -226,11 +233,7 @@ export function rescale(r: EditRecipe, from: number): EditRecipe {
   const to = r.servings;
   const { recipe } = validateRecipe({ ...r, servings: from });
   if (!recipe || typeof to !== 'number' || to === from) return r;
-  const scaled = scaleIngredients(recipe, to);
-  const amounts = new Map(recipe.ingredients.map((g) => [g.id, g.amount]));
-  const steps = scaleSteps(recipe, to / from).map((s) => (s.type === 'weigh' && s.amount !== undefined
-    ? { ...s, amount: Math.max(0.01, Math.round(s.amount * (scaled.get(s.ingredient)!.scaled / amounts.get(s.ingredient)!) * 100) / 100) } : s));
-  return { ...r, ingredients: r.ingredients.map((g) => ({ ...g, amount: scaled.get(g.id)!.scaled })), steps: steps as unknown as EditStep[] };
+  return scaleRecipe(recipe, to) as unknown as EditRecipe;
 }
 
 // ---------- Funde der Prüfung den Feldern zuordnen ----------

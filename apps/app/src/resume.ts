@@ -53,6 +53,12 @@ export function readSaved(raw: string | null, now = Date.now()): SavedCook | nul
   }
 }
 
+/**
+ * Ein Stand aus dem Demo-Modus endet, sobald ein echtes Gerät da ist. Sonst schaltete „Weiter“ zurück
+ * auf den Simulator und trennte das Gerät. Weiterkochen ginge dort auch nicht: Im echten Topf ist nichts.
+ */
+export const outdated = (s: Pick<SavedCook, 'demo'> | null, realDevice: boolean): boolean => !!s?.demo && realDevice;
+
 /** Entscheidet, wann der Stand geschrieben wird: bei jedem neuen Schritt sofort, sonst gebremst. */
 export class CookKeeper {
   private shown = '';

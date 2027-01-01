@@ -1,18 +1,20 @@
 import { useState } from 'preact/hooks';
-import type { Recipe } from '@pentolino/recipe';
+import { sizeFor, type Recipe } from '@pentolino/recipe';
 import { store } from '../store';
 
 type C = 'thin' | 'perfect' | 'thick';
 type T = 'bland' | 'perfect' | 'salty';
 
 /** Zielgewicht beim Einkochen ±5 %: so lernt das Rezept die Konsistenz. */
-function adjustReduce(r: Recipe, c: C | null): { recipe: Recipe; g: number | null } {
-  const idx = r.steps.findIndex((s) => s.type === 'reduce');
-  const st = r.steps[idx];
+function adjustReduce(r: Recipe, servings: number, c: C | null): { recipe: Recipe; g: number | null } {
+  const cooked = sizeFor(r, servings);
+  const idx = cooked.steps.findIndex((s) => s.type === 'reduce');
+  const st = cooked.steps[idx];
   if (idx < 0 || !st || st.type !== 'reduce' || !st.target_g || !c || c === 'perfect') return { recipe: r, g: null };
   const g = Math.round(st.target_g * (c === 'thin' ? 0.95 : 1.05));
-  const steps = r.steps.map((s, i) => (i === idx ? { ...st, target_g: g } : s));
-  return { recipe: { ...r, steps }, g };
+  const steps = cooked.steps.map((s, i) => (i === idx ? { ...st, target_g: g } : s));
+  if (cooked.servings === r.servings) return { recipe: { ...r, steps }, g };
+  return { recipe: { ...r, sizes: r.sizes!.map((x) => (x.servings === cooked.servings ? { ...x, steps } : x)) }, g };
 }
 
 export function Done() {
@@ -20,7 +22,7 @@ export function Done() {
   const [c, setC] = useState<C | null>(null);
   const [tt, setT] = useState<T | null>(null);
   const cur = store.current;
-  const { recipe, g } = cur ? adjustReduce(cur.recipe, c) : { recipe: null, g: null };
+  const { recipe, g } = cur ? adjustReduce(cur.recipe, store.session?.servings ?? cur.recipe.servings, c) : { recipe: null, g: null };
 
   const learned: string[] = [];
   if (c === 'thin' && g) learned.push(t('done.learn.thin', { g }));

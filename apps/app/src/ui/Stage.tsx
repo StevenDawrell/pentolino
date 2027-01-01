@@ -37,11 +37,11 @@ export function Stage({ view, label, instead }: { view: View; label?: string; in
   useLayoutEffect(() => {
     if (!stage || !box.current) return;
     const host = box.current;
-    host.prepend(stage.canvas);
+    host.prepend(stage.el);
     stage.resize();
     const size = new ResizeObserver(() => stage.resize());
     size.observe(host);
-    return () => { size.disconnect(); stage.leave(); stage.canvas.remove(); };
+    return () => { size.disconnect(); stage.leave(); stage.el.remove(); };
   }, [stage]);
   useEffect(() => { setStill(calmly()); stage?.show(view, calmly()); }, [stage, JSON.stringify(view)]);
 

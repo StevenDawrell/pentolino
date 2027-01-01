@@ -2,6 +2,24 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Neu
+
+- **Import von monsieur-cuisine.com mit allen Portionsgrößen:** Lesezeichen und Android-App übernehmen Gewicht, Zeit, Temperatur und Stufe für jede Größe, die die Seite kennt. Wer das Lesezeichen schon hat, zieht es einmal neu in die Leiste. Gespeicherte Rezepte lädt die Android-App mit ↻ neu.
+
+### Geändert
+
+- Liegt die gewählte Portionenzahl zwischen den Größen des Originals, sagt Pentolino, dass nur die Mengen umgerechnet sind und nicht die Garzeiten.
+
+### Behoben
+
+- **Nach der Demo lief ein Rezept im Simulator weiter**, obwohl das Gerät verbunden war. Jetzt beginnt es am echten Gerät von vorn.
+- **Dampfwasser** wurde mit den Portionen umgerechnet. Beim Dampfgaren bleibt es jetzt bei der Menge aus dem Rezept.
+- Beim Dampfgaren ließen sich mehr Portionen wählen, als das Rezept vorsieht. Jetzt ist bei seiner größten Portionsgröße Schluss.
+- **3D:** Deckel und Zubehör zuckten, wenn eine Bewegung von vorn begann. Jetzt geht sie weich über.
+- Import: Wasser landet nicht mehr im Kocheinsatz oder im Dampfgaraufsatz, sondern im Topf.
+
 ## [0.9.0] - 2026-12-28
 
 ### Neu

@@ -540,6 +540,30 @@
           }
         ]
       }
+    },
+    "sizes": {
+      "type": "array",
+      "description": "Weitere Portionsgrößen aus dem Original, jede mit eigenen Mengen und Schritten.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "servings",
+          "ingredients",
+          "steps"
+        ],
+        "properties": {
+          "servings": {
+            "$ref": "#/properties/servings"
+          },
+          "ingredients": {
+            "$ref": "#/properties/ingredients"
+          },
+          "steps": {
+            "$ref": "#/properties/steps"
+          }
+        }
+      }
     }
   }
 }

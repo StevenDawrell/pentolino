@@ -40,6 +40,22 @@ Ein vollständiges Beispiel: [`examples/kuerbis-ingwer-suppe.json`](../examples/
 
 Einheiten sind sprachneutral. Die App zeigt sie übersetzt an („EL“, „c. à s.“, „cucchiaio“ …).
 
+## Portionen
+
+`servings` nennt, für wie viele Portionen Zutaten und Schritte gelten. Nennt die Quelle mehrere Größen, steht jede weitere in `sizes`, mit eigenen Mengen, Zeiten und Gefäßen:
+
+```json
+"sizes": [
+  { "servings": 2, "ingredients": [ … ], "steps": [ … ] }
+]
+```
+
+- **Umrechnen:** Für jede andere Zahl nimmt die App die nächstliegende Größe und rechnet deren Mengen um, bei Gleichstand die größere. Garzeiten bleiben dabei gleich, das steht als Hinweis da.
+- **Dampfwasser** wächst nicht mit: Wie viel verdampft, hängt an der Garzeit, nicht an den Portionen. Kocht das Wasser danach im Essen mit, rechnet die App es mit um, aber nie unter 500 g.
+- **Meiste Portionen:** so viele, wie in den Topf passen. Beim Dampfgaren ist außerdem bei der größten Größe des Rezepts Schluss, weil mehr nicht sicher gar würde.
+- **Prüfung:** Jede Größe muss für sich stimmen, sonst kommt der Fehler `sizes.invalid`.
+- **Bearbeiten:** Ändert man Zutaten, Schritte oder Portionen von Hand, fallen die anderen Größen weg.
+
 ## Schritte
 
 | `type` | Was passiert |

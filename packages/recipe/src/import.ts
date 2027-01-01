@@ -1,14 +1,15 @@
 import { extractRecipeJson } from './ai';
 import type { ImportNote } from './import-draft';
+import { readPageData, type PageText } from './import-page';
 import { textToRecipe, type TextImport } from './import-text';
 import { detectLang, PAGE } from './import-words';
 import { LIMITS, SCHEMA_ID } from './limits';
-import { fillMass, maxServings, scaleIngredients } from './scale';
-import { scaleSteps } from './scale-text';
-import { WHERE, type Recipe, type Unit } from './types';
+import { fillMass, maxServings, scaleRecipe } from './scale';
+import { WHERE, type Unit } from './types';
 import { validateRecipe, type ValidationResult } from './validate';
 
 export { IMPORT_NOTE_CODES, type ImportNote, type ImportNoteCode } from './import-draft';
+export { PAGE_DATA, PAGE_FIELDS } from './import-page';
 
 export interface ImportItem {
   /** Ergebnis der normalen Prüfung. Ohne `ok` geht nichts ans Gerät. */
@@ -47,7 +48,12 @@ export const withSource = (text: string, url: string): string => `${text}\nQuell
 export const sourceUrl = (r: { source?: string }): string | null => (r.source && /^https:\/\/\S+$/.test(r.source) ? r.source : null);
 
 function read(input: string): ImportItem[] {
-  const text = input.replace(/^\uFEFF/, '').trim();
+  const page = readPageData(input);
+  const text = page.text.replace(/^\uFEFF/, '').trim();
+  if (page.sizes.length) {
+    const found = fromPage(page.sizes, textToRecipe(text)?.recipe.servings);
+    if (found) return [found];
+  }
   if (!text) return [];
   if (/^<|<(html|body|script)[\s>]/i.test(text)) return fromHtml(text);
   const json = readJson(text);
@@ -77,24 +83,14 @@ function fromJson(data: unknown, repaired: boolean): ImportItem[] {
 }
 
 /** Passt das Rezept nicht in den Topf, rechnet es auf so viele Portionen herunter, wie hineingehen. */
-function fit({ recipe, notes, noValues }: TextImport): ImportItem {
+function fit({ recipe, notes, noValues, peakG }: TextImport): ImportItem {
   const as = item(recipe, notes);
   // Angenommene Werte wären geraten. Lieber sperren und sagen, wie es klappt.
   if (noValues) return { ...as, notes: [], result: { ...as.result, ok: false, recipe: null, warnings: [], errors: [{ level: 'error', code: 'values.missing', path: '', params: { n: noValues } }] } };
-  if (as.result.errors.length !== 1 || as.result.errors[0]!.code !== 'fill.exceeded') return as;
-  const to = maxServings(recipe);
-  if (to >= recipe.servings || fillMass(recipe, to) > LIMITS.fillMaxG) return as;
-  const k = to / recipe.servings;
-  const scaled = scaleIngredients(recipe, to);
-  const amounts = new Map(recipe.ingredients.map((g) => [g.id, g.amount]));
-  const smaller: Recipe = {
-    ...recipe,
-    servings: to,
-    ingredients: recipe.ingredients.map((g) => ({ ...g, amount: scaled.get(g.id)!.scaled })),
-    steps: scaleSteps(recipe, k).map((s) => (s.type === 'weigh' && s.amount !== undefined
-      ? { ...s, amount: Math.max(0.01, Math.round(s.amount * (scaled.get(s.ingredient)!.scaled / amounts.get(s.ingredient)!) * 100) / 100) } : s)),
-  };
-  return item(smaller, [...notes, { code: 'fill_reduced', params: { from: recipe.servings, to, max: LIMITS.fillMaxG } }]);
+  if (as.result.errors.some((e) => e.code !== 'fill.exceeded')) return as;
+  const to = Math.min(maxServings(recipe), peakG > LIMITS.fillMaxG ? Math.floor(recipe.servings * LIMITS.fillMaxG / peakG) : LIMITS.servingsMax);
+  if (to < 1 || to >= recipe.servings || fillMass(recipe, to) > LIMITS.fillMaxG) return as;
+  return item(scaleRecipe(recipe, to), [...notes, { code: 'fill_reduced', params: { from: recipe.servings, to, max: LIMITS.fillMaxG } }]);
 }
 
 function fromText(text: string): ImportItem[] {
@@ -103,6 +99,29 @@ function fromText(text: string): ImportItem[] {
   if (!found.some(Boolean)) return [];
   // Unlesbare Teile zwischen echten Rezepten nicht verschweigen: Sie fallen durch die Prüfung.
   return found.map((f, i) => (f ? fit(f) : item({ schema: SCHEMA_ID, title: chunks[i]!.trim().split('\n')[0]!.slice(0, 120), servings: 1, ingredients: [], steps: [] })));
+}
+
+/**
+ * Alle Portionsgrößen einer Seite als ein Rezept. Es gilt die auf der Seite gewählte. Passt sie nicht in den Topf,
+ * nimmt der Import die nächstkleinere des Originals. Erst wenn auch das nicht geht, rechnet er selbst herunter.
+ */
+function fromPage(pages: PageText[], shown: number | undefined): ImportItem | null {
+  const sizes = pages.flatMap(({ servings, text, lang }) => {
+    const t = textToRecipe(text, lang);
+    return t && servings <= LIMITS.servingsMax ? [{ servings, item: fit(t) }] : [];
+  }).sort((a, b) => a.servings - b.servings);
+  const chosen = sizes.find((s) => s.servings === shown) ?? sizes[0];
+  if (!chosen) return null;
+  const good = sizes.filter((s) => s.item.result.recipe?.servings === s.servings);
+  const main = good.includes(chosen) ? chosen : good.filter((s) => s.servings < chosen.servings).at(-1) ?? chosen;
+  const more = good.filter((s) => s !== main).map(({ item: { result } }) => {
+    const { servings, ingredients, steps } = result.recipe!;
+    return { servings, ingredients, steps };
+  });
+  const { json, notes } = main.item;
+  if (!more.length) return main.item;
+  const list = [main, ...more].map((s) => s.servings).sort((a, b) => a - b).join(', ');
+  return item({ ...JSON.parse(json) as Obj, sizes: more }, [...notes, { code: 'sizes', params: { list } }]);
 }
 
 // ---------- schema.org und Webseiten ----------

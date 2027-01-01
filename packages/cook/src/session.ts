@@ -1,5 +1,5 @@
 import {
-  LIMITS, adaptFactor, countsAsMass, inBowl, isMachineStep, scaleIngredients, scaleSteps, seasonGrams, stepIngredient, weighWindow, WEIGH_TOLERANCE_PCT,
+  LIMITS, adaptFactor, countsAsMass, inBowl, isMachineStep, scaleIngredients, scaleSteps, seasonGrams, sizeFor, stepIngredient, weighWindow, WEIGH_TOLERANCE_PCT,
   type MachineStep, type Recipe, type ScaledIngredient, type Step,
 } from '@pentolino/recipe';
 import type { Command, CommandResult, DeviceLink, DeviceStatus, Rejection } from '@pentolino/device';
@@ -165,9 +165,10 @@ export class CookSession {
   private listeners = new Set<(v: CookView) => void>();
 
   constructor(recipe: Recipe, link: DeviceLink, o: CookOptions = {}) {
-    this.recipe = recipe;
-    this.link = link;
     this.servings = o.servings ?? recipe.servings;
+    // Nennt das Rezept mehrere Portionsgrößen, gilt beim Kochen nur noch die passende.
+    this.recipe = sizeFor(recipe, this.servings);
+    this.link = link;
     this.o = { saltAdj: o.saltAdj ?? 0, advanceDelayS: o.advanceDelayS ?? 1.2, settleS: o.settleS ?? 3,
       weighTolerancePct: o.weighTolerancePct ?? WEIGH_TOLERANCE_PCT, autoAdvance: o.autoAdvance ?? true, onEvent: o.onEvent ?? (() => {}) };
     this.st = link.status;

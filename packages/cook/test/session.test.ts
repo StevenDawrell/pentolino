@@ -769,6 +769,22 @@ describe('Nach einem Abbruch der App fortsetzen', () => {
     expect(s.view()).toMatchObject({ index: 0, got: 720 }); // auch frühere Schritte kennt sie noch
   });
 
+  it('bleibt bei der Portionsgröße, mit der gekocht wird', async () => {
+    const small = { servings: 1, ingredients: recipe.ingredients.map((g) => ({ ...g, amount: g.amount / 2 })), steps: [{ type: 'manual' as const, text: 'Kleiner Topf.' }, ...recipe.steps] };
+    const link = new SimLink({ autoTick: false });
+    await link.connect();
+    const s = new CookSession({ ...recipe, sizes: [small] }, link, { servings: 1 });
+    await s.start();
+    await s.confirm();
+    expect(s.recipe).toMatchObject({ servings: 1, steps: { 0: { text: 'Kleiner Topf.' } } });
+    expect(s.recipe.sizes).toBeUndefined();
+    const before = s.view();
+    expect(before).toMatchObject({ index: 1, total: small.steps.length });
+    const again = new CookSession(JSON.parse(JSON.stringify(s.recipe)) as Recipe, link, { servings: 1 });
+    await again.resume(s.progress()!);
+    expect(again.view()).toMatchObject({ index: 1, total: before.total, target: 150, servings: 1 });
+  });
+
   it('schaltet nicht von selbst weiter, wenn die Menge beim Abbruch schon stimmte', async () => {
     const one = await drive();
     await one.s.start();

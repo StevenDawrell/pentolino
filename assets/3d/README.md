@@ -43,6 +43,7 @@ Bei Anbraten, Rühren und Turbo ist der Deckel wie am echten Gerät zu; `durchsi
 Zu beachten:
 
 - **Vor jedem Clip alle anderen stoppen** (`mixer.stopAllAction()`, macht `spiele` selbst). Clips enthalten nur Spuren, die von der Ruhelage abweichen.
+- **Danach sofort `mixer.update(0)`** (macht `spiele` auch). Sonst steht ein Bild lang alles in der Ruhelage, und Deckel oder Zubehör zucken bei jedem Neuanfang.
 - Zubehör, Zutaten, Schüssel und Dampf sind anfangs auf Größe 0,0001 (`userData.startSichtbar === false`). Sichtbar = Skalierung 1.
 - Füllstand: Morph-Ziel 0 des Knotens `fluessigkeit`; `userData.literZuGewicht` nennt die Gewichte für 0 bis 1,5 l in Schritten von 0,1 l.
 - Der Dampf ist weiß. Auf hellem Grund `dampf: 0x8e979f` setzen.

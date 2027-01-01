@@ -65,6 +65,9 @@ export interface MachineStep {
 }
 export type Step = WeighStep | SeasonStep | ManualStep | MachineStep;
 
+/** Dasselbe Rezept für eine andere Portionszahl, so wie es in der Quelle steht: mit eigenen Mengen, Zeiten und Gefäßen. */
+export interface RecipeSize { servings: number; ingredients: Ingredient[]; steps: Step[] }
+
 export interface Recipe {
   schema: typeof SCHEMA_ID;
   /** Sprache des Rezepts als BCP-47-Kürzel, z. B. "de", "fr-CH". */
@@ -75,6 +78,8 @@ export interface Recipe {
   notes?: string;
   ingredients: Ingredient[];
   steps: Step[];
+  /** Weitere Portionsgrößen der Quelle. Für alles dazwischen rechnet die App die nächste um (`sizeFor`). */
+  sizes?: RecipeSize[];
 }
 
 export const isMachineStep = (s: Step): s is MachineStep => (MACHINE_TYPES as readonly string[]).includes(s.type);

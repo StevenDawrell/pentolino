@@ -2,6 +2,7 @@ import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { withSource } from '@pentolino/recipe';
 import { goTo } from '../goto';
 import { sharedLink, sharedText, SHORTCUTS, type Shared } from '../links';
+import { PAGE_LINE, SHOW_STEPS } from '../page-script';
 import { store } from '../store';
 
 interface PentolinoPlugin {
@@ -14,8 +15,8 @@ interface PentolinoPlugin {
 }
 const native = registerPlugin<PentolinoPlugin>('Pentolino');
 
-/** Wählt wie das Lesezeichen die genauere Ansicht „Schritte“, falls es sie gibt. */
-const PREPARE = `(()=>{const b=[...document.querySelectorAll('button,a,span,div,p,label')].filter(e=>!e.children.length&&e.textContent.trim()==='Schritte').pop();if(b)b.click()})()`;
+/** Die Rezeptdaten hängt das Skript unten an die Seite. So stehen sie mit im Text, den die App danach liest. */
+const PREPARE = `(()=>{${SHOW_STEPS};const p=document.createElement('pre');p.textContent=${PAGE_LINE};document.body.append(p)})()`;
 
 export async function resolveText(text: string): Promise<string | null> {
   const url = sharedLink(text);

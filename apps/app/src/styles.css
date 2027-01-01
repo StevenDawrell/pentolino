@@ -376,7 +376,8 @@ a.ghost{display:inline-flex;align-items:center;justify-content:center;color:inhe
 
 /* Das Gerät in 3D. Es ist schwarz, darum steht es im dunklen Design vor einer orangen Scheibe wie auf der Startseite. */
 .stage{--h:clamp(130px,28vh,250px);position:relative;width:100%;height:var(--h);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;background:radial-gradient(circle at 50% 50%,var(--spot) 0 calc(var(--h)*.44),transparent calc(var(--h)*.44 + 1px))}
-.stage:active{cursor:grabbing}.stage canvas{display:block;width:100%;height:100%}
+.stage:active{cursor:grabbing}.stage-gl{position:relative;isolation:isolate}.stage-gl,.stage canvas{display:block;width:100%;height:100%}
+.stage-gl canvas+canvas{position:absolute;inset:0;mix-blend-mode:plus-lighter;pointer-events:none}
 .stage-tap{position:absolute;inset:0;border:0;border-radius:16px;background:none;cursor:inherit;touch-action:pan-y}
 .snap{display:block;height:200px;max-width:100%;object-fit:contain;background:radial-gradient(circle at 50% 52%,var(--spot) 0 96px,transparent 97px)}
 .hand{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin:0;color:var(--text2);font-weight:600;font-size:14px;text-align:center}

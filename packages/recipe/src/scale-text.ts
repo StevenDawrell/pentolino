@@ -1,4 +1,5 @@
-import type { Recipe, Step } from './types';
+import { steamWater, waterFor, WATER_AMOUNT } from './fill';
+import type { Recipe, Step, WeighStep } from './types';
 
 const GLYPH: Record<string, number> = { '¼': 0.25, '½': 0.5, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
 const NUM = String.raw`(?:\d+\s+\d\/\d|\d\/\d|\d+\s?[¼½¾⅓⅔]|[¼½¾⅓⅔]|\d+(?:[.,]\d+)?)`;
@@ -44,26 +45,41 @@ const sameThing = (word: string, names: readonly string[]): boolean => {
 /**
  * Rechnet Mengen in einem Schritttext um. Geändert wird nur, was sicher eine Menge ist: eine Zahl vor
  * einer Mengeneinheit oder vor einer Zutat. Zeiten, Temperaturen, Stufen und „in 2 cm“ bleiben stehen.
+ * `water` = Wassermengen auch, denn Dampfwasser wächst nicht mit.
  */
-export function scaleText(text: string, k: number, names: readonly string[], comma = true, foreign = false): string {
+export function scaleText(text: string, k: number, names: readonly string[], comma = true, foreign = false, water = false): string {
   if (k === 1) return text;
-  return text.replace(AMOUNT, (all, a: string, dash: string | undefined, b: string | undefined, gap: string, w1: string, gap2: string | undefined, w2: string | undefined) => {
+  return text.replace(AMOUNT, (all, a: string, dash: string | undefined, b: string | undefined, gap: string, w1: string, gap2: string | undefined, w2: string | undefined, at: number, whole: string) => {
     if (foreign && TIME_UNITS.test(w1)) return all;
+    if (water && WATER_AMOUNT.test(whole.slice(at + all.length - `${w1}${gap2 ?? ''}${w2 ?? ''}`.length))) return all;
     if (!UNITS.test(w1) && !(foreign && FOREIGN_UNITS.test(w1)) && !sameThing(w1, names) && !(w2 && /^\p{Ll}/u.test(w1) && sameThing(w2, names))) return all;
     const f = (s: string) => format(parse(s) * k, w1, comma);
     return `${f(a)}${b ? `${dash}${f(b)}` : ''}${gap}${w1}${gap2 ?? ''}${w2 ?? ''}`;
   });
 }
 
-/** Schritte für die gewünschte Menge: Texte und das Zielgewicht beim Einkochen wandern mit. */
-export function scaleSteps(recipe: Recipe, k: number): Step[] {
+/** Wiegeschritt beim Kochen. `held` = Dampfwasser: So viel kommt hinein, egal wie viele Portionen es werden. */
+export type ScaledStep = Exclude<Step, WeighStep> | (WeighStep & { held?: number });
+
+/** Schritte für die gewünschte Menge: Texte und das Zielgewicht beim Einkochen wandern mit, Dampfwasser nicht. */
+export function scaleSteps(recipe: Recipe, k: number): ScaledStep[] {
   if (k === 1) return recipe.steps;
   const foreign = !!recipe.lang && !/^de/.test(recipe.lang);
   const names = recipe.ingredients.flatMap((g) => g.name.toLowerCase().match(/\p{L}+/gu) ?? []).filter((x) => !foreign || !PARTICLES.test(x));
   const comma = recipe.lang !== 'en';
-  return recipe.steps.map((s) => {
-    const out = { ...s };
-    if (typeof out.text === 'string') out.text = scaleText(out.text, k, names, comma, foreign);
+  const steam = steamWater(recipe);
+  const fixed = [...steam.values()].includes('all');
+  const amounts = new Map(recipe.ingredients.map((g) => [g.id, g.amount]));
+  return recipe.steps.map((s, i) => {
+    const out: ScaledStep = { ...s };
+    const how = steam.get(i);
+    let by = k;
+    if (out.type === 'weigh' && how) {
+      const amount = out.amount ?? amounts.get(out.ingredient)!;
+      out.held = waterFor(amount, k, how);
+      by = out.held / amount;
+    }
+    if (typeof out.text === 'string') out.text = scaleText(out.text, by, names, comma, foreign, fixed);
     if (out.type === 'reduce' && out.target_g !== undefined) out.target_g = Math.max(1, Math.round(out.target_g * k));
     return out;
   });

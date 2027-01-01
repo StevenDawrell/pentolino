@@ -8,12 +8,12 @@ import { Joiner, Watch, withTime, type Live } from './live';
 import { askNotify, notice, showLive } from './notify';
 import { devPreview, onBluetoothChange, probeAccess } from './access';
 import { createI18n, resolveLocale, type I18n, type MessageKey } from '@pentolino/i18n';
-import { mergeLibrary, needsSteamer, readBackup, sourceUrl, validateRecipe, weighWindow, writeBackup, type Backup, type Basket, WEIGH_TOLERANCE_PCT, type Recipe } from '@pentolino/recipe';
+import { mergeLibrary, needsSteamer, readBackup, sizeFor, sourceUrl, validateRecipe, weighWindow, writeBackup, type Backup, type Basket, WEIGH_TOLERANCE_PCT, type Recipe } from '@pentolino/recipe';
 import example from '../../../examples/kuerbis-ingwer-suppe.json';
 import { isDirty, readDraft, writeDraft, type Draft } from './draft';
 import { speak } from './speech';
 import { record } from './protocol';
-import { CookKeeper, readSaved, type SavedCook } from './resume';
+import { CookKeeper, outdated, readSaved, type SavedCook } from './resume';
 import { play, soundLeft } from './sounds';
 import { leftS, readTimers, TimerClock, type Timer } from './timers';
 import { keepAwake } from './wakelock';
@@ -196,6 +196,9 @@ export let link: DeviceLink = initialServerUrl
 /** Nur im Demo-Modus gesetzt (für Simulator-Hände, Zeitraffer). */
 export let sim: SimLink | null = link instanceof SimLink ? link : null;
 
+/** Ist ein echtes Gerät (oder der eigene Server) gewählt, also weder Demo noch gar nichts? */
+const isReal = (l: DeviceLink): boolean => !(l instanceof SimLink || l instanceof NoLink);
+
 /** So lange braucht der Ton der Meldung. Erst danach spricht die Ansage, sonst übertönt er sie. */
 const CHIME_MS = 900;
 /** So oft rückt der Status eines Küchentimers nach. */
@@ -261,6 +264,7 @@ class Store {
       // Ohne Web Bluetooth (z. B. iPhone) wäre die Frage beim Start nur im Weg.
       guide: link instanceof NoLink && hasBluetooth(),
     };
+    this.dropOutdated();
     this.unlisten = link.subscribe((status) => this.set({ status }));
     void link.connect();
     void this.checkAccess();
@@ -305,6 +309,7 @@ class Store {
     link = next;
     sim = next instanceof SimLink ? next : null;
     this.unlisten = next.subscribe((status) => this.set({ status }));
+    this.dropOutdated();
   }
 
   private afterConnect: (() => void) | null = null;
@@ -535,7 +540,7 @@ class Store {
   async startCooking(anyway = false): Promise<void> {
     const entry = this.current;
     if (!entry) return;
-    if (!anyway && this.lacksKit(entry.recipe)) return this.set({ screen: 'kit' });
+    if (!anyway && this.lacksKit(sizeFor(entry.recipe, this.state.servings))) return this.set({ screen: 'kit' });
     if (link instanceof NoLink) {
       this.askConnect(() => void this.startCooking(true));
       return;
@@ -550,7 +555,7 @@ class Store {
   /** Nach einem Abbruch der App weiter im selben Schritt. Dabei startet nichts, und ein laufendes Gerät läuft weiter. */
   async resumeCooking(): Promise<void> {
     const { saved } = this.state;
-    if (!saved) return;
+    if (!saved || this.dropOutdated()) return;
     if (saved.demo !== (sim !== null)) this.setDemo(saved.demo);
     if (link instanceof NoLink) return this.askConnect(() => void this.resumeCooking());
     if (!link.status.connected) return this.toast(this.t('reject.not_connected'));
@@ -560,6 +565,15 @@ class Store {
     const s = this.follow(saved.id, saved.recipe, saved.progress.servings);
     await s.resume(saved.progress);
     if (s.factor !== 1) this.set({ adapted: { factor: s.factor, name: saved.recipe.ingredients.find((g) => g.base)?.name ?? '' } });
+  }
+
+  /** Demo-Stand am echten Gerät: Das Rezept bleibt ausgewählt, gekocht wird von vorn. */
+  private dropOutdated(): boolean {
+    const { saved } = this.state;
+    if (!saved || !outdated(saved, isReal(link))) return false;
+    this.dropSaved();
+    this.set({ currentId: saved.id });
+    return true;
   }
 
   /** Unterbrochenes Rezept verwerfen. */
@@ -591,7 +605,7 @@ class Store {
         else if (was.progress < 0.85 && cook.progress >= 0.85) buzz('near');
       }
       this.ringFill(cook, was?.index !== cook.index || was.kind !== cook.kind);
-      this.keeper.update({ id, recipe, demo, progress: s.progress() });
+      this.keeper.update({ id, recipe: s.recipe, demo, progress: s.progress() });
       this.set({ cook });
     });
     return s;
@@ -711,7 +725,7 @@ class Store {
       this.tell(i.t(`say.${e.code}` as MessageKey, params), this.toneOf.of(e.code));
       buzz(HAPTICS[e.code] ?? 'next');
     } else if (e.type === 'adapted') {
-      const g = this.current?.recipe.ingredients.find((x) => x.id === e.ingredient);
+      const g = this.session?.recipe.ingredients.find((x) => x.id === e.ingredient);
       this.set({ adapted: { factor: e.factor, name: g?.name ?? e.ingredient } });
     } else if (e.type === 'finished') {
       this.set({ screen: 'done' });

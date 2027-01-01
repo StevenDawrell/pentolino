@@ -1,8 +1,8 @@
 import { LIMITS, SCHEMA_ID } from './limits';
 import { isMachineStep, type Ingredient, type MachineStep, type Recipe, type Step, type Unit, type Where } from './types';
-import { countsAsMass } from './fill';
+import { countsAsMass, inBowl, isWater } from './fill';
 import { machineStep, parseNumber, type DraftIngredient, type DraftStep, type DraftWeigh, type ImportNote, type ImportNoteCode, type Settings, type StepHints } from './import-draft';
-import { hitsIn, idFrom, ingredientSyntax, readSteps, shouts, splitTips, stepUp, volumeWords, type IngredientSyntax, type StepsRead } from './import-steps';
+import { hitsIn, idFrom, ingredientSyntax, namesBowl, readSteps, shouts, splitTips, stepUp, volumeWords, type IngredientSyntax, type StepsRead } from './import-steps';
 import { detectLang, fold, PAGE, STEP, type ImportLang, type PageWords } from './import-words';
 
 /**
@@ -287,7 +287,7 @@ const PART_OF_KIT = /\s*benötigt\.?$/i;
 function placeOf(text: string): Where | 'bowl' | null {
   if (/in den (Kocheinsatz|Gareinsatz)|Kocheinsatz[^.]*\smit [A-ZÄÖÜ][a-zäöüß]+ befüllen|in (den Garkorb|das Garkörbchen)/i.test(text)) return 'basket';
   if (/(in den|im|in die|auf den) (tiefen |flachen )?(Dampfgar(aufsatz|einsatz)|Varoma)|SteamTop/i.test(text)) return 'steamer';
-  if (/(in den|im|zum|zur|in die) (Inhalt (des|im) )?Mix(behälter|topf)|in den Topf|zur Sauce|zu der (Sauce|Brühe|Gemüsebrühe)/i.test(text)) return 'bowl';
+  if (/(in den|im|zum|zur|in die) (Inhalt (des|im) )?Mix(behälter|topf)|Mix(behälter|topf)[^.]*\smit [^.]*füllen|in den Topf|zur Sauce|zu der (Sauce|Brühe|Gemüsebrühe)/i.test(text)) return 'bowl';
   if (/Kocheinsatz|Garkorb/i.test(text) && !/Kocheinsatz (in den Mixbehälter )?(einhängen|einsetzen|entnehmen|herausnehmen)/i.test(text)) return 'basket';
   if (/Schüssel|Backblech|Teller|Auflaufform|beiseite/i.test(text)) return 'aside';
   return null;
@@ -315,7 +315,7 @@ function sentencesOf(lines: string[]): string[] {
 
 // ---------- Ansicht „Schritte“ ----------
 
-const PROGRAM = /^(Waage|Manuelles Kochen|Anbraten|Dampfgaren|Turbo|(?:[a-zäöüß]{3,20}es |Teig ?)?kneten|Sous[- ]?vide|Slow Cook(?:ing)?|Fermentieren|Eier kochen|Reis kochen|Sanft(?:es)? Rühren|Andicken|Erwärmen|Vorspülen|Pürieren|Zerkleinern|Rampe)$/i;
+export const PROGRAM = /^(Waage|Manuelles Kochen|Anbraten|Dampfgaren|Turbo|(?:[a-zäöüß]{3,20}es |Teig ?)?kneten|Sous[- ]?vide|Slow Cook(?:ing)?|Fermentieren|Eier kochen|Reis kochen|Sanft(?:es)? Rühren|Andicken|Erwärmen|Vorspülen|Pürieren|Zerkleinern|Rampe)$/i;
 /** Programm „Rampe“: je Intervall 10 s und eine Stufe höher. 4 Intervalle = Stufe 4–7, 6 = Stufe 3–8. */
 const INTERVALS = /^(\d{1,2})\s*Intervalle?$/i;
 const BADGE = /^(?:(\d{1,3})\s*(?:℃|°\s*C)|(\d+(?:[.,]\d+)?)\s*(Sek|Sekunden?|Min|Minuten?|Std|Stunden?)\.?|(\d+(?:[.,]\d+)?)\s*(?:g|ml)|(Links|Rechts)(?:lauf)?|(\d{1,2}))$/i;
@@ -415,6 +415,33 @@ export interface TextImport {
   notes: ImportNote[];
   /** So viele Programme stehen ganz ohne Werte da. Dann ist das Rezept nicht kochbar. */
   noValues: number;
+  /** Höchste Füllmenge, wenn Gegartes zurück in den Topf kommt. Im Rezept steht das nur als Text. */
+  peakG: number;
+}
+
+/** „Die Kartoffeln in den Mixbehälter geben“: Was im Aufsatz oder Kocheinsatz gegart hat, zählt danach wieder mit. */
+function peakWithReturns(steps: readonly DraftStep[], hits: (text: string) => DraftIngredient[][], intoBowl: (text: string) => boolean): number {
+  const outside = new Map<DraftIngredient, number>();
+  const basket = new Map<DraftIngredient, number>();
+  let [fill, peak] = [0, 0];
+  for (const s of steps) {
+    if (s.type === 'weigh' && countsAsMass(s.g.unit)) {
+      const m = s.amount ?? s.g.amount;
+      if (inBowl(s.where)) fill += m;
+      if (s.where) (s.where === 'basket' ? basket : outside).set(s.g, m);
+    } else if (s.type === 'manual' && s.empties) {
+      fill = 0;
+      basket.forEach((m, g) => outside.set(g, m));
+      basket.clear();
+    } else if (s.type === 'manual' && intoBowl(s.text)) {
+      for (const g of hits(s.text).flat()) {
+        fill += outside.get(g) ?? 0;
+        outside.delete(g);
+      }
+    }
+    peak = Math.max(peak, fill);
+  }
+  return peak;
 }
 
 interface StepTools {
@@ -533,6 +560,14 @@ function readGermanSteps(body: string[], ings: DraftIngredient[], { equipment, n
       if (made.length && !placeOf(text) && !ADD_VERB.test(text) && (b.weight === undefined || (PREPARE.test(text) && !added()))) {
         made.forEach((m) => { m.where = 'aside'; });
         place = before;
+      } else if (made.length && !placeOf(text) && PREPARE.test(text)) {
+        // „Kartoffeln abwiegen, schälen und halbieren.“ Wohin sie kommen, sagt erst ein späterer Schritt.
+        const then = blocks.slice(n + 1).find((x) => placeOf(x.text) && mentions(x.text, made.map((m) => m.g)).length);
+        const to = then && placeOf(then.text);
+        if (to && to !== 'bowl' && place === 'bowl') {
+          made.forEach((m) => { m.where = to; });
+          place = before;
+        }
       }
       if (adds && !made.length) place = placeOf(text) ?? place;
       if (made[0] && empties(text)) pushManual(text);
@@ -607,7 +642,9 @@ export function textToRecipe(raw: string, lang: ImportLang = detectLang(raw)): T
   const weigh = (g: DraftIngredient, where: Where | 'bowl', part?: number): DraftWeigh => {
     g.used++;
     g.usedAmount += part ?? g.amount;
-    return { type: 'weigh', g, ...(part !== undefined && { amount: part }), ...(where !== 'bowl' && { where }) };
+    // Kocheinsatz und Aufsatz haben Löcher: Wasser ist immer für den Topf gedacht.
+    const inPot = where === 'bowl' || (where !== 'aside' && isWater(g.name));
+    return { type: 'weigh', g, ...(part !== undefined && { amount: part }), ...(!inPot && { where }) };
   };
   const { steps, unread, noValues } = lang === 'de' ? readGermanSteps(body, ings, { equipment, note, weigh }) : readSteps(body, { lang, ings, note, weigh });
   const first = unread[0]?.replace(/[.\s]+$/, '');
@@ -635,6 +672,7 @@ export function textToRecipe(raw: string, lang: ImportLang = detectLang(raw)): T
   const info = [...new Set(equipment.map((e) => e.trim()).filter(Boolean))].filter((e, _, all) => !all.some((o) => o !== e && o.toLowerCase().includes(e.toLowerCase())));
   const recipeNotes = [...(info.length ? [`${w.labels.equipment}${info.join(', ')}`] : []), ...tips].join('\n');
 
+  const all = placeLeftovers(steps, hits, (g) => weigh(g, 'aside'));
   return {
     recipe: {
       schema: SCHEMA_ID,
@@ -644,7 +682,7 @@ export function textToRecipe(raw: string, lang: ImportLang = detectLang(raw)): T
       servings: Math.min(LIMITS.servingsMax, wanted || 4),
       ...(recipeNotes && { notes: recipeNotes }),
       ingredients,
-      steps: mergeStepUps(placeLeftovers(steps, hits, (g) => weigh(g, 'aside')), upTo, lang === 'de' ? /nächste/i : STEP[lang].next).flatMap((s): Step[] => {
+      steps: mergeStepUps(all, upTo, lang === 'de' ? /nächste/i : STEP[lang].next).flatMap((s): Step[] => {
         if (s.type === 'weigh') {
           const { g, ...rest } = s;
           return [{ ...rest, ingredient: ids.get(g)! }];
@@ -654,6 +692,7 @@ export function textToRecipe(raw: string, lang: ImportLang = detectLang(raw)): T
     },
     notes,
     noValues,
+    peakG: peakWithReturns(all, hits, lang === 'de' ? (text) => placeOf(text) === 'bowl' : (text) => namesBowl(text, lang)),
   };
 }
 

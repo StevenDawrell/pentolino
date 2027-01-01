@@ -1,4 +1,4 @@
-import { maxServings, needsSteamer, scaleIngredients } from '@pentolino/recipe';
+import { LIMITS, maxServings, needsSteamer, scaleIngredients, sizeFor, sizesOf, steamLimit } from '@pentolino/recipe';
 import { useEffect } from 'preact/hooks';
 import { store, useStore } from '../store';
 import { estimateMinutes } from '../recipeInfo';
@@ -14,8 +14,9 @@ export function Overview() {
   // Schon hier laden, damit beim Kochen das erste 3D-Bild gleich da ist.
   useEffect(loadStage, []);
   if (!cur) return null;
-  const r = cur.recipe;
-  const max = maxServings(r);
+  const r = sizeFor(cur.recipe, s.servings);
+  const max = maxServings(cur.recipe);
+  const sizes = sizesOf(cur.recipe);
   const list = [...scaleIngredients(r, s.servings).values()];
   return (
     <div class="grid2">
@@ -32,7 +33,8 @@ export function Overview() {
             <PlusMinus name={t('over.servings')} value={s.servings} min={s.servings <= 1} max={s.servings >= max}
               step={(d) => store.set({ servings: Math.max(1, Math.min(max, s.servings + d)) })} />
           </div>
-          {s.servings >= max && <div class="hint">{t('over.maxHint', { n: max })}</div>}
+          {s.servings >= max && <div class="hint">{t(max === steamLimit(cur.recipe) && max < LIMITS.servingsMax ? 'over.maxSteam' : 'over.maxHint', { n: max })}</div>}
+          {!sizes.includes(s.servings) && <div class="hint blue">{t('over.converted', { list: sizes.join(', ') })}</div>}
         </div>
         {store.lacksKit(r) && <div class="hint">{t('kit.need')} {t('kit.missing')}</div>}
         <p class="sub ready">{t('over.emptyBowl')} {t('over.stay')}</p>

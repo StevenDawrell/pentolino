@@ -539,6 +539,8 @@ function placesIn(text: string, lang: Foreign, { places, filled }: StepRules): S
   return more.length ? [...spots, ...more].sort((a, b) => a.at - b.at) : spots;
 }
 
+export const namesBowl = (text: string, lang: Foreign): boolean => placesIn(fold(text), lang, stepRules(lang)).some((s) => s.where === 'bowl');
+
 export interface StepsRead { steps: DraftStep[]; unread: string[]; noValues: number }
 export interface StepTools {
   lang: Foreign;

@@ -7,7 +7,7 @@ import { LIMITS, maxSpeed, validateRecipe, weighWindow, type Step } from '@pento
 import { fillState, ownTone, ToneOf, WeighCue } from '../src/cues';
 import { lacking, QUICK, quickHand, underway } from '../src/quick';
 import { secondsLeft, steadyEnd } from '../src/recipeInfo';
-import { CookKeeper, KEEP_MS, readSaved, type SavedCook } from '../src/resume';
+import { CookKeeper, KEEP_MS, outdated, readSaved, type SavedCook } from '../src/resume';
 import { leftS, MAX_TIMERS, readTimers, TimerClock, type Timer } from '../src/timers';
 
 const recipe = validateRecipe(JSON.parse(readFileSync(new URL('../../../examples/kuerbis-ingwer-suppe.json', import.meta.url), 'utf8'))).recipe!;
@@ -60,6 +60,13 @@ describe('Unterbrochenes Rezept', () => {
 
   it('kommt vollständig wieder', () => {
     expect(read()).toEqual(saved);
+  });
+
+  it('zählt aus der Demo nicht mehr, sobald ein echtes Gerät verbunden ist', () => {
+    expect(outdated({ demo: true }, true)).toBe(true);
+    expect(outdated({ demo: true }, false)).toBe(false);
+    expect(outdated({ demo: false }, true)).toBe(false);
+    expect(outdated(null, true)).toBe(false);
   });
 
   it('verfällt nach vier Stunden, und eine verstellte Uhr macht nichts ewig haltbar', () => {

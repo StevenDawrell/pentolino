@@ -1,7 +1,7 @@
 import {
-  addIngredient, changeIngredient, changeStep, changeStepType, checkEdit, fieldRange, insertStep, isMissing, isUnit, LIMITS, maxTime, moveStep, newStep,
-  removeIngredient, removeStep, rescale, STEP_TYPES, stepFields, UNITS, WHERE,
-  type EditRecipe, type EditStep, type Issue, type StepField, type StepType, type Unit,
+  addIngredient, changeIngredient, changeStep, changeStepType, checkEdit, fieldRange, insertStep, isMissing, isUnit, keepSizes, LIMITS, maxTime, moveStep, newStep,
+  removeIngredient, removeStep, rescale, sizesOf, STEP_TYPES, stepFields, UNITS, WHERE,
+  type EditRecipe, type EditStep, type Issue, type Recipe, type StepField, type StepType, type Unit,
 } from '@pentolino/recipe';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -72,9 +72,9 @@ function Form({ d, onClose }: { d: Draft; onClose: () => void }) {
     root.current?.querySelector('h2')?.focus({ preventScroll: true });
   }, []);
 
-  const change = (recipe: EditRecipe) => { setUndo(null); store.setDraft({ ...d, recipe }); };
+  const change = (recipe: EditRecipe) => { setUndo(null); store.setDraft({ ...d, recipe: keepSizes(r, recipe) }); };
   /** Löschen und Umrechnen gehen sofort, dafür gibt es den Weg zurück. */
-  const withUndo = (next: Draft, text: string) => { store.setDraft(next); setUndo({ text, draft: d }); };
+  const withUndo = (next: Draft, text: string) => { store.setDraft({ ...next, recipe: keepSizes(r, next.recipe) }); setUndo({ text, draft: d }); };
 
   // ---------- Funde am Feld ----------
   const issues = (path: string): Issue[] => check.at.get(path) ?? [];
@@ -89,6 +89,7 @@ function Form({ d, onClose }: { d: Draft; onClose: () => void }) {
     'aria-invalid': issues(path).some((x) => x.level === 'error' && !soft(x)) || undefined,
     'aria-describedby': issues(path).length ? `ed-is-${path}` : undefined,
   });
+  const tips = d.notes?.filter((x) => x.code !== 'sizes'); // dafür steht oben ed.sizes, solange es noch stimmt
   const notes = (path: string, list = issues(path)) => list.length > 0 && (
     <div id={`ed-is-${path}`} class="ed-notes">
       {list.map((x) => <div class={x.level === 'warning' ? 'warn' : soft(x) ? 'sub' : 'err'}>{x.level === 'warning' ? '! ' : soft(x) ? '' : '✕ '}{say(x)}</div>)}
@@ -193,8 +194,9 @@ function Form({ d, onClose }: { d: Draft; onClose: () => void }) {
       </div>
       {d.kind === 'copy' && <div class="hint blue wide-card">{t('ed.copyHint')}</div>}
       {d.kind === 'noValues' && <div class="hint wide-card">{t('ed.noValues')}</div>}
+      {!!r.sizes && <div class="hint blue wide-card">{t('ed.sizes', { list: sizesOf(r as unknown as Recipe).join(', ') })}</div>}
       {store.session && s.currentId === d.id && <div class="hint blue wide-card">{t('ed.cooking')}</div>}
-      {!!d.notes?.length && <div class="hint wide-card">{d.notes.map((x) => <div>{i.importNote(x)}</div>)}</div>}
+      {!!tips?.length && <div class="hint wide-card">{tips.map((x) => <div>{i.importNote(x)}</div>)}</div>}
       <span class="sr" role="status">{said}</span>
       <Seg narrow label={t('ed.title')} value={page} onChange={setPage} options={[
         { id: 'parts', label: label('ed.parts', real('') - real('steps')) },

@@ -49,6 +49,8 @@ const KIT_S = 7;
 const REST_S = 1.4;
 /** Danach hält das Bild an, damit ein liegen gelassenes Handy nicht weiter rechnet. */
 const TIRED_S = 90;
+/** So lange geht das letzte Bild in den neuen Anfang über. */
+const FADE_MS = 350;
 const FRAME_S = 1 / 31;
 const EASE_S = 0.45;
 const TURN_MAX = 0.9;
@@ -273,6 +275,24 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
     aim();
   };
   const draw = () => renderer.render(world, camera);
+
+  const el = document.createElement('div');
+  el.className = 'stage-gl';
+  el.append(canvas);
+  const ghost = document.createElement('canvas');
+  let fading: Animation[] = [];
+  const endFade = () => { for (const a of fading) a.cancel(); fading = []; ghost.remove(); };
+  /** Legt das letzte Bild über den neuen Anfang und blendet es aus. Was sich nicht bewegt, bleibt dabei unverändert stehen. */
+  const fade = () => {
+    endFade();
+    ghost.width = canvas.width;
+    ghost.height = canvas.height;
+    draw(); // lesbar ist das Bild nur direkt nach dem Zeichnen
+    ghost.getContext('2d')?.drawImage(canvas, 0, 0);
+    el.append(ghost);
+    fading = [ghost.animate({ opacity: [1, 0] }, FADE_MS), canvas.animate({ opacity: [0, 1] }, FADE_MS)];
+    fading[0]!.onfinish = endFade;
+  };
   const wake = () => { if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); } };
 
   /** Einen Schritt weiter. `false` = es bewegt sich nichts mehr, dann ruht auch das Zeichnen. */
@@ -306,7 +326,7 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
     else {
       const { duration, userData } = device.clips[scene.clip!]!;
       device.update(dt);
-      if (!(userData as { schleife?: boolean }).schleife && clock > duration + REST_S) { clock = 0; device.spiele(scene.clip!); }
+      if (!(userData as { schleife?: boolean }).schleife && clock > duration + REST_S) { clock = 0; fade(); device.spiele(scene.clip!); }
     }
     return true;
   };
@@ -348,6 +368,7 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
     const before = view;
     view = next;
     calm = still;
+    endFade();
     const kit = next.kind === 'kit';
     for (const name of ['grundgeraet', 'mixbehaelter', 'deckel']) node(name).visible = !kit;
     floor.position.y = kit ? rim : 0;
@@ -405,7 +426,7 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
   await renderer.compileAsync(world, camera);
 
   return {
-    canvas,
+    el,
     show,
     turn(rad) { turn = Math.max(-TURN_MAX, Math.min(TURN_MAX, turn + rad)); aim(); wake(); },
     toggle() {
@@ -424,7 +445,7 @@ export async function createStage(model: ArrayBuffer, lost: () => void): Promise
       camera.updateProjectionMatrix();
       if (view) { draw(); wake(); }
     },
-    leave() { cancelAnimationFrame(frame); frame = 0; view = null; },
+    leave() { endFade(); cancelAnimationFrame(frame); frame = 0; view = null; },
     dispose() { cancelAnimationFrame(frame); renderer.dispose(); },
   };
 }

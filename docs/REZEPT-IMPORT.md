@@ -17,12 +17,26 @@ Viele Rezeptseiten laden ihren Inhalt erst per Script, und Browser verbieten der
 Deshalb gibt es zwei Wege:
 
 - **Lesezeichen** (*Rezepte → Einspielen → Rezeptseite kopieren* in die Lesezeichenleiste ziehen): auf der Rezeptseite anklicken,
-  dann in Pentolino „Aus Zwischenablage“. Es öffnet die Ansicht „Schritte“ und kopiert den Text, sonst nichts.
+  dann in Pentolino „Aus Zwischenablage“. Es öffnet die Ansicht „Schritte“ und kopiert den Text, dazu die Seitendaten (siehe unten).
+  Das Lesezeichen ändert sich nicht von selbst: Nach einem Update der App einmal neu in die Leiste ziehen.
 - **Android-App:** Seite im Browser teilen, Pentolino wählen, „Rezept übernehmen“ antippen. Mit ↻ in der Bibliothek lädt man sie neu.
 - **Datei teilen** (Android-App, Web-App auf Android): JSON, Text, Markdown oder HTML an Pentolino teilen. Eine Sicherung öffnet sich zum Laden.
 - **Von Hand:** alles markieren, kopieren, einfügen, **Prüfen**. Auf monsieur-cuisine.com dabei in der voreingestellten Ansicht „Text“ bleiben:
   In „Schritte“ lassen sich Zeit, Temperatur, Stufe und Gewicht nicht markieren. Fehlen sie, sperrt Pentolino das Rezept (`values.missing`)
   und sagt, wie es geht. Lesezeichen und Android-App lesen „Schritte“ vollständig und sind am genauesten.
+
+### Seitendaten
+
+Auf monsieur-cuisine.com zeigt eine Seite immer nur eine Portionsgröße. Alle Größen mit Gewicht, Zeit, Temperatur und Stufe hat sie schon geladen.
+Lesezeichen und Android-App hängen diese Daten als eine Zeile an den Text an. Sie lesen nur, was die geöffnete Seite ohnehin
+im Speicher hat, rufen nichts ab und brauchen kein Konto. Mitgenommen werden nur die Felder aus `PAGE_FIELDS`.
+
+[`import-page.ts`](../packages/recipe/src/import-page.ts) macht daraus je Größe einen Rezepttext, den der Textleser wie jeden anderen liest. So entstehen die
+Werte aus der Ansicht „Schritte“ für jede Größe, ohne dass die App Mengen schätzt. Das Ergebnis steht in `sizes` ([Rezeptformat](REZEPT-FORMAT.md#portionen)).
+
+- Größen, die nicht in den Topf des Compact passen oder die Prüfung nicht bestehen, fallen weg.
+- Gehören die Daten zu einer anderen Seite, sind sie unlesbar oder ohne Programme, zählt nur der Text.
+- Baut der Anbieter seine Seite um, findet das Skript nichts mehr. Dann bleibt es beim Text der Ansicht „Schritte“, und es gibt nur die angezeigte Größe.
 
 ## Was der Textleser versteht ([`import-text.ts`](../packages/recipe/src/import-text.ts))
 

@@ -33,7 +33,9 @@ export function starteCompact(gltf, { canvas, dampf } = {}) { // dampf: Farbe de
       const c = clips[name]; if (!c) throw new Error(`Clip fehlt: ${name}`)
       if (neu) mixer.stopAllAction()
       aktion = mixer.clipAction(c); const schleife = c.userData?.schleife ?? /lauf$|steigen$/.test(name)
-      aktion.setLoop(schleife ? LoopRepeat : LoopOnce, Infinity); aktion.clampWhenFinished = true; aktion.timeScale = tempo; return aktion.reset().play()
+      aktion.setLoop(schleife ? LoopRepeat : LoopOnce, Infinity); aktion.clampWhenFinished = true; aktion.timeScale = tempo; aktion.reset().play()
+      mixer.update(0) // sofort in die Startpose, sonst steht ein Bild lang alles in Grundstellung und der Deckel zuckt
+      return aktion
     },
     /** Clip an fester Stelle zeigen (Sekunden). */
     zeige(name, sek) { mixer.stopAllAction(); aktion = mixer.clipAction(clips[name]); aktion.setLoop(LoopOnce, 1); aktion.clampWhenFinished = true; aktion.reset().play(); aktion.paused = false; mixer.setTime(Math.min(sek, clips[name].duration - 1e-4)) },

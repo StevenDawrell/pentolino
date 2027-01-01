@@ -25,7 +25,7 @@ export const ISSUE_CODES = [
   'step.time.range', 'step.temp.range', 'step.temp.forbidden', 'step.target.range', 'step.reduce.temp',
   'step.turbo.hot', 'step.turbo.time', 'step.speed.range', 'step.ramp.invalid', 'step.reverse.type',
   'step.cup.invalid', 'step.speed.hot', 'step.speed.afterhot', 'step.speed.capped', 'step.time.fast',
-  'step.speed.full', 'step.knead.time', 'step.knead.pause', 'step.knead.flour', 'step.saute.limit', 'step.steam.water', 'ingredient.unused', 'ingredient.partial',
+  'step.speed.full', 'step.knead.time', 'step.knead.pause', 'step.knead.flour', 'step.saute.limit', 'step.steam.water', 'ingredient.unused', 'ingredient.partial', 'sizes.invalid',
 ] as const;
 export type IssueCode = (typeof ISSUE_CODES)[number];
 
@@ -132,7 +132,7 @@ export function validateRecipe(input: string | unknown): ValidationResult {
     let hot = false;
     /** Füllstände nur für Mehl und nur für das, was unten im Topf ist (ohne Kocheinsatz). */
     const flourAt = fillLevels(flour, allSteps);
-    const waterAt = fillLevels(masses, allSteps, 1, (where) => where === undefined);
+    const waterAt = fillLevels(masses, allSteps, (where) => where === undefined);
     /** Laufzeit anderer Schritte seit dem letzten Kneten. */
     let sinceKnead = Infinity;
     r.steps.forEach((s: unknown, i: number) => {
@@ -238,6 +238,15 @@ export function validateRecipe(input: string | unknown): ValidationResult {
         const g = (r.ingredients as { id?: unknown; name?: unknown }[]).find((x) => x.id === id);
         warn('ingredient.unused', 'ingredients', { id, name: typeof g?.name === 'string' ? g.name : id });
       }
+    });
+  }
+
+  // Weitere Portionsgrößen müssen für sich genommen genauso stimmen. Dort reicht der erste Fehler.
+  if (r.sizes !== undefined) {
+    const sizes: unknown[] = Array.isArray(r.sizes) ? r.sizes : [null];
+    sizes.forEach((s, i) => {
+      const own = isObj(s) ? { schema: SCHEMA_ID, title: 'x', servings: s.servings, ingredients: s.ingredients, steps: s.steps } : null;
+      if (!validateRecipe(own).ok) err('sizes.invalid', `sizes[${i}]`, { n: isObj(s) ? String(s.servings) : '?' });
     });
   }
   return done(r);
