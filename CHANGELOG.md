@@ -2,6 +2,12 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Behoben
+
+- **Verbindungs-Dialog am PC ohne Bild:** War das Fenster niedriger als 740 Pixel, fehlte die Nahaufnahme der Menü-Taste. Jetzt steht sie im breiten Fenster groß neben den Schritten und auf kleinen oder quer gehaltenen Handys klein in der Zeile.
+
 ## [0.11.1] - 2027-01-01
 
 ### Geändert
