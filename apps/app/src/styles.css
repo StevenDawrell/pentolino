@@ -317,6 +317,8 @@ select{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--
 @media (max-height:560px) and (min-width:600px){.gate-card.cg{grid-template-columns:1fr}.cg-steps{grid-template-columns:1fr 1fr}}
 
 /* Anleitung zum Einspielen */
+.bare>summary{display:none}
+.imp-steps{margin:8px 0 0;padding-left:26px;display:grid;gap:8px;overflow-wrap:anywhere}.imp-steps .sub{display:block}
 .how{margin:10px 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;font-size:14px;line-height:1.45}
 .how summary{cursor:pointer;font-weight:700;min-height:28px}
 .how-ways{display:grid;gap:14px 22px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:8px}
@@ -367,7 +369,7 @@ a.ghost{display:inline-flex;align-items:center;justify-content:center;color:inhe
 .shop-item.done{opacity:.5}.shop-item.done span{text-decoration:line-through}
 .acts .stepper{flex:1}
 .presets .chip{max-width:100%;text-align:left}
-@media (min-width:761px) and (min-height:561px){.shopcard{grid-column:1;grid-row:2}.impcard{grid-column:2;grid-row:1/span 2}}
+@media (min-width:761px) and (min-height:561px){.shopcard{grid-column:1;grid-row:2}.impcard{grid-column:2;grid-row:1/span 2}.grid2:has(>.impcard){grid-template-rows:auto 1fr}}
 .ready{margin:0 0 10px;font-size:14px;line-height:1.4}
 
 /* Als App installieren */

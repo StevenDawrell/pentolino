@@ -204,6 +204,12 @@ describe('Import: Gewürze, Formen und Stufen', () => {
     expect(flow.recipe!.steps).toHaveLength(2);
   });
 
+  it('meldet eine übernommene Endstufe nicht als ungelesen', () => {
+    const codes = (temp: string) => importRecipes(`Probetopf\nZutaten\n2 Portionen\n200 g Erbsen\nZubereitung\n1\n200 g Erbsen in den Mixbehälter geben.\n2\nIm nächsten Schritt die Stufe schrittweise auf Stufe 7 erhöhen.\n3\nManuelles Kochen\n${temp}\n40Sek.\n2\nRechts`)[0]!.notes.map((n) => n.code);
+    expect(codes('0℃')).toEqual([]);
+    expect(codes('90℃')).toEqual(['unread']);
+  });
+
   it('beim Garen bleibt der Hinweis stehen, dort geht höchstens Stufe 3', () => {
     const r = recipe('200 g Erbsen', '1\n200 g Erbsen in den Mixbehälter geben.\n2\nIm nächsten Schritt die Stufe schrittweise auf Stufe 7 erhöhen.\n3\nManuelles Kochen\n90℃\n5Min.\n2\nRechts');
     expect(r.recipe!.steps.map((x) => x.type)).toEqual(['weigh', 'manual', 'cook']);

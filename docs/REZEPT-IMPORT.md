@@ -11,6 +11,8 @@ Unter *Rezepte → Einspielen* gibt es ein Feld für alles. `importRecipes(text)
 Jedes Ergebnis läuft durch `validateRecipe`. Was die Umwandlung annehmen musste, steht als Hinweis dabei
 (`IMPORT_NOTE_CODES`, übersetzt in `@pentolino/i18n`). Nichts ist auf einzelne Rezepte zugeschnitten.
 
+Ist ein kochbares Rezept dabei, klappt das Textfeld weg, und die Ansicht zeigt alle Schritte mit ihren Werten. „Als JSON bearbeiten“ öffnet es wieder.
+
 ## Von einer Rezeptseite übernehmen
 
 Viele Rezeptseiten laden ihren Inhalt erst per Script, und Browser verbieten der App den direkten Abruf fremder Seiten.
@@ -34,7 +36,8 @@ im Speicher hat, rufen nichts ab und brauchen kein Konto. Mitgenommen werden nur
 [`import-page.ts`](../packages/recipe/src/import-page.ts) macht daraus je Größe einen Rezepttext, den der Textleser wie jeden anderen liest. So entstehen die
 Werte aus der Ansicht „Schritte“ für jede Größe, ohne dass die App Mengen schätzt. Das Ergebnis steht in `sizes` ([Rezeptformat](REZEPT-FORMAT.md#portionen)).
 
-- Größen, die nicht in den Topf des Compact passen oder die Prüfung nicht bestehen, fallen weg.
+- Größen, die nicht in den Topf des Compact passen oder die Prüfung nicht bestehen, fallen weg. Ist der Topf der Grund, nennt ein Hinweis sie (`sizes_left`).
+- `fromPage` am Ergebnis sagt, dass die Werte aus diesen Daten stammen. Die Ansicht zeigt es an und bietet dafür keine Korrektur durch die KI an.
 - Gehören die Daten zu einer anderen Seite, sind sie unlesbar oder ohne Programme, zählt nur der Text.
 - Baut der Anbieter seine Seite um, findet das Skript nichts mehr. Dann bleibt es beim Text der Ansicht „Schritte“, und es gibt nur die angezeigte Größe.
 

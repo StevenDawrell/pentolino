@@ -217,6 +217,8 @@ export const de = {
   'rec.brokenJson': 'Das Rezept ist unvollständig, wahrscheinlich fehlt das Ende. Kopiere die ganze Antwort noch einmal.',
   'rec.take': 'Übernehmen & kochen',
   'rec.edit': 'Als JSON bearbeiten',
+  'rec.raw': 'Eingelesener Text',
+  'rec.fromPage': 'Geräteschritte von der Rezeptseite übernommen: Gewicht, Zeit, Temperatur und Stufe.',
   'rec.found': '{n} Rezepte erkannt, {ok} davon kochbar.',
   'rec.saveAll': 'Alle kochbaren speichern ({n})',
   'rec.saved': '{n} Rezepte gespeichert.',
@@ -521,6 +523,7 @@ export const de = {
   'import.volume': 'Nicht umgerechnet: {n}-mal ein Maß ohne festes Gewicht, zum Beispiel „{unit}“. Solche Mengen zählen nicht zur Füllmenge. Bitte selbst abmessen.',
   'import.program': 'Das Programm „{name}“ ist nicht bekannt. Seine Werte sind als „{type}“ übernommen, bitte prüfen.',
   'import.sizes': 'Mit eigenen Mengen und Zeiten für {list} Portionen.',
+  'import.sizes_left': 'Nicht dabei: {list} Portionen. Das sind mehr als {max} g und damit zu viel für den Topf.',
   'import.other_device': 'Das Rezept ist für den Monsieur Cuisine {device}. Mengen und Stufen können für den Compact zu groß sein.',
   'import.no_title': 'Kein Titel erkannt.',
 

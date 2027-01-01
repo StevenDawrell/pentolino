@@ -9,6 +9,7 @@ import { isDirty, type Draft } from '../draft';
 import { store, useStore } from '../store';
 import { NumField, TimeField } from '../ui/NumField';
 import { Seg } from '../ui/Seg';
+import { stepLine } from '../ui/stepLine';
 
 const input = (e: Event) => (e.target as HTMLInputElement).value;
 const atMost = (s: number) => (s % 60 ? `${s} s` : `${s / 60} min`);
@@ -89,7 +90,7 @@ function Form({ d, onClose }: { d: Draft; onClose: () => void }) {
     'aria-invalid': issues(path).some((x) => x.level === 'error' && !soft(x)) || undefined,
     'aria-describedby': issues(path).length ? `ed-is-${path}` : undefined,
   });
-  const tips = d.notes?.filter((x) => x.code !== 'sizes'); // dafür steht oben ed.sizes, solange es noch stimmt
+  const tips = d.notes?.filter((x) => !x.code.startsWith('sizes')); // dafür steht oben ed.sizes, solange es noch stimmt
   const notes = (path: string, list = issues(path)) => list.length > 0 && (
     <div id={`ed-is-${path}`} class="ed-notes">
       {list.map((x) => <div class={x.level === 'warning' ? 'warn' : soft(x) ? 'sub' : 'err'}>{x.level === 'warning' ? '! ' : soft(x) ? '' : '✕ '}{say(x)}</div>)}
@@ -282,7 +283,7 @@ function Form({ d, onClose }: { d: Draft; onClose: () => void }) {
                 <div class="ed-head">
                   <button type="button" class="ed-toggle" aria-expanded={shown} data-path={`steps[${n}]`} aria-describedby={own.length ? `ed-own-${n}` : undefined} onClick={() => { setOpen(shown ? null : n); setAdding(null); }}>
                     <span class="n">{n + 1}</span>
-                    <span class="t"><b>{i.stepName(st.type) || t('ed.stepType')}</b>{!shown && <span class="sub">{line(st)}</span>}</span>
+                    <span class="t"><b>{i.stepName(st.type) || t('ed.stepType')}</b>{!shown && <span class="sub">{stepLine(r, st)}</span>}</span>
                   </button>
                   <button type="button" class="ghost ed-mv" data-move={`${n}-up`} aria-label={`${t('ed.up')}: ${which}`} title={t('ed.up')} disabled={n === 0} onClick={() => move(n, n - 1)}>↑</button>
                   <button type="button" class="ghost ed-mv" data-move={`${n}-down`} aria-label={`${t('ed.down')}: ${which}`} title={t('ed.down')} disabled={n === r.steps.length - 1} onClick={() => move(n, n + 1)}>↓</button>
@@ -326,23 +327,6 @@ function Form({ d, onClose }: { d: Draft; onClose: () => void }) {
       </div>
     </div>
   );
-
-  /** Ein Schritt in einer Zeile. Werte können noch fehlen oder unlesbar sein. */
-  function line(st: EditStep): string {
-    const num = (v: unknown, unit = '') => (typeof v === 'number' ? `${i.num(v, 1)}${unit}` : '');
-    if (st.type === 'weigh' || st.type === 'season') {
-      const g = r.ingredients.find((x) => x.id === st.ingredient);
-      const amount = st.type === 'season' ? num(st.percent, ' %')
-        : g && isUnit(g.unit) && typeof (st.amount ?? g.amount) === 'number' ? i.amount((st.amount ?? g.amount) as number, g.unit as Unit) : '';
-      const where = (WHERE as readonly unknown[]).includes(st.where) ? t(`cook.where.${st.where as (typeof WHERE)[number]}`) : '';
-      return [nameOf(st.ingredient) || '–', amount, where].filter(Boolean).join(' · ');
-    }
-    if (st.type === 'manual') return String(st.text ?? '');
-    return [
-      typeof st.target_g === 'number' && t('cook.reduceTo', { target: i.num(st.target_g) }), typeof st.time_s === 'number' && i.time(st.time_s), num(st.temp_c, ' °C'),
-      typeof st.speed === 'number' && `${t('man.speedShort')} ${st.speed}${typeof st.ramp_to === 'number' ? `→${st.ramp_to}` : ''}`, st.reverse === true && t('man.reverse'), st.text,
-    ].filter(Boolean).join(' · ');
-  }
 
   function field(st: EditStep, n: number, f: StepField) {
     const p = `steps[${n}].${f}`;

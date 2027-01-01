@@ -12,6 +12,7 @@ import { IssueList } from '../ui/IssueList';
 import { Library } from '../ui/Library';
 import { Seg } from '../ui/Seg';
 import { Shopping } from '../ui/Shopping';
+import { stepLine } from '../ui/stepLine';
 import { useImport } from '../ui/useImport';
 import { Editor } from './Editor';
 
@@ -27,6 +28,9 @@ export function Recipes() {
   const t = store.t;
   const [text, setText] = useState('');
   const imp = useImport();
+  /** Ist ein Rezept da, klappt der eingelesene Text weg. Er ist oft lang, und zu sehen sein soll das Rezept. */
+  const [raw, setRaw] = useState(false);
+  const found = !!imp.items?.some((x) => x.result.ok);
   const [page, setPageState] = useState<Page>(lastPage);
   const setPage = (p: Page) => { lastPage = p; setPageState(p); };
   useEffect(() => { mounted = setPageState; return () => { mounted = null; }; }, []);
@@ -64,6 +68,7 @@ export function Recipes() {
     setText(txt);
     imp.check(txt);
   };
+  useEffect(() => setRaw(false), [imp.items]);
 
   if (page === 'edit' && s.draft) return <Editor onClose={() => setPage('library')} />;
   const shown = page === 'edit' ? 'library' : page;
@@ -107,17 +112,20 @@ export function Recipes() {
             </div>
           </div>
         </details>
-        <textarea class="json" rows={6} value={text} spellcheck={false} aria-label={t('rec.import')}
-          onInput={(e) => setText((e.target as HTMLTextAreaElement).value)} />
-        <div class="row" style={{ marginTop: '10px' }}>
-          <button type="button" class="ghost small" disabled={!text.trim()} onClick={() => void read(text)}>{t('rec.check')}</button>
-        </div>
-        <div class="row" style={{ marginTop: '8px' }}>
-          <button type="button" class="chip" onClick={() => example(sample)}>{t('rec.exampleText')}</button>
-          <button type="button" class="chip" onClick={() => example(JSON.stringify(good, null, 2))}>{t('rec.exampleGood')}</button>
-          <button type="button" class="chip" onClick={() => example(JSON.stringify(bad, null, 2))}>{t('rec.exampleBad')}</button>
-        </div>
-        <ImportResult imp={imp} onEdit={setText} />
+        <details class={found ? 'legal' : 'bare'} open={raw || !found} onToggle={(e) => { if (found) setRaw(e.currentTarget.open); }}>
+          <summary>{t('rec.raw')}</summary>
+          <textarea class="json" rows={6} value={text} spellcheck={false} aria-label={t('rec.import')}
+            onInput={(e) => setText((e.target as HTMLTextAreaElement).value)} />
+          <div class="row" style={{ marginTop: '10px' }}>
+            <button type="button" class="ghost small" disabled={!text.trim()} onClick={() => void read(text)}>{t('rec.check')}</button>
+          </div>
+          <div class="row" style={{ marginTop: '8px' }}>
+            <button type="button" class="chip" onClick={() => example(sample)}>{t('rec.exampleText')}</button>
+            <button type="button" class="chip" onClick={() => example(JSON.stringify(good, null, 2))}>{t('rec.exampleGood')}</button>
+            <button type="button" class="chip" onClick={() => example(JSON.stringify(bad, null, 2))}>{t('rec.exampleBad')}</button>
+          </div>
+        </details>
+        <ImportResult imp={imp} onEdit={(json) => { setText(json); setRaw(true); }} />
       </section>
     </div>
   );
@@ -150,8 +158,8 @@ export function ImportResult({ imp, onEdit }: { imp: ReturnType<typeof useImport
           </>
         );
         const take = ok && <button type="button" class={many ? 'go small' : 'go'} onClick={() => imp.take(item)}>{t('rec.take')}</button>;
-        // Fehlende Werte kennt auch die KI nicht, sie würde sie erfinden.
-        const fix = (!ok || warnings.length > 0) && errors[0]?.code !== 'values.missing' && (
+        // Fehlende Werte kennt auch die KI nicht, sie würde sie erfinden. Kochbare Werte von der Rezeptseite soll sie nicht ändern.
+        const fix = (!ok || (warnings.length > 0 && !item.fromPage)) && errors[0]?.code !== 'values.missing' && (
           <button type="button" class={many ? 'ghost small' : 'ghost'} onClick={() => void shareBrief(imp.fixBrief(item), 'pentolino-fix.txt', t('ai.shareText')).then((o) => (o === 'copied' || o === 'failed') && store.toast(t(o === 'copied' ? 'ai.copied' : 'ai.shareFail'), 6000))}>
             {t('rec.fixBrief')}
           </button>
@@ -161,6 +169,19 @@ export function ImportResult({ imp, onEdit }: { imp: ReturnType<typeof useImport
             {recipe && <b>{recipe.title}</b>}
             {recipe && <p class="sub">{t('rec.meta', { servings: recipe.servings, steps: recipe.steps.length })}</p>}
             <IssueList item={item} />
+            {recipe && (
+              <details class="legal" open={!!item.fromPage}>
+                <summary>{t('ed.steps')}</summary>
+                <ol class="imp-steps">
+                  {recipe.steps.map((st) => (
+                    <li>
+                      <b>{store.i18n.stepName(st.type)}</b> {stepLine(recipe, { ...st })}
+                      {st.type === 'weigh' && st.text && <span class="sub">{st.text}</span>}
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            )}
           </>
         );
         // Bei nur einem Rezept klebt der Hauptknopf unten; dafür darf ihn kein eigener Rahmen umschließen.

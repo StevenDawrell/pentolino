@@ -2,6 +2,17 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Geändert
+
+- **Rezept einspielen zeigt jetzt das Rezept:** Nach dem Einlesen stehen dort alle Schritte mit Gewicht, Zeit, Temperatur und Stufe. Der eingelesene Text klappt weg. Stammen die Werte von der Rezeptseite, steht das dabei.
+- Passt eine Portionsgröße der Rezeptseite nicht in den Topf, sagt Pentolino, welche fehlt.
+
+### Behoben
+
+- Import: „Die Stufe schrittweise auf Stufe 7 erhöhen“ galt als nicht gelesen, obwohl die Endstufe übernommen war.
+
 ## [0.10.0] - 2027-01-01
 
 ### Neu

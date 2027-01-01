@@ -218,6 +218,8 @@ export const it: Messages = {
   'rec.brokenJson': 'La ricetta è incompleta, probabilmente manca la fine. Copia di nuovo tutta la risposta.',
   'rec.take': 'Accetta e cucina',
   'rec.edit': 'Modifica come JSON',
+  'rec.raw': 'Testo letto',
+  'rec.fromPage': 'Passaggi dell’apparecchio ripresi dalla pagina della ricetta: peso, tempo, temperatura e velocità.',
   'rec.found': '{n} ricette trovate, {ok} cucinabili.',
   'rec.saveAll': 'Salva tutte quelle cucinabili ({n})',
   'rec.saved': '{n} ricette salvate.',
@@ -522,6 +524,7 @@ export const it: Messages = {
   'import.volume': 'Non convertite: {n} quantità in una misura senza peso fisso, per esempio «{unit}». Non contano per il riempimento del recipiente. Misurale tu.',
   'import.program': 'Il programma «{name}» non è conosciuto. I suoi valori sono stati ripresi come «{type}», controllali.',
   'import.sizes': 'Con quantità e tempi propri per {list} porzioni.',
+  'import.sizes_left': 'Non incluse: {list} porzioni. Superano i {max} g, troppo per il boccale.',
   'import.other_device': 'La ricetta è per il Monsieur Cuisine {device}. Quantità e velocità possono essere troppo alte per il Compact.',
   'import.no_title': 'Nessun titolo trovato.',
 

@@ -378,8 +378,9 @@ function placeLeftovers(steps: DraftStep[], hits: (text: string) => DraftIngredi
 }
 
 /** Solche Sätze beschreiben das Programm davor oder danach. Sie werden dessen Endstufe statt ein eigener Schritt. */
-function mergeStepUps(steps: DraftStep[], target: (text: string) => number, upcoming: RegExp): DraftStep[] {
+function mergeStepUps(steps: DraftStep[], target: (text: string) => number, upcoming: RegExp): { steps: DraftStep[]; merged: string[] } {
   const out: DraftStep[] = [];
+  const merged: string[] = [];
   steps.forEach((s, i) => {
     const to = s.type === 'manual' ? target(s.text) : 0;
     const fits = (m: DraftStep | undefined): m is MachineStep => !!m && m.type !== 'weigh' && isMachineStep(m)
@@ -387,13 +388,14 @@ function mergeStepUps(steps: DraftStep[], target: (text: string) => number, upco
     const next = steps[i + 1];
     const prev = out.at(-1);
     const run = !to ? undefined : fits(next) ? next : fits(prev) && s.type === 'manual' && !upcoming.test(s.text) ? prev : undefined;
-    if (run) {
+    if (run && s.type === 'manual') {
       run.ramp_to = to;
+      merged.push(s.text);
       if (run.type === 'mix' && to >= 6) run.type = 'blend';
     }
     else out.push(s);
   });
-  return out;
+  return { steps: out, merged };
 }
 
 // ---------- Nicht gelesene Einstellungen ----------
@@ -647,8 +649,7 @@ export function textToRecipe(raw: string, lang: ImportLang = detectLang(raw)): T
     return { type: 'weigh', g, ...(part !== undefined && { amount: part }), ...(!inPot && { where }) };
   };
   const { steps, unread, noValues } = lang === 'de' ? readGermanSteps(body, ings, { equipment, note, weigh }) : readSteps(body, { lang, ings, note, weigh });
-  const first = unread[0]?.replace(/[.\s]+$/, '');
-  if (first) note('unread', { n: unread.length, text: first.length > 90 ? `${first.slice(0, 88).trimEnd()} …` : first });
+  const unreadAt = notes.length;
   // Tassen und Gläser haben kein eindeutiges Gewicht. Sie bleiben stehen, zählen aber nicht zur Füllmenge.
   const cups = lang === 'de' ? [] : volumeWords(lang, ings);
   if (cups[0]) note('volume', { n: cups.length, unit: cups[0] });
@@ -673,6 +674,11 @@ export function textToRecipe(raw: string, lang: ImportLang = detectLang(raw)): T
   const recipeNotes = [...(info.length ? [`${w.labels.equipment}${info.join(', ')}`] : []), ...tips].join('\n');
 
   const all = placeLeftovers(steps, hits, (g) => weigh(g, 'aside'));
+  const { steps: final, merged } = mergeStepUps(all, upTo, lang === 'de' ? /nächste/i : STEP[lang].next);
+  // Was zur Endstufe eines Programms wurde, ist gelesen.
+  const missed = unread.filter((x) => !merged.includes(x));
+  const first = missed[0]?.replace(/[.\s]+$/, '');
+  if (first) notes.splice(unreadAt, 0, { code: 'unread', params: { n: missed.length, text: first.length > 90 ? `${first.slice(0, 88).trimEnd()} …` : first } });
   return {
     recipe: {
       schema: SCHEMA_ID,
@@ -682,7 +688,7 @@ export function textToRecipe(raw: string, lang: ImportLang = detectLang(raw)): T
       servings: Math.min(LIMITS.servingsMax, wanted || 4),
       ...(recipeNotes && { notes: recipeNotes }),
       ingredients,
-      steps: mergeStepUps(all, upTo, lang === 'de' ? /nächste/i : STEP[lang].next).flatMap((s): Step[] => {
+      steps: final.flatMap((s): Step[] => {
         if (s.type === 'weigh') {
           const { g, ...rest } = s;
           return [{ ...rest, ingredient: ids.get(g)! }];

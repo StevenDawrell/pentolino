@@ -218,6 +218,8 @@ export const en: Messages = {
   'rec.brokenJson': 'The recipe is incomplete, the end is probably missing. Copy the whole answer again.',
   'rec.take': 'Accept & cook',
   'rec.edit': 'Edit as JSON',
+  'rec.raw': 'Text that was read',
+  'rec.fromPage': 'Appliance steps taken from the recipe page: weight, time, temperature and speed.',
   'rec.found': '{n} recipes found, {ok} of them cookable.',
   'rec.saveAll': 'Save all cookable ones ({n})',
   'rec.saved': '{n} recipes saved.',
@@ -522,6 +524,7 @@ export const en: Messages = {
   'import.volume': 'Not converted: {n} amount(s) in a measure without a fixed weight, such as “{unit}”. They do not count towards the fill level. Please measure them yourself.',
   'import.program': 'The programme “{name}” is not known. Its values were taken over as “{type}”, please check.',
   'import.sizes': 'With separate amounts and times for {list} servings.',
+  'import.sizes_left': 'Not included: {list} servings. That is more than {max} g, too much for the bowl.',
   'import.other_device': 'This recipe is for the Monsieur Cuisine {device}. Amounts and speeds may be too high for the Compact.',
   'import.no_title': 'No title found.',
 

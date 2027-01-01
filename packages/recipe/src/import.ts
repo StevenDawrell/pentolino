@@ -20,6 +20,8 @@ export interface ImportItem {
   repaired: boolean;
   /** Was bei der Umwandlung angenommen werden musste. */
   notes: ImportNote[];
+  /** Gewicht, Zeit, Temperatur und Stufe stammen aus den Daten der Rezeptseite, nicht aus ihrem Text. */
+  fromPage?: true;
 }
 
 type Obj = Record<string, unknown>;
@@ -36,8 +38,8 @@ export function importRecipes(input: string): ImportItem[] {
   const items = read(m ? input.replace(m[0], '') : input);
   // Nur bei genau einem Rezept ist klar, wozu die Adresse gehört.
   if (!m || items.length !== 1) return items;
-  const { result, json, notes, repaired } = items[0]!;
-  const as = item({ ...JSON.parse(json) as Obj, source: m[1] }, notes, repaired);
+  const { result, json, notes, repaired, fromPage } = items[0]!;
+  const as = { ...item({ ...JSON.parse(json) as Obj, source: m[1] }, notes, repaired), ...(fromPage && { fromPage }) };
   return [result.errors[0]?.code === 'values.missing' ? { ...as, result } : as];
 }
 
@@ -51,8 +53,8 @@ function read(input: string): ImportItem[] {
   const page = readPageData(input);
   const text = page.text.replace(/^\uFEFF/, '').trim();
   if (page.sizes.length) {
-    const found = fromPage(page.sizes, textToRecipe(text)?.recipe.servings);
-    if (found) return [found];
+    const found = readSizes(page.sizes, textToRecipe(text)?.recipe.servings);
+    if (found) return [{ ...found, fromPage: true }];
   }
   if (!text) return [];
   if (/^<|<(html|body|script)[\s>]/i.test(text)) return fromHtml(text);
@@ -105,7 +107,7 @@ function fromText(text: string): ImportItem[] {
  * Alle Portionsgrößen einer Seite als ein Rezept. Es gilt die auf der Seite gewählte. Passt sie nicht in den Topf,
  * nimmt der Import die nächstkleinere des Originals. Erst wenn auch das nicht geht, rechnet er selbst herunter.
  */
-function fromPage(pages: PageText[], shown: number | undefined): ImportItem | null {
+function readSizes(pages: PageText[], shown: number | undefined): ImportItem | null {
   const sizes = pages.flatMap(({ servings, text, lang }) => {
     const t = textToRecipe(text, lang);
     return t && servings <= LIMITS.servingsMax ? [{ servings, item: fit(t) }] : [];
@@ -118,8 +120,10 @@ function fromPage(pages: PageText[], shown: number | undefined): ImportItem | nu
     const { servings, ingredients, steps } = result.recipe!;
     return { servings, ingredients, steps };
   });
-  const { json, notes } = main.item;
-  if (!more.length) return main.item;
+  const { json } = main.item;
+  const full = sizes.filter((s) => s !== main && !good.includes(s) && [...s.item.notes, ...s.item.result.errors].some((x) => x.code === 'fill_reduced' || x.code === 'fill.exceeded'));
+  const notes: ImportNote[] = [...main.item.notes, ...(full.length ? [{ code: 'sizes_left' as const, params: { list: full.map((s) => s.servings).join(', '), max: LIMITS.fillMaxG } }] : [])];
+  if (!more.length) return { ...main.item, notes };
   const list = [main, ...more].map((s) => s.servings).sort((a, b) => a - b).join(', ');
   return item({ ...JSON.parse(json) as Obj, sizes: more }, [...notes, { code: 'sizes', params: { list } }]);
 }

@@ -171,11 +171,19 @@ describe('Rezeptdaten einer Seite', () => {
     expect(x!.notes).toContainEqual({ code: 'sizes', params: { list: '2, 4, 6' } });
   });
 
+  it('sagt, dass die Werte von der Rezeptseite stammen', () => {
+    const text = page('Möhrenmus', [carrots(4), carrots(2)]);
+    expect(importRecipes(text)[0]!.fromPage).toBe(true);
+    expect(importRecipes(`${text}\nQuelle: https://rezepte.example/moehrenmus`)[0]!.fromPage).toBe(true);
+    expect(importRecipes(text.replace(/^Pentolino-Daten.*$/m, ''))[0]).not.toHaveProperty('fromPage');
+  });
+
   it('lässt Größen weg, die nicht in den Topf passen, auch wenn das Gegarte erst später zurückkommt', () => {
     // 10 Portionen: 1500 g Möhren kommen nach dem Dampfgaren zurück in den Topf, dazu 100 g Butter.
     const upstairs = JSON.parse(JSON.stringify(carrots(10)).replaceAll('in den Kocheinsatz', 'in den Dampfgaraufsatz')) as object;
     const [x] = importRecipes(page('Möhrenmus', [carrots(4), upstairs], '10 Portionen'));
     expect(sizesOf(x!.result.recipe!)).toEqual([4]);
+    expect(x!.notes).toContainEqual({ code: 'sizes_left', params: { list: '10', max: 1500 } });
     const [only] = importRecipes(page('Möhrenmus', [upstairs], '10 Portionen'));
     expect(only!.result.recipe!.servings).toBe(9);
     expect(only!.notes).toContainEqual({ code: 'fill_reduced', params: { from: 10, to: 9, max: 1500 } });

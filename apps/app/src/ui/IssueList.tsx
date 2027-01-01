@@ -2,7 +2,7 @@ import type { ImportItem } from '@pentolino/recipe';
 import { store } from '../store';
 
 /** Ergebnis der Prüfung, übersetzt. Wird beim Import und bei KI-Antworten gezeigt. */
-export function IssueList({ item: { result, repaired, notes } }: { item: ImportItem }) {
+export function IssueList({ item: { result, repaired, notes, fromPage } }: { item: ImportItem }) {
   const t = store.t;
   const i = store.i18n;
   const head = !result.ok ? t('rec.bad', { n: result.errors.length }) : result.warnings.length || notes.length ? t('rec.okWarn') : t('rec.ok');
@@ -10,6 +10,7 @@ export function IssueList({ item: { result, repaired, notes } }: { item: ImportI
     <div class="err-list" role="status">
       <div class={result.ok ? 'ok' : 'err'} style={{ marginBottom: '6px' }}>{head}</div>
       {result.recipe && !result.warnings.some((w) => w.code.startsWith('ingredient.')) && result.recipe.ingredients.length > 0 && <div class="msg">✓ {t('rec.complete', { n: result.recipe.ingredients.length })}</div>}
+      {fromPage && <div class="msg">✓ {t('rec.fromPage')}</div>}
       {repaired && <div class="msg warn">{t('rec.repaired')}</div>}
       {notes.map((n) => <div class="msg warn">ℹ {i.importNote(n)}</div>)}
       {result.errors.map((e) => (
