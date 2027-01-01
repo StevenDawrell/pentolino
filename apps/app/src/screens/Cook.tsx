@@ -72,6 +72,8 @@ export function Cook() {
 
   // Programm fertig und „Automatisch weiter“ aus: Der Knopf wartet auf den Nutzer.
   const waits = v.kind === 'machine' && v.phase === 'done' && !s.settings.weighAuto;
+  // Jetzt zählt die Taste am Gerät, der Knopf in der App tritt zurück.
+  const atKey = v.phase === 'armed' && (step?.type === 'turbo' || v.status.awaitingStart !== false);
   const goLabel =
     v.kind === 'machine'
       ? v.phase === 'running' ? t('cook.pause') : v.phase === 'paused' ? t('cook.resume') : v.phase === 'armed' ? t('cook.resend') : v.phase === 'done' ? (waits ? t('cook.next') : '✓') : t('cook.start')
@@ -137,14 +139,14 @@ export function Cook() {
           </div>
         )}
         <div class="dock steps">
-          {v.phase === 'armed' && <div class="hint blue press" role="alert">{step?.type === 'turbo' ? t('cook.holdTurbo', { seconds: step.time_s }) : t(v.status.awaitingStart === false ? 'cook.startExpired' : 'cook.pressStart')}</div>}
+          {v.phase === 'armed' && v.status.lidClosed && <div class="hint blue press" role="alert">{step?.type === 'turbo' ? t('cook.holdTurbo', { seconds: step.time_s }) : t(v.status.awaitingStart === false ? 'cook.startExpired' : 'cook.pressStart')}</div>}
           {scaleHint && <div class="hint press still" role="alert">{scaleHint}</div>}
           {v.heating && <div class="hint blue press still" role="status">{t('cook.steamWait')}</div>}
           {v.raiseTo && <div class="hint blue press" role="alert">{t('cook.raiseSpeed', { speed: v.raiseTo })}</div>}
           <button type="button" class="ghost step" disabled={!v.canBack} aria-label={t('cook.back')} title={t('cook.back')} onClick={() => void store.session?.back()}>
             <IconBack /><span>{t('cook.backShort')}</span>
           </button>
-          <button type="button" class={`go${v.phase === 'running' ? ' pause' : ''}`} disabled={(v.phase === 'done' && v.kind === 'machine' && !waits) || v.potOff || runsOn} onClick={onGo}>{goLabel}</button>
+          <button type="button" class={`go${v.phase === 'running' ? ' pause' : atKey ? ' wait' : ''}`} disabled={(v.phase === 'done' && v.kind === 'machine' && !waits) || v.potOff || runsOn} onClick={onGo}>{goLabel}</button>
           <button type="button" class="ghost step" aria-label={t('cook.skip')} onClick={() => void store.session?.skip()}><IconSkip /><span>{t('cook.skip')}</span></button>
         </div>
         {/* Demo-Modus: Simulator-Hände (Einfüllen, Deckel) */}

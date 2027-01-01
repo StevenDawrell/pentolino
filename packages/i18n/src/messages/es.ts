@@ -541,7 +541,7 @@ export const es: Messages = {
   'import.other_device': 'La receta es para el Monsieur Cuisine {device}. Las cantidades y velocidades pueden ser demasiado altas para el Compact.',
   'import.no_title': 'No se ha encontrado el título.',
 
-  'set.weighAuto': 'Continuar automáticamente tras pesar y al terminar un programa',
+  'set.weighAuto': 'Continuar automáticamente tras pesar, al cerrar la tapa y al terminar un programa',
   'set.weighTol': 'Báscula: exceso permitido',
   'set.weighTolHint': 'Ejemplo: si hacen falta {target} g, hasta {max} g está bien. Por encima, la app avisa y se queda en el paso. Siempre hay al menos 2 g de margen, la báscula no es más precisa.',
   'cook.over': 'Sobran {excess} g. ¿Sacar un poco?',
@@ -569,6 +569,7 @@ export const es: Messages = {
   'cook.steamWait': 'Primero se calienta, normalmente unos 10 minutos. Después el tiempo empieza solo.',
   'cook.resend': 'Enviar de nuevo',
   'say.press_start': 'Pulsa ahora el botón Start del aparato.',
+  'say.press_next': '{kind}. Pulsa ahora el botón Start del aparato.',
   'say.raise_speed': 'Sube ahora la velocidad en el aparato poco a poco hasta {speed}.',
   'say.steam_heating': 'El Compact primero se calienta, normalmente unos 10 minutos. Después el tiempo empieza solo.',
   'say.steam_ready': 'Ya está caliente. El tiempo corre.',

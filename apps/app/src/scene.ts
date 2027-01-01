@@ -1,5 +1,5 @@
 import type { CookView } from '@pentolino/cook';
-import { handles, setupBefore, steamedIn, type Gear, type Handle, type MachineStep, type Setup, type Step } from '@pentolino/recipe';
+import { beforeMachine, handles, setupBefore, type Gear, type Handle, type MachineStep, type Setup, type Step } from '@pentolino/recipe';
 
 /**
  * Handgriffe am Gerät. `stage-gl.ts` spielt sie in 3D, sonst zeigt die App das Standbild `<name>-still.webp`
@@ -25,8 +25,10 @@ const isGear = (h: Handle): h is Handle & { part: Gear } => h.part !== 'lid' && 
 /** Mit diesen Handgriffen ist der Deckel danach ab bzw. drauf. */
 const LID_AFTER: Partial<Record<Scene, boolean>> = {
   basket: false, 'basket-out': false, whisk: false, 'whisk-off': false, pour: false, 'steamer-off': false, 'lid-off': false, 'lid-on': true,
+  // Der Aufsatz verschließt den Topf wie ein Deckel.
+  steamer: true,
 };
-/** So macht der Simulator im Demo-Modus mit. Beim Dampfgaren verschließt der Aufsatz den Topf, sonst fehlt dort noch der Deckel. */
+/** So macht der Simulator im Demo-Modus mit. Vor einem Programm fehlt sonst noch der Deckel. */
 export function lidAfter(kind: CookView['kind'], hand: Scene | null): boolean | undefined {
   if (!hand) return undefined;
   if (kind === 'manual') return LID_AFTER[hand];
@@ -44,24 +46,21 @@ function byHand(text: string, empties: boolean, { gear, cup }: Setup, lidClosed:
 }
 
 /** Vor einem Programm: erst was noch fehlt, dann die Taste am Gerät, sonst ein Blick hinein. */
-function atMachine(v: CookView, step: MachineStep, steps: readonly Step[], { gear, cup }: Setup): Scene | null {
+function atMachine(v: CookView, step: MachineStep, steps: readonly Step[], setup: Setup): Scene | null {
   const { status } = v;
   // Im Lauf gehört der Platz der Restzeit, außer die Stufe ist am Gerät zu erhöhen.
   if (v.phase === 'running' && v.raiseTo) return 'speed';
   // Nach dem Fortsetzen kann das Gerät noch laufen, dann zählt die Restzeit.
   if ((v.phase !== 'ready' && v.phase !== 'armed' && v.phase !== 'paused') || status.running) return null;
-  const inside = step.type === 'steam' ? steamedIn(steps, v.index, gear) : gear.has('basket') ? 'basket' : null;
-  // „Kocheinsatz herausnehmen und pürieren“ steht manchmal erst am Programm selbst.
-  const own = handles(step.text ?? '').find((h) => isGear(h) && h.on !== gear.has(h.part as Gear));
-  const missing: Handle | undefined = step.type === 'steam' && inside && !gear.has(inside) ? { part: inside, on: true } : own;
+  const { inside, todo, towered } = beforeMachine(steps, v.index, setup);
+  const missing = todo && isGear(todo) ? todo : null;
   // Wartet das Gerät nicht mehr, hilft auch seine Taste nicht.
-  const armed = v.phase === 'armed' && (step.type === 'turbo' || status.awaitingStart !== false);
-  const towered = inside === 'steamer' || missing?.part === 'steamer' || gear.has('steamer');
+  const armed = v.sending || (v.phase === 'armed' && (step.type === 'turbo' || status.awaitingStart !== false));
   if (!status.lidClosed && !towered) return missing ? sceneFor(missing) : 'lid-on';
   if (armed) return step.type === 'turbo' ? 'turbo' : 'start';
   if (missing) return sceneFor(missing);
   if (towered) return 'steam-tower';
-  if (v.cup && (v.cup === 'on') !== cup) return v.cup === 'on' ? 'cup-on' : 'cup-off';
+  if (todo) return sceneFor(todo);
   return inside ? 'steam-basket' : INSIDE[step.type];
 }
 

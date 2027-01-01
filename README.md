@@ -34,7 +34,7 @@ Geführt kochen mit Waage und Sprachansagen. Per Bluetooth direkt zum Gerät, oh
 2. Den Compact einschalten und die Taste mit den drei Linien etwa 3 Sekunden halten, bis die Kochmütze blau blinkt.
 3. In Pentolino auf **„Gerät suchen“** tippen und „MCCompact…“ auswählen.
 
-Jeden Maschinenschritt startest du mit der blinkenden Start-Taste am Gerät. Ohne Gerät hilft die Demo unter *Einstellungen → Gerät*.
+Ist der Deckel zu, schickt Pentolino die Werte ans Gerät. Los geht es erst, wenn du dort die blinkende Start-Taste drückst. Ohne Gerät hilft die Demo unter *Einstellungen → Gerät*.
 
 <table>
   <tr>

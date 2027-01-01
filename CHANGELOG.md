@@ -2,6 +2,20 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Geändert
+
+- **Ein Tipp weniger vor jedem Programm:** Sobald der Deckel zu ist, schickt Pentolino die Werte von selbst an den Compact. Du drückst nur noch die blinkende Start-Taste am Gerät, ohne diesen Druck läuft nichts. Nach erneutem Öffnen und Schließen des Deckels gehen die Werte noch einmal hinaus.
+  - Selbst tippen musst du weiterhin nach STOPP, nach „Zurück“, nach dem Fortsetzen eines unterbrochenen Rezepts und wenn „Automatisch weiter“ aus ist.
+  - Ist vor einem Programm noch der Messbecher oder Zubehör dran und der Deckel war seit dem letzten Programm zu, wartet Pentolino ebenfalls auf „Start“.
+- Solange der Compact auf seine Taste wartet, tritt der Knopf „Noch einmal senden“ zurück.
+
+### Behoben
+
+- Wer genau beim Senden der Werte übersprang, zurückging oder auf STOPP tippte, konnte am Gerät eine blinkende Start-Taste für das alte Programm hinterlassen. Auch beim Beenden eines Rezepts nimmt Pentolino sie jetzt zurück.
+- In der Nahaufnahme der Tasten endete der Schatten rechts an einer sichtbaren Kante.
+
 ## [0.11.0] - 2027-01-01
 
 ### Neu

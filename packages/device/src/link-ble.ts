@@ -45,6 +45,7 @@ const MODES: Record<DeviceMode, McManualStart['mode']> = { normal: 'manual', kne
  * nicht, `send({kind:'start'})` meldet das mit `confirm: true`.
  */
 export class BleLink implements DeviceLink {
+  readonly startsByKey = true;
   private readonly port: BlePort;
   private readonly o: Required<Omit<BleOptions, 'onTraffic'>>;
   private readonly trace: NonNullable<BleOptions['onTraffic']>;
@@ -148,9 +149,12 @@ export class BleLink implements DeviceLink {
         return this.command(encodePause);
       case 'stop': {
         this.update({ awaitingStart: false });
-        const r = await this.command(encodeStop);
+        let r = await this.command(encodeStop);
         // Stopp ist zu wichtig für einen einzigen Versuch.
-        return r.ok ? r : this.command(encodeStop);
+        if (!r.ok) r = await this.command(encodeStop);
+        // War ein Start noch unterwegs, hat dessen Quittung das eben wieder gesetzt.
+        if (r.ok) this.update({ awaitingStart: false });
+        return r;
       }
       case 'start': {
         if (!this._status.lidClosed) return { ok: false, reason: 'lid_open' };

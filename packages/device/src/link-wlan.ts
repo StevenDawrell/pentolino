@@ -56,6 +56,7 @@ export interface WlanOptions {
  * ignoriert, damit ein verspätetes „geschlossen“ nicht die neue Verbindung abräumt.
  */
 export class WlanLink implements DeviceLink {
+  readonly startsByKey = false;
   private readonly url: string;
   private readonly factory: ChannelFactory;
   private readonly autoReconnect: boolean;

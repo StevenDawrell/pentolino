@@ -31,7 +31,12 @@ apps/app ──► @pentolino/cook ──► @pentolino/device (DeviceLink)
 - **Zurück:** `back()` hält ein laufendes Gerät zuerst an und geht einen Schritt zurück. Kommt der Stopp nicht an, bleibt die App im Schritt.
   - Je Wiegeschritt merkt sich die Engine, was darin eingefüllt wurde. Zurück und wieder vor zählt also richtig weiter, auch der Faktor der Hauptzutat.
   - Danach startet oder wechselt nichts von selbst, bis der Nutzer „Weiter“ oder „Start“ tippt oder noch etwas fehlt und eingefüllt wird.
-- **Automatik:** gilt für das Wiegen und das Programmende. Schalter beim Kochen und in den Einstellungen.
+- **Automatik:** gilt für das Wiegen, das Programmende und das Übertragen der Werte. Schalter beim Kochen und in den Einstellungen.
+- **Werte übertragen:** Ist der Deckel 1 s zu und fehlt nichts mehr, gehen die Werte von selbst ans Gerät (`watchReady()`), und der Schritt wartet in `armed` auf die Taste am Gerät.
+  - Nur bei Verbindungen, die auf diese Taste warten (`DeviceLink.startsByKey`). Liefe das Gerät sofort los, startet weiter nur ein Tipp.
+  - Einmal je Schritt, und noch einmal nach jedem Schließen des Deckels. Nie nach STOPP, „Zurück“, einer Ablehnung oder dem Fortsetzen nach einem Abbruch.
+  - Was noch einzusetzen ist, sagt `beforeMachine()`. Der Deckel muss dafür in diesem Schritt ab gewesen sein, für den Messbecher bleiben danach 5 s. Blieb der Deckel zu, wartet die App auf „Start“: Sonst ließe sich heiße Suppe ohne Messbecher pürieren.
+  - Wer währenddessen überspringt, zurückgeht, stoppt oder das Rezept beendet, hebt den Start auf, und die Taste am Gerät blinkt nicht weiter.
 - **Anpassen:** weicht die Hauptzutat um mehr als 5 % ab, entsteht ein Faktor für alle folgenden Zutaten.
 - **Einkochen:** stoppt über ein gleitendes Mittel der Waage bei `target_g`. Ist schon zu wenig drin, wird mit Wasser aufgefüllt.
 - **Würzen:** Prozent vom tatsächlichen Inhalt, verschoben um die Salz-Vorliebe.

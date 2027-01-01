@@ -540,7 +540,7 @@ export const de = {
   'import.other_device': 'Das Rezept ist für den Monsieur Cuisine {device}. Mengen und Stufen können für den Compact zu groß sein.',
   'import.no_title': 'Kein Titel erkannt.',
 
-  'set.weighAuto': 'Nach dem Wiegen und am Programmende automatisch weiter',
+  'set.weighAuto': 'Nach dem Wiegen, bei geschlossenem Deckel und am Programmende automatisch weiter',
   'set.weighTol': 'Waage: erlaubte Übermenge',
   'set.weighTolHint': 'Beispiel: Sollen {target} g hinein, sind bis {max} g in Ordnung. Darüber warnt die App und bleibt im Schritt. Mindestens 2 g Spielraum gibt es immer, feiner misst die Waage nicht.',
   'cook.over': '{excess} g zu viel. Etwas herausnehmen?',
@@ -568,6 +568,7 @@ export const de = {
   'cook.steamWait': 'Heizt erst auf, meist rund 10 Minuten. Danach läuft die Zeit von selbst los.',
   'cook.resend': 'Noch einmal senden',
   'say.press_start': 'Drücke jetzt die Start-Taste am Gerät.',
+  'say.press_next': '{kind}. Drücke jetzt die Start-Taste am Gerät.',
   'say.raise_speed': 'Erhöhe jetzt am Gerät die Stufe nach und nach auf {speed}.',
   'say.steam_heating': 'Der Compact heizt erst auf, meist rund 10 Minuten. Danach läuft die Zeit von selbst los.',
   'say.steam_ready': 'Aufgeheizt. Die Zeit läuft.',

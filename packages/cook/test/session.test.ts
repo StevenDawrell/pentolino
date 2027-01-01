@@ -806,7 +806,7 @@ describe('Nach einem Abbruch der App fortsetzen', () => {
     expect(s.view().raiseTo).toBe(6);
     link.hands((x) => { x.turnSpeed(1); x.turnSpeed(1); });
     expect(s.view().raiseTo).toBeUndefined();
-    expect(said).toEqual(expect.arrayContaining(['hold_turbo', 'press_start', 'raise_speed']));
+    expect(said).toEqual(expect.arrayContaining(['hold_turbo', 'press_next', 'raise_speed']));
     for (let i = 0; i < 60 && s.phase !== 'finished'; i++) link.tick(1);
     expect(s.phase).toBe('finished');
   });
@@ -887,5 +887,189 @@ describe('Nach einem Abbruch der App fortsetzen', () => {
     expect(s.view().potOff).toBe(true);
     expect(s.progress()).toMatchObject({ contentG: 300, filled: [{ step: 0, got: 300 }] });
     off.mockRestore();
+  });
+});
+
+describe('Werte gehen von selbst ans Gerät', () => {
+  type Sent = Command['kind'];
+  const cookStep = { type: 'cook', time_s: 60, temp_c: 90, speed: 1 } as const;
+  /** Ein Simulator, der wie das Gerät auf seine Start-Taste wartet. */
+  async function kitchen(steps: Recipe['steps'], o: CookOptions & { keys?: boolean; lid?: boolean } = {}) {
+    const { keys = true, lid = false, ...rest } = o;
+    const link = new SimLink({ autoTick: false, keys });
+    await link.connect();
+    link.hands((x) => x.setLid(lid));
+    const sent: Sent[] = [];
+    const send = link.send.bind(link);
+    link.send = (c) => { sent.push(c.kind); return send(c); };
+    const said: string[] = [];
+    const s = new CookSession({ schema: 'mc-compact-recipe/1', title: 'T', servings: 1, ingredients: [], steps }, link,
+      { ...rest, onEvent: (e) => { if (e.type === 'announce') said.push(e.code); if (e.type === 'rejected') said.push(`! ${e.reason}`); } });
+    await s.start();
+    sent.length = 0;
+    const settle = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
+    return {
+      s, link, sent, said, settle,
+      lid: (on: boolean) => link.hands((x) => x.setLid(on)),
+      wait: async (sec: number) => { for (let i = 0; i < sec * 4; i++) { link.tick(0.25); await settle(); } },
+      starts: () => sent.filter((k) => k === 'start').length,
+    };
+  }
+
+  it('sobald der Deckel zu ist, und danach fehlt nur noch die Taste am Gerät', async () => {
+    const k = await kitchen([cookStep]);
+    await k.wait(30);
+    expect(k.sent).toEqual([]);
+    k.lid(true);
+    expect(k.s.view()).toMatchObject({ phase: 'ready', sending: true });
+    await k.wait(2);
+    expect(k.sent).toEqual(['set', 'start']);
+    expect(k.s.phase).toBe('armed');
+    expect(k.link.status.running).toBe(false);
+    expect(k.said).toEqual(['machine', 'press_start']);
+    k.link.hands((x) => x.pressStart());
+    expect(k.s.phase).toBe('running');
+  });
+
+  it('war der Deckel schon zu, kommt eine Ansage statt zwei', async () => {
+    const k = await kitchen([cookStep], { lid: true });
+    expect(k.said).toEqual([]);
+    await k.wait(2);
+    expect(k.said).toEqual(['press_next']);
+    expect(k.starts()).toBe(1);
+  });
+
+  it('nur einmal, und nach jedem Schließen des Deckels wieder', async () => {
+    const k = await kitchen([cookStep]);
+    k.lid(true);
+    await k.wait(60);
+    expect(k.starts()).toBe(1);
+    k.lid(false);
+    await k.wait(10);
+    expect(k.starts()).toBe(1);
+    k.lid(true);
+    await k.wait(60);
+    expect(k.starts()).toBe(2);
+    expect(k.s.phase).toBe('armed');
+  });
+
+  it('nie nach STOPP, nie nach „Zurück“ und nie ohne „Automatisch weiter“', async () => {
+    const a = await kitchen([cookStep], { lid: true });
+    await a.wait(2);
+    await a.s.emergencyStop();
+    a.lid(false); a.lid(true);
+    await a.wait(30);
+    expect(a.starts()).toBe(1);
+    expect(a.link.status.awaitingStart).toBe(false);
+    await a.s.confirm();
+    expect(a.s.phase).toBe('armed');
+
+    const b = await kitchen([cookStep, { type: 'manual', text: 'Umrühren.' }], { lid: true });
+    await b.s.skip();
+    expect(b.s.index).toBe(1);
+    await b.s.back();
+    b.lid(false); b.lid(true);
+    await b.wait(30);
+    expect(b.sent).toEqual([]);
+
+    const c = await kitchen([cookStep], { lid: true, autoAdvance: false });
+    await c.wait(30);
+    expect(c.sent).toEqual([]);
+    c.s.configure({ autoAdvance: true });
+    await c.wait(2);
+    expect(c.starts()).toBe(1);
+  });
+
+  it('nie, wenn das Gerät ohne Tastendruck losliefe', async () => {
+    const k = await kitchen([cookStep], { keys: false });
+    k.lid(true);
+    await k.wait(30);
+    expect(k.sent).toEqual([]);
+    expect(k.s.view().sending).toBeUndefined();
+  });
+
+  it('nie beim Fortsetzen nach einem Abbruch der App', async () => {
+    const k = await kitchen([cookStep, cookStep], { lid: true });
+    const progress = k.s.progress()!;
+    k.s.dispose();
+    for (const ran of [true, false]) {
+      const link = new SimLink({ autoTick: false, keys: true });
+      await link.connect();
+      const sent: Sent[] = [];
+      const send = link.send.bind(link);
+      link.send = (c) => { sent.push(c.kind); return send(c); };
+      const s = new CookSession(k.s.recipe, link);
+      await s.resume({ ...progress, ran });
+      for (let i = 0; i < 60; i++) { link.tick(0.5); await k.settle(); }
+      expect(sent).toEqual(['tare']);
+    }
+  });
+
+  it('Schritte überspringen löst nichts aus', async () => {
+    const k = await kitchen([cookStep, cookStep, cookStep], { lid: true });
+    await k.s.skip();
+    await k.s.skip();
+    expect(k.sent).toEqual([]);
+    await k.wait(2);
+    expect(k.s).toMatchObject({ index: 2, phase: 'armed' });
+  });
+
+  it('wer genau beim Senden überspringt oder stoppt, lässt am Gerät keine Taste blinken', async () => {
+    for (const act of ['skip', 'emergencyStop'] as const) {
+      const k = await kitchen([cookStep, { type: 'manual', text: 'Umrühren.' }], { lid: true });
+      const send = k.link.send;
+      let now: Promise<unknown> | undefined;
+      // Zwischen den Werten und dem Start tippt jemand.
+      k.link.send = async (c) => { const r = await send(c); if (c.kind === 'set') now ??= k.s[act](); return r; };
+      await k.wait(3);
+      await now;
+      expect(k.sent).toEqual(['set', 'stop']);
+      expect(k.link.status.awaitingStart).toBe(false);
+      expect(k.s).toMatchObject(act === 'skip' ? { index: 1 } : { index: 0, phase: 'ready' });
+    }
+  });
+
+  it('am Ende des Rezepts wartet am Gerät keine Taste mehr', async () => {
+    const k = await kitchen([cookStep], { lid: true });
+    await k.wait(2);
+    expect(k.link.status.awaitingStart).toBe(true);
+    k.s.dispose();
+    await k.settle();
+    expect(k.link.status.awaitingStart).toBe(false);
+  });
+
+  it('lässt Zeit für den Messbecher und wartet, wenn dafür niemand am Gerät war', async () => {
+    const k = await kitchen([{ ...cookStep, cup: 'off' }, { type: 'blend', time_s: 30, speed: 6, cup: 'on' }]);
+    k.lid(true);
+    await k.wait(4);
+    expect(k.sent).toEqual([]);
+    expect(k.s.view().sending).toBeUndefined();
+    await k.wait(2);
+    expect(k.s.phase).toBe('armed');
+    k.link.hands((x) => x.pressStart());
+    await k.wait(70);
+    // Der Deckel blieb zu, der Messbecher ist noch ab: erst „Start“.
+    expect(k.s).toMatchObject({ index: 1, phase: 'ready' });
+    expect(k.starts()).toBe(1);
+    await k.s.confirm();
+    expect(k.s.phase).toBe('armed');
+  });
+
+  it('fehlt Zubehör, zählt erst der Deckel, der danach zugeht', async () => {
+    const k = await kitchen([{ type: 'steam', time_s: 600 }], { lid: true });
+    await k.wait(30);
+    expect(k.sent).toEqual([]);
+    k.lid(false); k.lid(true);
+    await k.wait(2);
+    expect(k.s.phase).toBe('armed');
+  });
+
+  it('lehnt das Gerät ab, versucht es die App nicht immer wieder', async () => {
+    const k = await kitchen([cookStep], { lid: true });
+    const send = k.link.send;
+    k.link.send = async (c) => { const r = await send(c); return c.kind === 'start' ? { ok: false, reason: 'timeout' } : r; };
+    await k.wait(30);
+    expect(k.starts()).toBe(1);
+    expect(k.said).toEqual(['! timeout']);
   });
 });

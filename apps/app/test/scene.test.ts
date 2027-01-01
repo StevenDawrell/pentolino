@@ -33,8 +33,12 @@ describe('Bild zum Kochschritt', () => {
   it('zeigt vor dem Start den nächsten Handgriff, im Lauf nichts', () => {
     expect(scene(cook, { lid: false })).toBe('lid-on');
     expect(scene(cook)).toBe('stir');
-    expect(scene(cook, { cup: 'off' })).toBe('cup-off');
+    expect(scene({ ...cook, cup: 'off' })).toBe('cup-off');
     expect(scene(cook, { phase: 'armed' })).toBe('start');
+    // Die Werte gehen gleich von selbst hinaus: kein kurzes Bild dazwischen.
+    expect(scene(cook, { sending: true })).toBe('start');
+    expect(scene({ type: 'turbo', time_s: 3 }, { sending: true })).toBe('turbo');
+    expect(scene(cook, { sending: true, lid: false })).toBe('lid-on');
     expect(scene({ type: 'turbo', time_s: 3 }, { phase: 'armed' })).toBe('turbo');
     expect(scene(cook, { phase: 'running', running: true })).toBeNull();
     expect(scene(cook, { phase: 'ready', running: true })).toBeNull();
@@ -85,6 +89,9 @@ describe('Tasten am Gerät', () => {
 });
 
 describe('Ein ganzes Rezept', () => {
+  const settled = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
+  /** In diesen Schritten war in der App „Start“ oder „Erledigt“ zu tippen. */
+  const taps: number[] = [];
   /** Spielt ein Rezept im Simulator durch, der wie das Gerät auf seine Tasten wartet. Gibt die Bilder je Schritt zurück. */
   async function film(steps: Step[]): Promise<string[]> {
     const recipe: Recipe = {
@@ -96,6 +103,7 @@ describe('Ein ganzes Rezept', () => {
     const s = new CookSession(withGear(recipe), link);
     let v!: CookView;
     const out: string[] = [];
+    taps.length = 0;
     const note = () => {
       const is = `${v.index + 1} ${sceneOf(v, s.steps) ?? (v.kind === 'weigh' ? 'wiegen' : '–')}`;
       if (v.phase !== 'finished' && v.phase !== 'done' && v.phase !== 'settling' && out.at(-1) !== is) out.push(is);
@@ -112,8 +120,11 @@ describe('Ein ganzes Rezept', () => {
         link.tick(1);
       } else if (v.phase === 'running' || v.phase === 'done') link.tick(30);
       else {
+        // Vor einem Programm tippt niemand, solange die App selbst weiterkommt.
+        if (v.kind === 'machine') { link.tick(6); await settled(); if (v.phase !== 'ready') continue; }
         const lid = lidAfter(v.kind, SCENES.includes(now) ? now : null);
         if (lid !== undefined) link.hands((x) => x.setLid(lid));
+        taps.push(v.index + 1);
         await s.confirm();
       }
     }
@@ -124,10 +135,12 @@ describe('Ein ganzes Rezept', () => {
   const insert: Step = { type: 'manual', text: 'Den Kocheinsatz einsetzen.' };
   const rice: Step = { type: 'weigh', ingredient: 'reis', where: 'basket' };
   const rest: Step[] = [{ type: 'weigh', ingredient: 'salz' }, { type: 'weigh', ingredient: 'wasser' }, { type: 'cook', time_s: 900, temp_c: 100, speed: 1 }, { type: 'manual', text: 'Den Kocheinsatz mit dem Spatel herausnehmen.' }];
-  const right = ['1 basket', '2 wiegen', '3 add', '4 wiegen', '5 lid-on', '5 steam-basket', '5 start', '5 –', '6 basket-out'];
+  const right = ['1 basket', '2 wiegen', '3 add', '4 wiegen', '5 lid-on', '5 start', '5 –', '6 basket-out'];
 
   it('setzt den Kocheinsatz einmal ein, und zwar vor dem Einfüllen', async () => {
     expect(await film([insert, rice, ...rest])).toEqual(right);
+    // Vor dem Garen reicht der Deckel, dann nur noch die Taste am Gerät.
+    expect(taps).toEqual([1, 3, 6]);
   });
   it('rückt das Einsetzen nach vorn oder ergänzt es', async () => {
     expect(await film([rice, insert, ...rest])).toEqual(right);
@@ -137,7 +150,8 @@ describe('Ein ganzes Rezept', () => {
     const on: Step = { type: 'manual', text: 'Den Dampfgaraufsatz aufsetzen.' };
     const off: Step = { type: 'manual', text: 'Den Dampfgaraufsatz abnehmen.' };
     expect(await film([{ type: 'weigh', ingredient: 'wasser' }, on, { type: 'steam', time_s: 1200 }, off])).toEqual(
-      ['1 lid-off', '1 wiegen', '2 steamer', '3 steam-tower', '3 start', '3 –', '4 steamer-off']);
+      ['1 lid-off', '1 wiegen', '2 steamer', '3 start', '3 –', '4 steamer-off']);
+    expect(taps).toEqual([2, 4]);
   });
 });
 

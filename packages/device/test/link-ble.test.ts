@@ -132,6 +132,14 @@ describe('BleLink', () => {
     expect(link.status).toMatchObject({ running: false, remainingS: 0, speed: 0 });
   });
 
+  it('Stopp gilt auch, wenn der Start davor noch nicht quittiert ist', async () => {
+    await link.send({ kind: 'set', temp_c: 90, speed: 1, time_s: 60 });
+    const start = link.send({ kind: 'start' });
+    const stop = link.send({ kind: 'stop' });
+    expect([(await start).ok, (await stop).ok]).toEqual([true, true]);
+    expect(link.status.awaitingStart).toBe(false);
+  });
+
   it('nimmt für Dampfgaren und Kneten die festen Werte der Programme', async () => {
     await link.send({ kind: 'set', mode: 'steam', temp_c: null, speed: 0, time_s: 1200 });
     await link.send({ kind: 'start' });

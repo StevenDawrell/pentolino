@@ -59,7 +59,7 @@ export class SimulatedCompact {
   private readonly ambientC: number;
   private readonly noise: number;
   private readonly random: () => number;
-  private readonly keys: boolean;
+  readonly keys: boolean;
   /** Werte sind da, die Start-Taste blinkt. */
   private waiting = false;
 

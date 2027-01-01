@@ -163,6 +163,27 @@ export function setupBefore(steps: readonly Step[], index: number): Setup {
   return { gear, cup };
 }
 
+/** Was vor einem Programm am Gerät noch zu tun ist, vom Deckel abgesehen. */
+export interface Before {
+  /** Worin gegart wird oder was im Topf steckt. */
+  inside: 'basket' | 'steamer' | null;
+  /** Fehlendes oder überzähliges Zubehör, sonst der Messbecher. */
+  todo: Handle | null;
+  /** Der Dampfgaraufsatz sitzt statt des Deckels auf dem Topf. */
+  towered: boolean;
+}
+export function beforeMachine(steps: readonly Step[], index: number, { gear, cup }: Setup = setupBefore(steps, index)): Before {
+  const step = steps[index];
+  if (!step || !isMachineStep(step)) return { inside: null, todo: null, towered: false };
+  const inside = step.type === 'steam' ? steamedIn(steps, index, gear) : gear.has('basket') ? 'basket' : null;
+  const missing: Handle | undefined = step.type === 'steam' && inside && !gear.has(inside) ? { part: inside, on: true }
+    // „Kocheinsatz herausnehmen und pürieren“ steht manchmal erst am Programm selbst.
+    : handles(step.text ?? '').find((h) => h.part !== 'lid' && h.part !== 'cup' && h.on !== gear.has(h.part));
+  const towered = inside === 'steamer' || missing?.part === 'steamer' || gear.has('steamer');
+  const turn = !towered && step.cup && (step.cup === 'on') !== cup;
+  return { inside, towered, todo: missing ?? (turn ? { part: 'cup', on: step.cup === 'on' } : null) };
+}
+
 const PLACE_BASKET: Record<ImportLang, string> = {
   de: 'Den Kocheinsatz in den Topf einsetzen.', en: 'Insert the cooking basket into the bowl.', fr: 'Insère le panier de cuisson dans le bol.',
   it: 'Inserisci il cestello di cottura nella ciotola.', es: 'Coloca el cestillo en la jarra.',

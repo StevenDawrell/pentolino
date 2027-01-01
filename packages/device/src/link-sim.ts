@@ -65,6 +65,8 @@ export class SimLink implements DeviceLink {
     return () => this.listeners.delete(fn);
   }
 
+  get startsByKey(): boolean { return this.sim.keys; }
+
   get info(): DeviceInfo | null {
     return this.connected
       ? { name: 'MCCompact-SIM', model: 'SMCC 1100 A1', firmware: 'sim-0.1', hardware: 'sim', transport: 'sim' }

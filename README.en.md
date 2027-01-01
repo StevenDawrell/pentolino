@@ -34,7 +34,7 @@ Guided cooking with a scale and spoken steps. Direct Bluetooth connection, no ac
 2. Switch the compact on and hold the button with the three lines for about 3 seconds until the chef's hat flashes blue.
 3. Search for the device in Pentolino and pick “MCCompact…”.
 
-You start every machine step with the flashing Start button on the machine. Without a machine, use the demo under *Settings → Device*.
+Once the lid is closed, Pentolino sends the settings to the machine. Nothing runs until you press the flashing Start button there. Without a machine, use the demo under *Settings → Device*.
 
 <table>
   <tr>

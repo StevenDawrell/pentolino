@@ -1,15 +1,15 @@
 import {
-  LIMITS, adaptFactor, countsAsMass, inBowl, isMachineStep, scaleIngredients, scaleSteps, seasonGrams, sizeFor, stepIngredient, weighWindow, WEIGH_TOLERANCE_PCT,
-  type MachineStep, type Recipe, type ScaledIngredient, type Step,
+  LIMITS, adaptFactor, beforeMachine, countsAsMass, inBowl, isMachineStep, scaleIngredients, scaleSteps, seasonGrams, sizeFor, stepIngredient, weighWindow, WEIGH_TOLERANCE_PCT,
+  type Handle, type MachineStep, type Recipe, type ScaledIngredient, type Step,
 } from '@pentolino/recipe';
-import type { Command, CommandResult, DeviceLink, DeviceStatus, Rejection } from '@pentolino/device';
+import { isMachineError, type Command, type CommandResult, type DeviceLink, type DeviceStatus, type Rejection } from '@pentolino/device';
 
 export type StepKind = 'weigh' | 'season' | 'topup' | 'machine' | 'manual';
 export type Phase =
   | 'filling'   // Waage läuft mit, weiter geht es von selbst
   | 'settling'  // Ziel erreicht, kurz warten bis das Gewicht ruhig ist
   | 'over'      // zu viel auf der Waage: reduzieren oder bestätigen
-  | 'ready'     // wartet auf „Start“, „Erledigt“ oder „Weiter“
+  | 'ready'     // wartet auf „Start“, „Erledigt“ oder „Weiter“, vor einem Programm auch nur auf den Deckel
   | 'armed'     // Werte übertragen, wartet auf die Start-Taste am Gerät
   | 'running'   // Gerät arbeitet
   | 'paused'    // angehalten (Nutzer oder Deckel offen)
@@ -26,7 +26,7 @@ export type CookEvent =
 
 export type AnnounceCode =
   | 'weigh' | 'weigh_count' | 'weigh_taste' | 'season' | 'topup' | 'machine' | 'cup_on' | 'cup_off'
-  | 'manual' | 'step_done' | 'finished' | 'lid_open' | 'adapted' | 'too_much' | 'removed' | 'press_start' | 'hold_turbo' | 'already_thick' | 'raise_speed'
+  | 'manual' | 'step_done' | 'finished' | 'lid_open' | 'adapted' | 'too_much' | 'removed' | 'press_start' | 'press_next' | 'hold_turbo' | 'already_thick' | 'raise_speed'
   | 'steam_heating' | 'steam_ready' | 'check_device';
 
 export interface CookOptions {
@@ -81,6 +81,8 @@ export interface CookView {
   progress: number;
   /** false bei Stück, EL, TL, Prise und allem außerhalb des Topfs: dann „Erledigt“ statt Waage. */
   measurable: boolean;
+  /** Alles ist bereit, die Werte gehen gerade ans Gerät. Gleich blinkt dort die Taste. */
+  sending?: boolean;
   /** Man ist hierher zurückgegangen: Es geht erst nach „Weiter“ oder „Start“ weiter. */
   returned: boolean;
   /** Nach einem Abbruch der App hier gelandet. `program` = hier lief schon etwas, `step` = noch nicht. */
@@ -108,6 +110,11 @@ const REMOVED_REST_S = 1.5;
 const STEAM_STILL_S = 4;
 /** So weit unter der leeren Waage kommt man nur ohne Topf. */
 const POT_OFF_G = -200;
+
+/** So lange muss der Deckel zu sein, bevor die Werte von selbst ans Gerät gehen. Wer Schritte überspringt, löst so nichts aus. */
+const SEND_AFTER_S = 1;
+/** Kommt der Messbecher noch hinein oder heraus, bleibt dafür Zeit. Ob er im Deckel steckt, meldet das Gerät nicht. */
+const SEND_AFTER_CUP_S = 5;
 
 /** Kann die Waage im Gerät diesen Schritt messen? */
 const onScale = (step: Step, g: ScaledIngredient): boolean => countsAsMass(g.unit) && !('where' in step && !inBowl(step.where));
@@ -160,6 +167,20 @@ export class CookSession {
   private filled = new Map<number, { got: number; factor: number }>();
   /** Ein Startbefehl ist unterwegs (Schutz vor Doppeltippen). */
   private starting = false;
+  /** Zählt hoch, sobald ein Startbefehl, der noch unterwegs ist, nicht mehr gelten soll. */
+  private turn = 0;
+  /** In diesem Schritt gehen die Werte von selbst ans Gerät, sobald alles bereit ist. */
+  private auto = false;
+  /** Das ist schon geschehen, seit der Deckel zuletzt zuging. */
+  private sent = false;
+  /** Dann gehen sie los. */
+  private sendAt: number | null = null;
+  /** Was vor diesem Programm außer dem Deckel noch zu tun ist. */
+  private todo: Handle | null = null;
+  /** Der Deckel war in diesem Schritt ab. Ist er wieder zu, ist auch das Zubehör an seinem Platz. */
+  private opened = false;
+  /** Das Programm ist noch nicht angesagt, das geschieht zusammen mit der Start-Taste. */
+  private untold = false;
   private unsub: (() => void) | null = null;
   private st: DeviceStatus;
   private listeners = new Set<(v: CookView) => void>();
@@ -243,6 +264,9 @@ export class CookSession {
   }
 
   dispose(): void {
+    this.turn++;
+    // Ohne das Rezept soll am Gerät keine Taste mehr auf dieses Programm warten.
+    if (this.starting || (this.st.awaitingStart && !this.st.running)) void this.link.send({ kind: 'stop' });
     this.unsub?.();
     this.unsub = null;
   }
@@ -286,6 +310,10 @@ export class CookSession {
    * Fehlschlagen anzeigen: Dann läuft das Gerät womöglich weiter.
    */
   async emergencyStop(): Promise<CommandResult> {
+    // Danach geht auch kein Programm mehr von selbst ans Gerät.
+    this.turn++;
+    this.auto = false;
+    this.sendAt = null;
     const r = await this.link.send({ kind: 'stop' });
     if (r.ok && this.kind === 'machine' && (this.phase === 'armed' || this.phase === 'running' || this.phase === 'paused' || this.phase === 'done')) {
       this.phase = 'ready';
@@ -321,7 +349,9 @@ export class CookSession {
 
   /** Hält das Gerät an, falls dieser Schritt es benutzt. false = Stopp kam nicht an, also hierbleiben. */
   private async halt(): Promise<boolean> {
-    const stillOn = this.resumed && this.kind === 'machine' && this.st.running;
+    const stillOn = (this.resumed && this.kind === 'machine' && this.st.running) || this.starting || this.st.awaitingStart;
+    this.turn++;
+    this.sendAt = null;
     if (this.phase !== 'armed' && this.phase !== 'running' && this.phase !== 'paused' && !stillOn) return true;
     const r = await this.link.send({ kind: 'stop' });
     if (!r.ok) this.o.onEvent({ type: 'rejected', reason: r.reason });
@@ -392,6 +422,7 @@ export class CookSession {
     if (this.heating && this.phase === 'running') view.heating = true;
     if (potOff) view.potOff = true;
     if (this.resumed) view.resumed = this.resumed;
+    if (this.kind === 'machine' && this.phase === 'ready' && this.link.startsByKey && (this.starting || (this.sendAt !== null && this.todo?.part !== 'cup'))) view.sending = true;
     if (ms?.cup) view.cup = ms.cup;
     if (this.raiseByHand && this.phase === 'running' && ms?.ramp_to && this.st.speed < ms.ramp_to) view.raiseTo = ms.ramp_to;
     return view;
@@ -435,6 +466,13 @@ export class CookSession {
     this.outFrom = null;
     this.still = null;
     this.heating = false;
+    this.turn++;
+    this.auto = !returned && !resumed;
+    this.sent = false;
+    this.sendAt = null;
+    this.todo = null;
+    this.opened = false;
+    this.untold = false;
     const step = this.steps[i];
     const before = step?.type === 'weigh' || step?.type === 'season' ? this.filled.get(i)?.got ?? 0 : 0;
     this.startG = this.contentG() - before;
@@ -500,6 +538,13 @@ export class CookSession {
           this.say('check_device');
           break;
         }
+        this.todo = beforeMachine(this.steps, i).todo;
+        this.watchReady(this.st);
+        if (this.sendAt !== null) {
+          // Der Deckel ist schon zu: Gleich heißt es „Start-Taste drücken“, vorher braucht es keine Ansage.
+          this.untold = true;
+          break;
+        }
         this.say('machine', { kind: step.type });
         if (step.cup) this.say(step.cup === 'on' ? 'cup_on' : 'cup_off');
       }
@@ -510,6 +555,25 @@ export class CookSession {
   /** Fehlt noch etwas auf der Waage? Sonst braucht es keine Ansage. */
   private missing(): boolean { return this.got() < weighWindow(this.target, this.o.weighTolerancePct).min; }
 
+  /**
+   * Sobald der Deckel zu ist und nichts mehr fehlt, gehen die Werte von selbst ans Gerät. Dort blinkt dann die
+   * Start-Taste, und ohne einen Druck darauf läuft nichts. Das geschieht einmal, und nach jedem Schließen des Deckels wieder.
+   * Ist noch Zubehör oder der Messbecher dran, muss der Deckel dafür in diesem Schritt ab gewesen sein. Blieb er zu, weiß die App
+   * nicht, ob jemand davorsteht: Heiße Suppe ohne Messbecher zu pürieren wäre gefährlich, also wartet sie dann auf „Start“.
+   * Auch wer „Automatisch weiter“ ausschaltet, zurückgeht oder auf STOPP drückt, startet selbst.
+   */
+  private watchReady(s: DeviceStatus): void {
+    if (s.connected && !s.lidClosed) {
+      this.opened = true;
+      this.sent = false;
+    }
+    const waits = this.phase === 'ready' || (this.phase === 'armed' && !this.resuming);
+    const ready = this.kind === 'machine' && waits && this.auto && this.o.autoAdvance && this.link.startsByKey && !this.sent
+      && s.connected && s.lidClosed && !s.running && !s.turbo && !isMachineError(s.error) && (!this.todo || this.opened);
+    if (!ready) this.sendAt = null;
+    else this.sendAt ??= s.clockS + (this.todo?.part === 'cup' && this.phase === 'ready' ? SEND_AFTER_CUP_S : SEND_AFTER_S);
+  }
+
   private async runMachine(resume: boolean): Promise<void> {
     this.resuming = resume;
     const step = this.steps[this.index] as MachineStep;
@@ -517,8 +581,11 @@ export class CookSession {
       this.say('lid_open');
       return;
     }
+    const { turn } = this;
+    this.sent = true;
     if (resume) {
       const r = await this.link.send({ kind: 'start' });
+      if (turn !== this.turn) return;
       if (!r.ok) return this.o.onEvent({ type: 'rejected', reason: r.reason });
       this.started(r.confirm);
       return;
@@ -548,6 +615,8 @@ export class CookSession {
     let confirm: true | undefined;
     for (const c of cmds) {
       const r = await this.link.send(c);
+      // Inzwischen übersprungen, zurückgegangen oder gestoppt: Dann geht kein Start mehr hinaus.
+      if (turn !== this.turn) return;
       if (!r.ok) return this.reject(r.reason);
       confirm = r.confirm;
       if (r.clamped) this.o.onEvent({ type: 'clamped', ...r.clamped });
@@ -561,7 +630,9 @@ export class CookSession {
       this.phase = 'armed';
       const step = this.steps[this.index];
       if (step?.type === 'turbo') this.say('hold_turbo', { seconds: step.time_s });
+      else if (this.untold) this.say('press_next', { kind: step!.type });
       else this.say('press_start');
+      this.untold = false;
     } else {
       this.sawRunning = true;
       this.phase = 'running';
@@ -586,6 +657,8 @@ export class CookSession {
 
   private reject(reason: Rejection): void {
     this.o.onEvent({ type: 'rejected', reason });
+    // Nicht gleich noch einmal von selbst, sonst käme dieselbe Meldung immer wieder.
+    this.auto = false;
     this.phase = 'ready';
     this.emit();
   }
@@ -671,6 +744,8 @@ export class CookSession {
       this.stepDone(now);
     } else if (this.phase === 'done' && this.advanceAt !== null && now >= this.advanceAt) this.enter(this.index + 1);
     this.watchSteam(s);
+    this.watchReady(s);
+    if (this.sendAt !== null && now >= this.sendAt) void this.confirm();
   }
 
   /**

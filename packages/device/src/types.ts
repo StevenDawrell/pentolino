@@ -72,6 +72,8 @@ export interface DeviceInfo {
 export interface DeviceLink {
   /** Stammdaten, sobald verbunden; vorher null. */
   readonly info: DeviceInfo | null;
+  /** Ein Start überträgt nur die Werte. Los geht es erst, wenn jemand am Gerät die Taste drückt. */
+  readonly startsByKey: boolean;
   connect(): Promise<void>;
   disconnect(): Promise<void>;
   send(cmd: Command): Promise<CommandResult>;
