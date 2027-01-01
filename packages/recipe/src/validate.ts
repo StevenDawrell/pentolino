@@ -1,5 +1,5 @@
 import { LIMITS, SCHEMA_ID, maxSpeed } from './limits';
-import { countsAsMass, fillLevels } from './fill';
+import { countsAsMass, fillLevels, fillLimit } from './fill';
 import { UNITS, STEP_TYPES, WHERE, type Recipe, type Unit } from './types';
 
 export type IssueLevel = 'error' | 'warning';
@@ -20,7 +20,7 @@ export const ISSUE_CODES = [
   'json.syntax', 'root.object', 'text.type', 'schema.version', 'title.missing', 'servings.range', 'lang.invalid',
   'ingredients.empty', 'ingredient.id.missing', 'ingredient.id.duplicate', 'ingredient.name.missing',
   'ingredient.amount.invalid', 'ingredient.unit.unknown', 'ingredient.base.multiple',
-  'fill.exceeded', 'fill.high',
+  'fill.exceeded', 'fill.high', 'fill.full',
   'values.missing', 'steps.empty', 'step.type.unknown', 'step.ingredient.unknown', 'step.amount.invalid', 'step.where.invalid', 'step.percent.range', 'step.text.missing',
   'step.time.range', 'step.temp.range', 'step.temp.forbidden', 'step.target.range', 'step.reduce.temp',
   'step.turbo.hot', 'step.turbo.time', 'step.speed.range', 'step.ramp.invalid', 'step.reverse.type',
@@ -120,7 +120,8 @@ export function validateRecipe(input: string | unknown): ValidationResult {
   const allSteps = Array.isArray(r.steps) ? r.steps : [];
   const fill = fillLevels(masses, allSteps);
   const mass = Math.max(...fill);
-  if (mass > LIMITS.fillMaxG) err('fill.exceeded', 'ingredients', { mass: Math.round(mass), max: LIMITS.fillMaxG });
+  if (mass > fillLimit(r)) err('fill.exceeded', 'ingredients', { mass: Math.round(mass), max: fillLimit(r) });
+  else if (mass > LIMITS.fillMaxG) warn('fill.full', 'ingredients', { mass: Math.round(mass), max: LIMITS.fillMaxG });
   else if (mass > LIMITS.fillWarnG) warn('fill.high', 'ingredients', { mass: Math.round(mass), max: LIMITS.fillMaxG });
 
   /** Verwogene Teilmengen je Zutat. NaN = einmal ganz. */
@@ -245,7 +246,7 @@ export function validateRecipe(input: string | unknown): ValidationResult {
   if (r.sizes !== undefined) {
     const sizes: unknown[] = Array.isArray(r.sizes) ? r.sizes : [null];
     sizes.forEach((s, i) => {
-      const own = isObj(s) ? { schema: SCHEMA_ID, title: 'x', servings: s.servings, ingredients: s.ingredients, steps: s.steps } : null;
+      const own = isObj(s) ? { schema: SCHEMA_ID, title: 'x', device: r.device, servings: s.servings, ingredients: s.ingredients, steps: s.steps } : null;
       if (!validateRecipe(own).ok) err('sizes.invalid', `sizes[${i}]`, { n: isObj(s) ? String(s.servings) : '?' });
     });
   }

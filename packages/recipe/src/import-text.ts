@@ -657,7 +657,8 @@ export function textToRecipe(raw: string, lang: ImportLang = detectLang(raw)): T
   // Kopfdaten
   const sm = lines.map(w.fold).join('\n').match(w.servings) ?? w.fold(lines[iIng + 1] ?? '').match(w.pieces); // ein Brot, zwölf Muffins
   const device = lines.map((l) => /^(?:MC|Monsieur Cuisine) (smart|connect|trend|plus)$/i.exec(l)?.[1]).find(Boolean);
-  if (device && !lines.some((l) => /^(?:MC|Monsieur Cuisine) compact$/i.test(l))) note('other_device', { device: device.toLowerCase() });
+  const own = lines.some((l) => /^(?:MC|Monsieur Cuisine) compact$/i.test(l));
+  if (device && !own) note('other_device', { device: device.toLowerCase() });
   const wanted = Number(sm?.[1] ?? sm?.[2] ?? 0);
   if (!wanted) note('no_servings', { n: 4 });
   if (wanted > LIMITS.servingsMax) note('servings_capped', { n: wanted, max: LIMITS.servingsMax });
@@ -686,6 +687,7 @@ export function textToRecipe(raw: string, lang: ImportLang = detectLang(raw)): T
       ...(lang !== 'de' && { lang }),
       title: title || w.labels.untitled,
       servings: Math.min(LIMITS.servingsMax, wanted || 4),
+      ...(own && { device: 'compact' as const }),
       ...(recipeNotes && { notes: recipeNotes }),
       ingredients,
       steps: final.flatMap((s): Step[] => {

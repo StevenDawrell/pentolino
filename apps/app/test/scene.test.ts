@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { CookSession, type CookView } from '@pentolino/cook';
 import { SimLink } from '@pentolino/device';
 import { withGear, type Recipe, type Step } from '@pentolino/recipe';
-import { LID_AFTER, sceneOf, SCENES } from '../src/scene';
+import { lidAfter, sceneOf, SCENES } from '../src/scene';
 import { isSoftware } from '../src/stage-gl';
 
 const view = (step: Step, v: Partial<CookView> & { lid?: boolean; running?: boolean } = {}): CookView => {
@@ -112,7 +112,7 @@ describe('Ein ganzes Rezept', () => {
         link.tick(1);
       } else if (v.phase === 'running' || v.phase === 'done') link.tick(30);
       else {
-        const lid = v.kind === 'manual' ? LID_AFTER[now] : undefined;
+        const lid = lidAfter(v.kind, SCENES.includes(now) ? now : null);
         if (lid !== undefined) link.hands((x) => x.setLid(lid));
         await s.confirm();
       }
@@ -132,6 +132,12 @@ describe('Ein ganzes Rezept', () => {
   it('rückt das Einsetzen nach vorn oder ergänzt es', async () => {
     expect(await film([rice, insert, ...rest])).toEqual(right);
     expect(await film([rice, ...rest])).toEqual(right);
+  });
+  it('kommt auch mit dem Dampfgaraufsatz ohne Deckel bis zum Ende', async () => {
+    const on: Step = { type: 'manual', text: 'Den Dampfgaraufsatz aufsetzen.' };
+    const off: Step = { type: 'manual', text: 'Den Dampfgaraufsatz abnehmen.' };
+    expect(await film([{ type: 'weigh', ingredient: 'wasser' }, on, { type: 'steam', time_s: 1200 }, off])).toEqual(
+      ['1 lid-off', '1 wiegen', '2 steamer', '3 steam-tower', '3 start', '3 –', '4 steamer-off']);
   });
 });
 

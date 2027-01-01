@@ -51,8 +51,9 @@ Einheiten sind sprachneutral. Die App zeigt sie übersetzt an („EL“, „c. �
 ```
 
 - **Umrechnen:** Für jede andere Zahl nimmt die App die nächstliegende Größe und rechnet deren Mengen um, bei Gleichstand die größere. Garzeiten bleiben dabei gleich, das steht als Hinweis da.
-- **Dampfwasser** wächst nicht mit: Wie viel verdampft, hängt an der Garzeit, nicht an den Portionen. Kocht das Wasser danach im Essen mit, rechnet die App es mit um, aber nie unter 500 g.
-- **Meiste Portionen:** so viele, wie in den Topf passen. Beim Dampfgaren ist außerdem bei der größten Größe des Rezepts Schluss, weil mehr nicht sicher gar würde.
+- **Dampfwasser** und das Wasser unter dem Kocheinsatz wachsen nicht mit: Wie viel es braucht, hängt an der Garzeit, nicht an den Portionen. Kocht das Wasser danach im Essen mit, rechnet die App es mit um, aber nie unter 500 g.
+- **Meiste Portionen:** so viele, wie in den Topf passen. Beim Dampfgaren und im Kocheinsatz ist außerdem bei der größten Größe des Rezepts Schluss, weil mehr nicht sicher gar würde.
+- **Original für den Compact:** Steht `"device": "compact"` im Rezept, gelten seine Mengen unverändert bis 1800 g statt bis 1500 g, denn manche Herstellerrezepte machen den Topf etwas voller als die Anleitung. Darüber kommt nur ein Hinweis (`fill.full`). Was die App selbst umrechnet, bleibt immer bei höchstens 1500 g.
 - **Prüfung:** Jede Größe muss für sich stimmen, sonst kommt der Fehler `sizes.invalid`.
 - **Bearbeiten:** Ändert man Zutaten, Schritte oder Portionen von Hand, fallen die anderen Größen weg.
 
@@ -83,7 +84,7 @@ Felder der Maschinenschritte:
 
 ## Füllmenge
 
-Gezählt wird, was in `g` und `ml` gleichzeitig im Topf liegt (1 ml ≈ 1 g), Schritt für Schritt. Kocheinsatz zählt mit, Dampfgaraufsatz und Schüssel daneben nicht. Nach `empties` beginnt es wieder bei null. Zutaten ohne `weigh`-Schritt zählen vorsichtshalber von Anfang an. Der 2-l-Topf fasst **höchstens 1500 g**. Ab 1400 g warnt die Prüfung.
+Gezählt wird, was in `g` und `ml` gleichzeitig im Topf liegt (1 ml ≈ 1 g), Schritt für Schritt. Kocheinsatz zählt mit, Dampfgaraufsatz und Schüssel daneben nicht. Nach `empties` beginnt es wieder bei null. Zutaten ohne `weigh`-Schritt zählen vorsichtshalber von Anfang an. Der 2-l-Topf fasst **höchstens 1500 g**. Ab 1400 g warnt die Prüfung. Für Originale des Compact gilt die Grenze unter [Portionen](#portionen).
 
 ## Andere Quellen
 

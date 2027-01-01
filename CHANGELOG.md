@@ -13,10 +13,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 - Der Demo-Modus wartet wie das echte Gerät auf die Start- und die Turbo-Taste. Dafür gibt es dort eigene Knöpfe.
 - Steht das Einsetzen von Zubehör im Text eines Wiegeschritts, bekommt es einen eigenen Schritt mit Bild.
+- **Rezepte für den Compact behalten ihre Mengen:** Jede Portionsgröße der Rezeptseite gilt so, wie sie dort steht, auch wenn der Topf damit etwas voller wird als in der Anleitung. Die Übersicht sagt es dann dazu. Heruntergerechnet werden nur Rezepte für größere Geräte. Gespeicherte Rezepte dafür einmal neu laden (↻) oder neu einspielen.
 
 ### Behoben
 
 - **Kocheinsatz zur falschen Zeit:** Das Einsetzen kommt jetzt immer vor dem Einwiegen, danach erscheint gleich die Waage. Pentolino merkt sich über alle Schritte, welches Zubehör schon im Topf steckt, und fragt nicht noch einmal danach.
+- Das Kochwasser unter dem Kocheinsatz wurde mit den Portionen umgerechnet. Es bleibt jetzt gleich, wie beim Dampfgaren.
+- Im Demo-Modus ging es nach dem Aufsetzen des Dampfgaraufsatzes erst weiter, wenn man den Deckel von Hand schloss.
 - Zeitangaben in Zutatennamen wie „Kochzeit 20 Minuten“ wurden mit den Portionen umgerechnet.
 
 ## [0.10.1] - 2027-01-01

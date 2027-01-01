@@ -1,4 +1,4 @@
-import { LIMITS, maxServings, needsSteamer, scaleIngredients, sizeFor, sizesOf, steamLimit, withGear } from '@pentolino/recipe';
+import { fillMass, LIMITS, maxServings, needsSteamer, scaleIngredients, sizeFor, sizesOf, steamLimit, withGear } from '@pentolino/recipe';
 import { useEffect } from 'preact/hooks';
 import { store, useStore } from '../store';
 import { estimateMinutes } from '../recipeInfo';
@@ -17,6 +17,7 @@ export function Overview() {
   const r = withGear(sizeFor(cur.recipe, s.servings));
   const max = maxServings(cur.recipe);
   const sizes = sizesOf(cur.recipe);
+  const grams = fillMass(cur.recipe, s.servings);
   const list = [...scaleIngredients(r, s.servings).values()];
   return (
     <div class="grid2">
@@ -34,6 +35,7 @@ export function Overview() {
               step={(d) => store.set({ servings: Math.max(1, Math.min(max, s.servings + d)) })} />
           </div>
           {s.servings >= max && <div class="hint">{t(max === steamLimit(cur.recipe) && max < LIMITS.servingsMax ? 'over.maxSteam' : 'over.maxHint', { n: max })}</div>}
+          {grams > LIMITS.fillMaxG && <div class="hint">{t('over.full', { g: i.num(grams) })}</div>}
           {!sizes.includes(s.servings) && <div class="hint blue">{t('over.converted', { list: sizes.join(', ') })}</div>}
         </div>
         {store.lacksKit(r) && <div class="hint">{t('kit.need')} {t('kit.missing')}</div>}

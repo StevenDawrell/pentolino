@@ -74,6 +74,8 @@ export interface Recipe {
   lang?: string;
   title: string;
   servings: number;
+  /** Das Original ist für genau dieses Gerät. Dann gelten seine Mengen, auch wenn sie etwas über der Füllgrenze der Anleitung liegen. */
+  device?: 'compact';
   source?: string;
   notes?: string;
   ingredients: Ingredient[];

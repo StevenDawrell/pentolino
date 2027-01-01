@@ -30,6 +30,10 @@
       "minimum": 1,
       "maximum": 12
     },
+    "device": {
+      "const": "compact",
+      "description": "Das Original ist für den Monsieur Cuisine compact. Dann gelten seine Mengen bis 1800 g Füllmenge."
+    },
     "source": {
       "type": "string"
     },

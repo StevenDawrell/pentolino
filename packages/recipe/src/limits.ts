@@ -37,6 +37,8 @@ export const LIMITS = {
   timeMaxS: 5400,
   /** Nutzbares Volumen des 2-l-Topfs. */
   fillMaxG: 1500,
+  /** In seinen eigenen Rezepten für den Compact macht der Hersteller den Topf voller, in 24 davon bis 1705 g. Mehr ist eher ein Lesefehler. */
+  fillOwnMaxG: 1800,
   /** Ab hier warnt die Prüfung, dass es eng wird. */
   fillWarnG: 1400,
   scaleMaxG: 3000,

@@ -3,7 +3,7 @@ import { isMachineError } from '@pentolino/device';
 import { isMachineStep, setupBefore, stepIngredient, type MachineStep, type Step } from '@pentolino/recipe';
 import { stepTitle } from '../live';
 import { FIXED } from '../quick';
-import { LID_AFTER, sceneOf } from '../scene';
+import { lidAfter, sceneOf } from '../scene';
 import { clock } from '../stage';
 import { Hold } from '../ui/Hold';
 import { IconBack, IconSkip } from '../ui/icons';
@@ -86,7 +86,7 @@ export function Cook() {
   const onGo = () => {
     if (v.phase === 'running') return void store.session?.pause();
     // Wer im Demo-Modus „Erledigt“ tippt, hat auch den Deckel in der Hand gehabt.
-    const lid = v.kind === 'manual' && hand ? LID_AFTER[hand] : undefined;
+    const lid = lidAfter(v.kind, hand);
     if (lid !== undefined) simLink?.hands((x) => x.setLid(lid));
     void store.session?.confirm();
   };

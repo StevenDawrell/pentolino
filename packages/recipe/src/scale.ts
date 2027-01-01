@@ -1,6 +1,6 @@
 import { LIMITS } from './limits';
-import { countsAsMass, peakMass, steamWater, waterFor } from './fill';
-import { scaleSteps, type ScaledStep } from './scale-text';
+import { countsAsMass, fillLimit, peakMass, steamWater, waterFor } from './fill';
+import { scaleSteps, scaleText, type ScaledStep } from './scale-text';
 import type { Ingredient, Recipe, WeighStep } from './types';
 
 /** Abweichung der Hauptzutat, ab der die übrigen Zutaten mitwandern. */
@@ -23,12 +23,18 @@ export function roundAmount(value: number, unit: Ingredient['unit']): number {
 /** Portionsgrößen, die das Rezept selbst nennt, von klein nach groß. */
 export const sizesOf = (r: Recipe): number[] => [...new Set([r.servings, ...(r.sizes ?? []).map((s) => s.servings)])].sort((a, b) => a - b);
 
-/** Das Rezept in der Portionsgröße der Quelle, die `servings` am nächsten kommt. Bei Gleichstand die größere, damit es sicher gar wird. */
+/**
+ * Das Rezept in der Portionsgröße der Quelle, die `servings` am nächsten kommt. Bei Gleichstand die größere, damit es
+ * sicher gar wird. Auch dann, wenn die kleinere hochgerechnet nicht mehr in den Topf passt.
+ */
 export function sizeFor(recipe: Recipe, servings: number): Recipe {
   if (!recipe.sizes) return recipe;
   const { sizes, ...own } = recipe;
   const far = (n: number) => Math.abs(n - servings) - (n > servings ? 0.1 : 0);
-  return sizes.reduce<Recipe>((best, s) => (far(s.servings) < far(best.servings) ? { ...own, servings: s.servings, ingredients: s.ingredients, steps: s.steps } : best), own);
+  const all = [own, ...sizes.map((s): Recipe => ({ ...own, servings: s.servings, ingredients: s.ingredients, steps: s.steps }))].sort((a, b) => far(a.servings) - far(b.servings));
+  const near = all[0]!;
+  const more = near.servings < servings && all.find((r) => r.servings > servings);
+  return more && fillMass(near, servings) > LIMITS.fillMaxG ? more : near;
 }
 
 /**
@@ -70,7 +76,9 @@ export function scaleRecipe(recipe: Recipe, servings: number): Recipe {
     const { held, ...own } = s;
     return own.amount === undefined ? own : { ...own, amount: Math.max(0.01, Math.round((held ?? own.amount * scaled.get(own.ingredient)!.by) * 100) / 100) };
   });
-  return { ...r, servings, ingredients: r.ingredients.map((g) => ({ ...g, amount: scaled.get(g.id)!.scaled })), steps };
+  // Umgerechnet ist es nicht mehr das Original für dieses Gerät.
+  const { device: _device, ...own } = r;
+  return { ...own, servings, ingredients: r.ingredients.map((g) => ({ ...g, amount: scaled.get(g.id)!.scaled })), steps };
 }
 
 /** Höchste Füllmenge in g bzw. ml für die gewünschte Portionenzahl. */
@@ -80,18 +88,53 @@ export function fillMass(recipe: Recipe, servings = recipe.servings): number {
 }
 
 /**
- * Beim Dampfgaren ist die größte Portionsgröße des Rezepts die Grenze: Wasser und Garzeit wachsen nicht mit,
- * und mehr als dort vorgesehen würde nicht sicher gar.
+ * Beim Dampfgaren und im Kocheinsatz ist die größte Portionsgröße des Rezepts die Grenze: Wasser und Garzeit wachsen
+ * nicht mit, und mehr als dort vorgesehen würde nicht sicher gar.
  */
 export const steamLimit = (r: Recipe): number =>
-  ([r, ...(r.sizes ?? [])].some((x) => x.steps.some((s) => s.type === 'steam')) ? sizesOf(r).at(-1)! : LIMITS.servingsMax);
+  ([r, ...(r.sizes ?? [])].some((x) => x.steps.some((s) => s.type === 'steam') || steamWater({ ...r, ...x }).size) ? sizesOf(r).at(-1)! : LIMITS.servingsMax);
 
-/** Meiste Portionen, die noch in den Topf passen und gar werden. */
+/** Meiste Portionen, die noch in den Topf passen und gar werden. Was die Quelle selbst nennt, gilt bis zu ihrer eigenen Grenze. */
 export function maxServings(recipe: Recipe): number {
+  const own = sizesOf(recipe);
   for (let n = Math.min(LIMITS.servingsMax, steamLimit(recipe)); n >= LIMITS.servingsMin; n--) {
-    if (fillMass(recipe, n) <= LIMITS.fillMaxG) return n;
+    if (fillMass(recipe, n) <= (own.includes(n) ? fillLimit(recipe) : LIMITS.fillMaxG)) return n;
   }
   return LIMITS.servingsMin;
+}
+
+/** Weniger Wasser unter dem Kocheinsatz, damit der Topf reicht. Aber nie weniger, als es mit den Portionen (`k`) würde. */
+function lessWater(r: Recipe, over: number, k: number): Recipe | null {
+  const at = [...steamWater(r)].flatMap(([i, how]) => (how === 'all' ? [r.steps[i] as WeighStep] : []));
+  const [step] = at;
+  const g = at.length === 1 && r.ingredients.find((x) => x.id === step!.ingredient);
+  if (!g) return null;
+  const was = step!.amount ?? g.amount;
+  const left = was - over;
+  if (left < Math.max(LIMITS.steamWaterMinG, was * k)) return null;
+  const text = step!.text && scaleText(step!.text, left / was, [], r.lang !== 'en', !!r.lang && !/^de/.test(r.lang));
+  return {
+    ...r,
+    ingredients: r.ingredients.map((x) => (x === g ? { ...g, amount: g.amount - over } : x)),
+    steps: r.steps.map((s) => (s === step ? { ...step, ...(step.amount !== undefined && { amount: left }), ...(text && { text }) } : s)),
+  };
+}
+
+/**
+ * Rechnet ein Rezept auf so viele Portionen herunter, wie in den Topf passen. `peakG` ist die Füllmenge, wenn auch
+ * zählt, was zwischendurch herauskommt und später zurück in den Topf geht.
+ */
+export function shrink(recipe: Recipe, peakG: number): Recipe | null {
+  const max = LIMITS.fillMaxG;
+  const top = peakG > Math.max(max, fillMass(recipe)) ? Math.floor((recipe.servings * max) / peakG) : recipe.servings;
+  const steams = recipe.steps.some((s) => s.type === 'steam');
+  for (let n = Math.min(top, recipe.servings - 1); n >= LIMITS.servingsMin; n--) {
+    const r = scaleRecipe(recipe, n);
+    const over = fillMass(r) - max;
+    const fits = over <= 0 ? r : steams ? null : lessWater(r, over, n / recipe.servings);
+    if (fits) return fits;
+  }
+  return null;
 }
 
 /**

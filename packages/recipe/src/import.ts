@@ -4,7 +4,8 @@ import { readPageData, type PageText } from './import-page';
 import { textToRecipe, type TextImport } from './import-text';
 import { detectLang, PAGE } from './import-words';
 import { LIMITS, SCHEMA_ID } from './limits';
-import { fillMass, maxServings, scaleRecipe } from './scale';
+import { fillLimit } from './fill';
+import { shrink } from './scale';
 import { WHERE, type Unit } from './types';
 import { validateRecipe, type ValidationResult } from './validate';
 
@@ -84,15 +85,18 @@ function fromJson(data: unknown, repaired: boolean): ImportItem[] {
   });
 }
 
-/** Passt das Rezept nicht in den Topf, rechnet es auf so viele Portionen herunter, wie hineingehen. */
+/**
+ * Rezepte für den Compact gelten, wie sie sind, auch wenn der Hersteller den Topf etwas voller macht als in seiner Anleitung.
+ * Andere passt der Import an: Was nicht hineingeht, rechnet er auf so viele Portionen herunter, wie gehen.
+ */
 function fit({ recipe, notes, noValues, peakG }: TextImport): ImportItem {
   const as = item(recipe, notes);
   // Angenommene Werte wären geraten. Lieber sperren und sagen, wie es klappt.
   if (noValues) return { ...as, notes: [], result: { ...as.result, ok: false, recipe: null, warnings: [], errors: [{ level: 'error', code: 'values.missing', path: '', params: { n: noValues } }] } };
   if (as.result.errors.some((e) => e.code !== 'fill.exceeded')) return as;
-  const to = Math.min(maxServings(recipe), peakG > LIMITS.fillMaxG ? Math.floor(recipe.servings * LIMITS.fillMaxG / peakG) : LIMITS.servingsMax);
-  if (to < 1 || to >= recipe.servings || fillMass(recipe, to) > LIMITS.fillMaxG) return as;
-  return item(scaleRecipe(recipe, to), [...notes, { code: 'fill_reduced', params: { from: recipe.servings, to, max: LIMITS.fillMaxG } }]);
+  if (as.result.ok && peakG <= fillLimit(recipe)) return as;
+  const less = shrink(recipe, peakG);
+  return less ? item(less, [...notes, { code: 'fill_reduced', params: { from: recipe.servings, to: less.servings, max: LIMITS.fillMaxG } }]) : as;
 }
 
 function fromText(text: string): ImportItem[] {
@@ -120,12 +124,12 @@ function readSizes(pages: PageText[], shown: number | undefined): ImportItem | n
     const { servings, ingredients, steps } = result.recipe!;
     return { servings, ingredients, steps };
   });
-  const { json } = main.item;
+  const own = JSON.parse(main.item.json) as Obj;
   const full = sizes.filter((s) => s !== main && !good.includes(s) && [...s.item.notes, ...s.item.result.errors].some((x) => x.code === 'fill_reduced' || x.code === 'fill.exceeded'));
-  const notes: ImportNote[] = [...main.item.notes, ...(full.length ? [{ code: 'sizes_left' as const, params: { list: full.map((s) => s.servings).join(', '), max: LIMITS.fillMaxG } }] : [])];
+  const notes: ImportNote[] = [...main.item.notes, ...(full.length ? [{ code: 'sizes_left' as const, params: { list: full.map((s) => s.servings).join(', '), max: fillLimit(own) } }] : [])];
   if (!more.length) return { ...main.item, notes };
   const list = [main, ...more].map((s) => s.servings).sort((a, b) => a - b).join(', ');
-  return item({ ...JSON.parse(json) as Obj, sizes: more }, [...notes, { code: 'sizes', params: { list } }]);
+  return item({ ...own, sizes: more }, [...notes, { code: 'sizes', params: { list } }]);
 }
 
 // ---------- schema.org und Webseiten ----------

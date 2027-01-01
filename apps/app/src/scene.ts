@@ -22,8 +22,16 @@ const MOVE: Record<Handle['part'], [on: Scene, off: Scene]> = {
 const sceneFor = (h: Handle): Scene => MOVE[h.part][h.on ? 0 : 1];
 const isGear = (h: Handle): h is Handle & { part: Gear } => h.part !== 'lid' && h.part !== 'cup';
 
-/** Mit diesen Handgriffen ist der Deckel danach ab bzw. drauf. So macht es im Demo-Modus der Simulator mit. */
-export const LID_AFTER: Partial<Record<Scene, boolean>> = { basket: false, 'basket-out': false, whisk: false, 'whisk-off': false, pour: false, 'lid-off': false, 'lid-on': true };
+/** Mit diesen Handgriffen ist der Deckel danach ab bzw. drauf. */
+const LID_AFTER: Partial<Record<Scene, boolean>> = {
+  basket: false, 'basket-out': false, whisk: false, 'whisk-off': false, pour: false, 'steamer-off': false, 'lid-off': false, 'lid-on': true,
+};
+/** So macht der Simulator im Demo-Modus mit. Beim Dampfgaren verschließt der Aufsatz den Topf, sonst fehlt dort noch der Deckel. */
+export function lidAfter(kind: CookView['kind'], hand: Scene | null): boolean | undefined {
+  if (!hand) return undefined;
+  if (kind === 'manual') return LID_AFTER[hand];
+  return kind === 'machine' && (hand === 'steamer' || hand === 'steam-tower') ? true : undefined;
+}
 
 /** Ein Schritt von Hand: Zubehör zuerst, denn dafür muss der Deckel ohnehin ab. Was schon stimmt, zeigt niemand mehr. */
 function byHand(text: string, empties: boolean, { gear, cup }: Setup, lidClosed: boolean): Scene | null {

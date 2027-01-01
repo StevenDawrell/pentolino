@@ -11,29 +11,39 @@ export const isWater = (name: string): boolean => WATER.test(name);
 /** „ml kaltes Wasser“, „ml d'eau“: die Einheit und höchstens drei Wörter, dann Wasser. */
 export const WATER_AMOUNT = new RegExp(`^\\p{L}+\\.?\\s+(?:\\p{L}+\\s+){0,3}?(?:d['’])?${WATER_WORD}`, 'iu');
 
+/** Salz im Wasser macht daraus noch keine Suppe. */
+const SALT = /(?<!\p{L})(?:\p{L}*salz|salt|sel|sale|sal)(?!\p{L})/iu;
+
+/** So voll darf der Topf mit den Mengen der Quelle höchstens werden. Umgerechnete Mengen bleiben immer unter `LIMITS.fillMaxG`. */
+export const fillLimit = (r: { device?: unknown }): number => (r.device === 'compact' ? LIMITS.fillOwnMaxG : LIMITS.fillMaxG);
+
 /**
- * Wiegeschritte, deren Wasser den Dampf liefert. Wie viel es braucht, hängt an der Garzeit und nicht an den Portionen:
- * In Herstellerrezepten sind es für 2 und für 4 Portionen dieselben 500 ml.
+ * Wiegeschritte, deren Wasser den Dampf liefert oder in dem der gefüllte Kocheinsatz steht. Wie viel es braucht, hängt an
+ * der Garzeit und nicht an den Portionen: In Herstellerrezepten sind es für 2 und für 4 Portionen dieselben 500 ml,
+ * beim Reis für 1 und für 2 Portionen dieselben 1500 g.
  * `all` = nur für den Dampf, die Menge bleibt immer gleich. `least` = es kocht danach im Essen mit und wächst mit,
  * weniger als die Mindestmenge wird es aber nie.
  */
 export function steamWater(r: Pick<Recipe, 'ingredients' | 'steps'>): Map<number, 'all' | 'least'> {
   const water = new Set(r.ingredients.filter((g) => countsAsMass(g.unit) && isWater(g.name)).map((g) => g.id));
+  const salt = new Set(r.ingredients.filter((g) => !countsAsMass(g.unit) && SALT.test(g.name)).map((g) => g.id));
   const out = new Map<number, 'all' | 'least'>();
   let inside: number[] = [];
+  let basket = false;
   let pure = true;
   let steamed = false;
   const close = () => {
     if (steamed) for (const i of inside) out.set(i, pure ? 'all' : 'least');
     inside = [];
     pure = true;
-    steamed = false;
+    steamed = basket = false;
   };
   r.steps.forEach((s, i) => {
-    if (s.type === 'steam') steamed ||= inside.length > 0;
+    if (s.type === 'steam' || (s.type === 'cook' && basket)) steamed ||= inside.length > 0;
     else if (s.type === 'manual' && s.empties) close();
     else if (s.type === 'season') pure = false;
-    else if (s.type === 'weigh' && s.where === undefined) {
+    else if (s.type === 'weigh' && s.where === 'basket') basket = true;
+    else if (s.type === 'weigh' && s.where === undefined && !salt.has(s.ingredient)) {
       if (!water.has(s.ingredient)) pure = false;
       else if (!steamed) inside.push(i);
     }

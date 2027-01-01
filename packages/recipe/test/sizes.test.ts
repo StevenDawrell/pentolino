@@ -88,6 +88,45 @@ describe('Dampfwasser', () => {
   });
 });
 
+describe('Kochwasser unter dem Kocheinsatz', () => {
+  const rice = (servings: number, reis: number, wasser = 1500): RecipeSize => ({
+    servings,
+    ingredients: [g('reis', 'Reis', reis), g('salz', 'Salz', servings / 2, 'tsp'), g('wasser', 'Wasser', wasser)],
+    steps: [
+      { type: 'weigh', ingredient: 'reis', where: 'basket' }, { type: 'weigh', ingredient: 'salz' },
+      { type: 'weigh', ingredient: 'wasser', text: `${wasser} g Wasser angießen.` }, { type: 'cook', time_s: 900, temp_c: 100, speed: 1 },
+    ],
+  });
+  const own: Recipe = { ...recipe(rice(2, 200), [rice(1, 100)]), device: 'compact' };
+
+  it('bleibt gleich, denn die Portionen ändern daran nichts', () => {
+    expect(amounts(recipe(rice(4, 200, 900)), 2)).toEqual({ reis: 100, salz: 1, wasser: 900 });
+    expect(maxServings(recipe(rice(2, 200, 900)))).toBe(2);
+  });
+  it('gilt auch dann, wenn ein Original für den Compact den Topf voller macht als die Anleitung', () => {
+    const { errors, warnings } = validateRecipe(own);
+    expect(errors).toEqual([]);
+    expect(warnings).toContainEqual(expect.objectContaining({ code: 'fill.full', params: { mass: 1700, max: 1500 } }));
+    expect(amounts(own, 1)).toMatchObject({ reis: 100, wasser: 1500 });
+    expect(amounts(own, 2)).toMatchObject({ reis: 200, wasser: 1500 });
+    expect(maxServings(own)).toBe(2);
+  });
+  it('ohne Angabe des Geräts, umgerechnet oder weit über dem Topf gilt die Anleitung', () => {
+    const codes = (r: Recipe) => validateRecipe(r).errors.map((e) => e.code);
+    expect(codes({ ...own, device: undefined })).toContain('fill.exceeded');
+    expect(codes({ ...own, servings: 2, sizes: undefined, ingredients: rice(2, 400).ingredients })).toEqual(['fill.exceeded']);
+    expect(scaleRecipe({ ...own, sizes: undefined }, 1)).not.toHaveProperty('device');
+    const soup: Recipe = { ...recipe({ servings: 2, ingredients: [g('a', 'Tomaten', 1000)], steps: [{ type: 'weigh', ingredient: 'a' }] }), device: 'compact' };
+    expect(maxServings(soup)).toBe(3);
+  });
+  it('nimmt dazwischen die größere Fassung, wenn die kleinere hochgerechnet überläuft', () => {
+    const tomatoes = (servings: number, n: number): RecipeSize => ({ servings, ingredients: [g('a', 'Tomaten', n)], steps: [{ type: 'weigh', ingredient: 'a' }] });
+    const r: Recipe = { ...recipe(tomatoes(1, 900), [tomatoes(5, 1600)]), device: 'compact' };
+    expect(amounts(r, 2)).toEqual({ a: 640 });
+    for (let n = 1; n <= maxServings(r); n++) expect(fillMass(r, n), String(n)).toBeLessThanOrEqual(1600);
+  });
+});
+
 describe('Mehrere Portionsgrößen', () => {
   const r = recipe(steamed(4, 600), [steamed(2, 300), steamed(6, 900, 600)]);
 
@@ -187,6 +226,25 @@ describe('Rezeptdaten einer Seite', () => {
     const [only] = importRecipes(page('Möhrenmus', [upstairs], '10 Portionen'));
     expect(only!.result.recipe!.servings).toBe(9);
     expect(only!.notes).toContainEqual({ code: 'fill_reduced', params: { from: 10, to: 9, max: 1500 } });
+  });
+
+  it('übernimmt beim Compact jede Größe der Seite, bei größeren Geräten rechnet es herunter', () => {
+    const rice = (n: number, reis: number): ReturnType<typeof size> => size(n, [['Reis', reis, 'g'], ['Wasser', 1500, 'g']], [
+      ['Einsatz', 'Den Kocheinsatz in den Mixbehälter einsetzen.'],
+      ['Reis', `${reis} g Reis in den Kocheinsatz geben.`, 'scale', { weight: reis }],
+      ['Wasser', '1500 g Wasser in den Mixbehälter gießen.', 'scale', { weight: 1500 }],
+      ['Garen', 'Garen.', 'customized', { temperature: 100, time: 900, speed: 1 }],
+    ]);
+    const read = (device: string, ...sizes: object[]) => importRecipes(`${device}\n${page('Reis', sizes, '2 Portionen')}`)[0]!;
+    const own = read('MC compact', rice(2, 200), rice(1, 100));
+    expect(own.result.errors).toEqual([]);
+    expect(own.notes.map((x) => x.code)).toEqual(['sizes']);
+    expect([1, 2].map((n) => amounts(own.result.recipe!, n).wasser)).toEqual([1500, 1500]);
+    expect(read('MC compact', rice(2, 200), rice(4, 400)).notes).toContainEqual({ code: 'sizes_left', params: { list: '4', max: 1800 } });
+    const big = read('MC smart', rice(4, 400));
+    expect(big.result.recipe).toMatchObject({ servings: 3, ingredients: [{ amount: 300 }, { amount: 1200 }] });
+    expect(big.result.recipe!.steps).toContainEqual(expect.objectContaining({ text: '1200 g Wasser in den Mixbehälter gießen.' }));
+    expect(big.notes).toContainEqual({ code: 'fill_reduced', params: { from: 4, to: 3, max: 1500 } });
   });
 
   it('legt Vorbereitetes dorthin, wo es der nächste Schritt hinlegt', () => {
